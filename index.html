@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Forja de Fichas — D&amp;D 5e (2014)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Topbar -->
+    <header class="topbar no-print">
+      <div class="topbar-brand">
+        <div class="brand-emblem" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round">
+            <polygon points="12 2 21 7.2 21 16.8 12 22 3 16.8 3 7.2" />
+            <polygon points="12 6.2 17.5 15.5 6.5 15.5" />
+            <line x1="12" y1="2" x2="12" y2="6.2" />
+            <line x1="21" y1="16.8" x2="17.5" y2="15.5" />
+            <line x1="3" y1="16.8" x2="6.5" y2="15.5" />
+          </svg>
+        </div>
+        <div>
+          <h1>Forja de Fichas</h1>
+          <span class="brand-sub">D&amp;D 5e &middot; Regras 2014</span>
+        </div>
+      </div>
+
+      <div class="topbar-active-char" id="topbar-char-badge">
+        <!-- Preenchido via JS -->
+      </div>
+
+      <div class="topbar-mobile-controls">
+        <button type="button" class="btn btn-secondary btn-sm summary-toggle-btn" id="btn-toggle-summary" aria-expanded="false" aria-controls="sidebar-summary">
+          Resumo
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm actions-toggle-btn" id="btn-toggle-actions" aria-expanded="false" aria-controls="topbar-actions">
+          Menu
+        </button>
+      </div>
+
+      <div class="topbar-actions" id="topbar-actions">
+        <button type="button" class="btn btn-secondary" id="btn-toggle-lang" title="Trocar idioma de Raças, Classes e Antecedentes (PT-BR / EN)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M2 12h20" />
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+          </svg>
+          <span class="lang-label">PT-BR</span>
+        </button>
+        <button type="button" class="btn btn-secondary" id="btn-my-chars" title="Gerenciar fichas salvas">
+          Minhas Fichas
+        </button>
+        <button type="button" class="btn btn-secondary" id="btn-new-char" title="Criar nova ficha em branco">
+          + Nova Ficha
+        </button>
+        <button type="button" class="btn btn-secondary" id="btn-export-json" title="Baixar ficha em JSON">
+          Exportar JSON
+        </button>
+        <button type="button" class="btn btn-secondary" id="btn-export-md" title="Baixar ficha em Markdown (.md)">
+          Exportar MD
+        </button>
+        <label class="btn btn-secondary file-btn" title="Importar ficha de arquivo JSON" tabindex="0">
+          Importar JSON
+          <input type="file" id="input-import-json" accept=".json,application/json" hidden />
+        </label>
+        <button type="button" class="btn btn-primary" id="btn-print" title="Imprimir ou salvar em PDF">
+          Imprimir / PDF
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 3-column workspace -->
+    <div class="workspace">
+      <!-- Left Stepper -->
+      <aside class="sidebar-stepper no-print" aria-label="Etapas de criação">
+        <div class="stepper-header">Etapas da Criação</div>
+        <div class="stepper-progress" id="stepper-progress"></div>
+        <nav id="stepper-nav" class="stepper-list"></nav>
+      </aside>
+
+      <!-- Center Wizard / Sheet Content -->
+      <main class="main-content" id="main-content">
+        <div class="content-wrap">
+          <div class="wizard-header no-print" id="wizard-header"></div>
+          <div class="wizard-body" id="wizard-body"></div>
+          <div class="wizard-footer no-print" id="wizard-footer"></div>
+        </div>
+      </main>
+
+      <!-- Right Live Summary -->
+      <aside class="sidebar-summary no-print" id="sidebar-summary" aria-label="Resumo em tempo real">
+        <!-- Preenchido via JS -->
+      </aside>
+      <div class="drawer-backdrop hidden no-print" id="summary-backdrop"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Minhas Fichas -->
+  <div class="modal-backdrop hidden no-print" id="chars-modal" role="dialog" aria-modal="true" aria-labelledby="chars-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="chars-modal-title">Minhas Fichas Salvas</h2>
+        <button type="button" class="btn-icon" id="btn-close-modal" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body" id="chars-modal-list"></div>
+    </div>
+  </div>
+
+  <!-- Toast feedback -->
+  <div class="toast-container no-print" id="toast-container"></div>
+
+  <!-- 5etools 2014 normalized datasets (file:// compatible) -->
+  <script src="data/js/meta.js"></script>
+  <script src="data/js/races.js"></script>
+  <script src="data/js/classes.js"></script>
+  <script src="data/js/backgrounds.js"></script>
+  <script src="data/js/feats.js"></script>
+  <script src="data/js/items.js"></script>
+  <script src="data/js/spells.js"></script>
+
+  <!-- App scripts -->
+  <script src="js/i18n.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/rules.js"></script>
+  <script src="js/wizard.js"></script>
+  <script src="js/sheet.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

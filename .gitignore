@@ -1,0 +1,25 @@
+# Agent / skill tooling
+.agents/
+.taste-skill/
+
+# Node & Python caches
+node_modules/
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# Logs & Environment secrets
+*.log
+.env
+.env.*

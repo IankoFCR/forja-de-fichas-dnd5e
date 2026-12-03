@@ -1,0 +1,266 @@
+{
+  "race": [
+    {
+      "name": "Geminar",
+      "source": "Xyleff",
+      "size": [
+        "M"
+      ],
+      "speed": 30,
+      "ability": [
+        {
+          "choose": {
+            "from": [
+              "str",
+              "dex",
+              "int",
+              "wis"
+            ],
+            "count": 1,
+            "amount": 2
+          }
+        }
+      ],
+      "languageProficiencies": [
+        {
+          "common": true,
+          "anyStandard": 1
+        }
+      ],
+      "entries": [
+        {
+          "type": "entries",
+          "name": "Traços Raciais dos Geminar",
+          "entries": [
+            "- Aparência e Tipo de Criatura: Definida pelo jogador na hora de criar a ficha, dependendo das raças escolhidas.\n- Idade: Atingem a maturidade física por volta dos 20 anos e vivem até cerca de 150 anos.\n- Tamanho: Estatura semelhante à dos humanos, variando entre 1,60 e 2 metros de altura, com corpo mais robusto. Seu tamanho é Médio.\n- Tendência: Tendem à neutralidade, preferindo o equilíbrio entre suas próprias personalidades (ou inclinando-se ao caos se houver discordância).\n- Quatro Braços: Os Geminar possuem quatro braços funcionais. Cada jogador controla um par de braços, permitindo que o personagem empunhe ou manipule múltiplos objetos.\n- Um Corpo, Duas Mentes: Cada Geminar é composto por duas mentes distintas, dividindo o controle entre os jogadores.\n\nAumento no Valor de Habilidade (D&D 5e vs 5.5)\nSe você usa a versão do D&D em que as espécies/raças aumentam atributo, um jogador aumenta o valor de Força ou Destreza em 2, enquanto o outro jogador aumenta o valor de Inteligência ou Sabedoria em 2. Caso use a versão do D&D 5.5 (2024) que aumenta atributos com antecedente, ignore esta parte.\n\n- Idiomas: Você pode falar, ler e escrever Comum e um outro idioma de sua escolha.\n- Talento Inicial: Cada jogador inicia com o talento Talento Cultural. Este talento não conta na sua lista de talentos escolhidos.\n\n---"
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Uma Raça de Dois Jogadores",
+          "entries": [
+            "Para jogar com um Geminar você precisa de dois ou mais jogadores. Cada um montará sua ficha normalmente individualmente, apenas algumas características serão compartilhadas."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Características Compartilhadas",
+          "entries": [
+            "- Um alvo: O Geminar conta como apenas uma criatura para todos os efeitos possíveis, exceto testes de controle mental, amedrontado ou enfeitiçado. Se uma cabeça for enfeitiçada e a outra amedrontada, o Geminar entra em um impasse e os jogadores disputam o controle da forma que acharem melhor.\n- Pontos de vida: Os pontos de vida do personagem são a soma dos pontos das duas fichas.\n- CA: A CA do personagem é definida pela menor CA das duas fichas.\n- Concentração: O Geminar não pode se concentrar em duas magias ao mesmo tempo.\n- Efeitos benéficos e maléficos: Qualquer efeito que afete uma criatura afeta os dois jogadores (pontos de exaustão, doenças, efeitos de magias, etc.).\n- Deslocamento: Compartilhado (9 metros). Se os 9 metros forem gastos no turno de um jogador, no turno do outro jogador ele não poderá andar.\n- Testes contra a morte: Qualquer um dos jogadores pode rolar testes contra a morte e compartilham os resultados. Se um morrer, o outro também morre; se um for revivido, o outro também revive."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Características Revezadas",
+          "entries": [
+            "- Testes de resistência, habilidade e iniciativa: Apenas um dos jogadores gira o teste (escolhem qual dos dois irá girar, usando o bônus da ficha de quem rola).\n- Turnos no combate: Cada jogador pode alternar a ordem de quem vai primeiro, mas o turno de um sempre irá logo após o outro (ninguém age entre eles). Cada jogador tem suas próprias ações individualmente.\n- Revezamento de Controle: Enquanto um jogador controla as pernas do Geminar em combate, os jogadores podem trocar o controle a cada turno. Fora de combate, ambos precisam chegar a um consenso para se movimentar."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Características Individuais",
+          "entries": [
+            "- Sintonização: Cada jogador pode sintonizar com dois itens mágicos, ao invés de três.\n- Braços e Cabeças: Cada jogador controla seu par de braços e sua cabeça da forma que achar melhor.\n\nDica de Mestre (Balanceamento e Combos)\nImagine um Geminar onde uma cabeça é um Bárbaro e a outra, um Mártir. Para enfrentar um tanque assim, use controle mental, exaustão, efeitos regionais ou doenças.\n- Se um Geminar tiver Analgesia, os dois terão (não há como apenas um ter uma característica inicial).\n- Sobre somar PV para habilidades que gastam vida (como Necromante): se o combo tiver apenas a finalidade de ficar mais forte sem agregar à mesa, o Mestre deve proibir.\n\n---"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Gênio",
+      "source": "Xyleff",
+      "size": [
+        "M"
+      ],
+      "speed": 30,
+      "ability": [
+        {
+          "cha": 2,
+          "con": 1
+        }
+      ],
+      "languageProficiencies": [
+        {
+          "common": true,
+          "anyStandard": 1
+        }
+      ],
+      "entries": [
+        {
+          "type": "entries",
+          "name": "Traços Raciais dos Gênios",
+          "entries": [
+            "- Aparência: Comumente humanoide com cores incomuns (vermelho, verde, azul) ou aspectos exóticos (névoa, cristal, vento).\n- Tipo de Criatura: Humanoide e Elemental.\n- Idade: Gênios não envelhecem e não morrem de velhice; são seres quase imortais.\n- Tamanho: Entre 1,60 e 2 metros de altura. Tamanho Médio.\n- Deslocamento: 9 metros de caminhada.\n- Visão no Escuro: Alcance de 18 metros (enxerga na penumbra como luz plena e no escuro como penumbra, em tons de cinza).\n- Resistência Elemental: Escolha um tipo de dano entre frio, fogo, elétrico, trovejante ou ácido. Você tem resistência a esse tipo de dano.\n- Corpo Leve: Você pode flutuar a até 1,5 metro acima do chão (conta como deslocamento de voo de 1,5m, sem poder subir mais que isso).\n- Mudança de Forma: Você pode conjurar Disfarçar-se à vontade (sem espaços ou componentes) e Alterar-se em si mesmo 1 vez por descanso curto.\n- Natureza Imortal: Você não precisa respirar, comer, beber ou dormir. Você não pode receber um ponto de exaustão que te mataria, mas ainda sofre os efeitos de exaustão.\n\nAumento no Valor de Habilidade (D&D 5e vs 5.5)\nNo D&D 5e, os Gênios possuem +2 de Carisma e +1 de Constituição. No D&D 5.5 (2024), ignore esta parte e use o aumento de seu antecedente.\n\n- Idiomas: Fala, lê e escreve Comum e um idioma elemental à escolha (Aquan, Terran, Auran ou Ignan).\n\n---"
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Seu Desejo é uma Ordem",
+          "entries": [
+            "Três vezes por descanso longo, qualquer criatura que lhe fizer um pedido iniciado por \"eu desejo\", intencionalmente ou não, ativa esta habilidade. No seu próximo turno, você deve tentar realizar esse desejo usando suas ações e os recursos disponíveis, ignorando o que estivesse fazendo anteriormente.\n\nPara ajudar a cumprir o desejo, você adquire uma magia de acordo com o nível do seu personagem (de qualquer lista de magias e de qualquer classe, sem componentes materiais). Seu atributo de conjuração é Carisma, Sabedoria ou Inteligência, à sua escolha. Se não usar a magia ou não cumprir o desejo até o final do turno, o espaço de magia concedido é perdido. Você não consome o uso desta habilidade caso falhe ao realizar o desejo e só tem até o final do seu turno para fazê-lo.\n\n| Nível de Personagem | Nível de Magia |\n| :---: | :---: |\n| 1–2 | 1º |\n| 3–4 | 2º |\n| 5–6 | 3º |\n| 7–8 | 4º |\n| 9–10 | 5º |\n| 11–12 | 6º |\n| 13–14 | 7º |\n| 15–16 | 8º |\n| 17–20 | 9º |\n\nRegras e Restrições para os Desejos:\n- O Gênio não pode:\n  1. Matar outra criatura diretamente (mas pode causar dano).\n  2. Reviver uma criatura (mesmo tendo nível de magia para isso).\n  3. Controlar ou influenciar a mente de outras criaturas (como fazer alguém se apaixonar ou odiar outra pessoa).\n- Se o desejo não requer magia para ser cumprido, você não precisa usar a magia concedida, mas o uso da habilidade é gasto normalmente.\n- Se o desejo for impossível de realizar com suas capacidades, nível, recursos ou magia concedida, você pode declarar que não consegue cumpri-lo sem gastar o uso. Porém, se conseguir realizá-lo, você é obrigado a fazê-lo.\n\nDica de Mestre\nQualquer criatura pode fazer desejos ao Gênio, incluindo jogadores e NPCs. Se não quiser realizar o desejo exatamente como pedido, o Gênio pode distorcer levemente a execução para torná-lo menos vantajoso (ex.: se um vilão pedir a espada do guerreiro, entregá-la arremessando-a contra o vilão; se pedir 10 mil barras de ouro, criá-las sobre a cabeça dele).\n\n---"
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Prisão dos Gênios",
+          "entries": [
+            "Escolha um objeto de valor, como uma lâmpada, anel ou bracelete. Você está permanentemente ligado a esse objeto e é incapaz de se afastar mais de 9 metros dele. Tanto você quanto outras criaturas podem carregá-lo normalmente.\n\n- Material: O objeto pode ser feito de qualquer material até Tier A (veja Materiais e Criação de Equipamento) e nunca pode se tornar indestrutível, seja por material, magia ou outro efeito.\n- Interior do Objeto: Com uma ação bônus, você pode entrar ou sair do objeto. Você escolhe a aparência do interior dele e pode armazenar objetos de até 1 metro cúbico dentro dele (máximo de objetos igual ao seu bônus de proficiência).\n- Imortalidade Vinculada: Sempre que cair a 0 pontos de vida, você retorna imediatamente para dentro do objeto e fica estabilizado. Você conta como fazendo um descanso curto lá dentro e só pode sair quando esse descanso curto acabar. Enquanto o objeto permanecer intacto, você é imortal. Se o objeto for destruído, você morre (uma magia de ressurreição restaura tanto você quanto o objeto).\n\n---"
+          ]
+        }
+      ],
+      "darkvision": 60
+    },
+    {
+      "name": "Omnimorfo",
+      "source": "Xyleff",
+      "size": [
+        "M"
+      ],
+      "speed": 30,
+      "ability": [
+        {
+          "con": 2,
+          "str": 1
+        }
+      ],
+      "languageProficiencies": [
+        {
+          "common": true,
+          "anyStandard": 1
+        }
+      ],
+      "entries": [
+        {
+          "type": "entries",
+          "name": "Traços Raciais dos Omnimorfos",
+          "entries": [
+            "- Aparência, Idade, Tendência e Tamanho: Omnimorfos são mutantes que podem ter nascido de qualquer raça. Suas características são as mesmas da raça definida antes de se tornar Omnimorfo.\n- Deslocamento: Seu deslocamento base de caminhada é 9 metros.\n- Absorção de Matéria: Você pode absorver matéria tocando nela com uma ação bônus, fazendo seu corpo ficar envolto de uma camada da matéria absorvida.\n  - A matéria absorvida precisa ser maior do que 10 cm quadrados; caso contrário, você só conseguirá absorver o suficiente para sua mão ou braço e poderá apenas usar uma arma natural.\n  - Você não pode absorver matéria orgânica ou de seres vivos.\n  - A matéria fica absorvida em você por 1 hora e você não danifica a matéria que tocou para absorver.\n- Armadura Natural: Enquanto estiver com o material absorvido no corpo todo, você conta como se sua pele fosse feita daquele material (veja Materiais e Criação de Equipamento).\n  - Se o material absorvido tiver resistências ou imunidades, você também as terá.\n  - Você tem imunidade a dano de veneno, além dos outros efeitos do material em armaduras.\n  - Limitação: Você não usa o bônus +1, +2 ou +3 do material na sua CA. (Ex.: Ao absorver Ébano, você pode rolar 1d12 e subtrair do dano sofrido 3 vezes por dia, mas não recebe +3 de CA).\n- Arma Natural: Enquanto estiver com o material absorvido no corpo, você pode fazer crescer garras, presas, espinhos, chifres ou armas naturais diferentes, à sua escolha.\n  - Seus ataques desarmados causam 1d6 de dano de concussão, perfurante ou cortante (conforme apropriado) e você é proficiente com eles.\n  - Se o material absorvido tiver alguma característica para armas, suas armas naturais também têm essa característica, além do bônus de acerto e dano que o material proporcionaria para armas.\n\nAumento no Valor de Habilidade (D&D 5e vs 5.5)\nNo D&D 5e, aumente Constituição em 2 e Força em 1. No D&D 5.5 (2024), ignore esta parte e use o aumento de seu antecedente.\n\n- Idiomas: Você pode falar, ler e escrever Comum e um outro idioma de sua escolha.\n\n---"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Petralith",
+      "source": "Xyleff",
+      "size": [
+        "M"
+      ],
+      "speed": 30,
+      "ability": [
+        {
+          "str": 2,
+          "con": 1
+        }
+      ],
+      "languageProficiencies": [
+        {
+          "common": true,
+          "anyStandard": 1
+        }
+      ],
+      "entries": [
+        {
+          "type": "entries",
+          "name": "Traços Raciais dos Petraliths",
+          "entries": [
+            "- Aparência: Mutantes feitos de rocha, semelhantes a elementais da Terra, com pele rochosa e dura.\n- Tipo de Criatura: Humanoide e Elemental.\n- Idade: Atingem a idade adulta aos 50 anos e podem chegar a 375 anos.\n- Tamanho: Médio (cerca de 1,20–2,10 metros de altura).\n- Deslocamento: 9 metros de caminhada.\n- Força da Montanha: Sua capacidade de carga (incluindo carga máxima e capacidade de erguer) é dobrada e você tem vantagem em testes de Força realizados para empurrar, puxar, erguer ou quebrar quaisquer objetos.\n- Natureza Quase Elemental: Apesar de serem considerados elementais, ainda precisam respirar, comer, beber e dormir.\n- Defesa Sem Armadura: Quando não estiver usando armadura, sua CA é 12 + seu modificador de Constituição. Você pode usar um escudo normalmente.\n\nAumento no Valor de Habilidade (D&D 5e vs 5.5)\nNo D&D 5e, aumente Força em 2 e Constituição em 1. No D&D 5.5 (2024), ignore esta parte e use o aumento de seu antecedente.\n\n- Idiomas: Fala, lê e escreve Comum e um outro idioma de sua escolha.\n\n---"
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Corpo Geológico",
+          "entries": [
+            "Escolha um material geológico de Tier C ou Tier D do sistema de Materiais Geológicos. Você é feito desse material e recebe os benefícios abaixo:\n\n- Armadura Natural: Você conta como se estivesse usando uma armadura desse material o tempo todo, recebendo os efeitos benéficos para armaduras feitas daquele material (se usar outra armadura por cima, os efeitos dos materiais se somam).\n  - Se o material tiver resistências ou imunidades, você também as terá.\n  - Regra de Bônus (+1/+2/+3): Você não aplica o bônus numérico +1, +2 ou +3 do material na sua CA ou ataques desarmados, a menos que o material não possua nenhum outro efeito especial (nesse caso, você recebe o bônus numérico). (Ex.: Argila Elukiana concede deslocamento de natação, mas não dá +2 de CA; Pedra Anã não tem efeitos especiais, então concede +1 de CA).\n- Arma Natural: Seus ataques desarmados contam como feitos com uma arma desse material o tempo todo (se usar uma arma corporal de outro material, os efeitos se somam). Segue a mesma regra de bônus numérico acima.\n- Munição: Com uma ação bônus, você pode criar 1d12 peças de munição feitas do material do seu corpo, prontas para uso.\n  - Uso: 1 vez por descanso curto. Se usar mais vezes, você sofre dano igual à quantidade de munição criada.\n  - As munições criadas já são consideradas equipamento independente (possuindo os bônus +1/+2/+3 do material) e se deterioram após 1 minuto.\n- Evolução: Durante um descanso longo ao atingir certos níveis de personagem, você pode evoluir o material geológico do seu corpo:\n  - Nível 5: Pode escolher um material geológico de Tier B.\n  - Nível 9: Pode evoluir para um material de Tier A.\n  - Nível 13: Pode evoluir para um material de Tier S.\n\n---"
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "FAQ dos Petralith",
+          "entries": [
+            "Posso extrair meu material e vender?\nNão. Petraliths não podem ser minerados nem extrair partes do próprio corpo para criar armas, ferramentas ou materiais. Tentar removê-lo causa apenas a perda do membro, e a parte retirada se decompõe rapidamente sem valor. Membros decepados não se regeneram naturalmente, exigindo tratamento médico ou mágico. A única criação permitida são as munições (que duram 1 minuto).\n\n---"
+          ]
+        }
+      ]
+    }
+  ],
+  "subrace": [
+    {
+      "name": "Hidromorfo",
+      "source": "Xyleff",
+      "raceName": "Omnimorfo",
+      "raceSource": "Xyleff",
+      "entries": [
+        {
+          "type": "entries",
+          "name": "Hidromorfo",
+          "entries": [
+            "- Absorção de Líquidos: Além de absorver matéria sólida, você pode absorver qualquer tipo de líquido (precisa de uma quantidade equivalente ao tamanho do seu corpo, no mínimo).\n- Além de imunidade a veneno e outras habilidades dependendo do líquido absorvido, você pode se mover através de frestas de até 5 cm e é considerado invisível se estiver submerso no líquido que absorveu. Enquanto estiver nessa forma, você respira ar e água."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Aromorfo",
+      "source": "Xyleff",
+      "raceName": "Omnimorfo",
+      "raceSource": "Xyleff",
+      "entries": [
+        {
+          "type": "entries",
+          "name": "Aromorfo",
+          "entries": [
+            "- Absorção de Ar: Além de absorver matéria sólida, você pode absorver o vento, gases ou fumaça (precisa de uma quantidade equivalente ao tamanho do seu corpo, no mínimo).\n- Além de imunidade a veneno e outras habilidades dependendo do ar absorvido, você pode se mover através de frestas de até 5 cm e tem deslocamento de voo de 4,5 metros."
+          ]
+        }
+      ],
+      "speed": {
+        "walk": 30,
+        "fly": 15
+      }
+    },
+    {
+      "name": "Arcanomorfo",
+      "source": "Xyleff",
+      "raceName": "Omnimorfo",
+      "raceSource": "Xyleff",
+      "entries": [
+        {
+          "type": "entries",
+          "name": "Arcanomorfo",
+          "entries": [
+            "- Absorção de Energia: Enquanto não tiver absorvido nenhuma matéria sólida e sofrer dano de Fogo, Ácido, Frio ou Eletricidade, você pode usar sua reação para absorver o elemento e adquirir resistência àquele dano por 1 hora ou até absorver matéria sólida.\n- Você pode absorver um elemento por vez e absorver outro elemento ou matéria sólida encerra a resistência anterior.\n- Você pode trocar o dano de seus ataques corpo a corpo pelo dano do elemento absorvido.\n\n---"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Rocha",
+      "source": "Xyleff",
+      "raceName": "Petralith",
+      "raceSource": "Xyleff",
+      "entries": [
+        {
+          "type": "entries",
+          "name": "Rocha",
+          "entries": [
+            "(Qualquer material geológico que não seja cristal, incluindo argila, conta como Rocha).\n- Corpo Pesado: Você tem vantagem em todos os testes contra ser empurrado ou caído. Efeitos de empurrão movem você metade da distância normal (mínimo de 1,5 metros). Além disso, você é imune à maestria Empurrar."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cristal",
+      "source": "Xyleff",
+      "raceName": "Petralith",
+      "raceSource": "Xyleff",
+      "entries": [
+        {
+          "type": "entries",
+          "name": "Cristal",
+          "entries": [
+            "- Resplendor Cromático: Quando estiver em luz plena ou penumbra, você pode usar sua ação para emitir uma rajada de luz prismática em uma criatura a até 9 metros. O alvo faz um teste de resistência de Constituição (CD = 8 + Bônus de Proficiência + Modificador de Constituição); em caso de falha, fica Cego até o final do próximo turno dele.\n  - Usos: 3 vezes por descanso curto.\n\n---"
+          ]
+        }
+      ]
+    }
+  ]
+}

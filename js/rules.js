@@ -1,0 +1,1049 @@
+(function (global) {
+  "use strict";
+
+  const ABILITY_KEYS = ["str", "dex", "con", "int", "wis", "cha"];
+
+  const ABILITY_LABELS = {
+    str: { short: "FOR", en: "STR", pt: "Força" },
+    dex: { short: "DES", en: "DEX", pt: "Destreza" },
+    con: { short: "CON", en: "CON", pt: "Constituição" },
+    int: { short: "INT", en: "INT", pt: "Inteligência" },
+    wis: { short: "SAB", en: "WIS", pt: "Sabedoria" },
+    cha: { short: "CAR", en: "CHA", pt: "Carisma" },
+  };
+
+  const SKILLS = [
+    { key: "acrobatics", en: "Acrobatics", pt: "Acrobacia", ability: "dex" },
+    { key: "animal handling", en: "Animal Handling", pt: "Lidar com Animais", ability: "wis" },
+    { key: "arcana", en: "Arcana", pt: "Arcanismo", ability: "int" },
+    { key: "athletics", en: "Athletics", pt: "Atletismo", ability: "str" },
+    { key: "deception", en: "Deception", pt: "Enganação", ability: "cha" },
+    { key: "history", en: "History", pt: "História", ability: "int" },
+    { key: "insight", en: "Insight", pt: "Intuição", ability: "wis" },
+    { key: "intimidation", en: "Intimidation", pt: "Intimidação", ability: "cha" },
+    { key: "investigation", en: "Investigation", pt: "Investigação", ability: "int" },
+    { key: "medicine", en: "Medicine", pt: "Medicina", ability: "wis" },
+    { key: "nature", en: "Nature", pt: "Natureza", ability: "int" },
+    { key: "perception", en: "Perception", pt: "Percepção", ability: "wis" },
+    { key: "performance", en: "Performance", pt: "Atuação", ability: "cha" },
+    { key: "persuasion", en: "Persuasion", pt: "Persuasão", ability: "cha" },
+    { key: "religion", en: "Religion", pt: "Religião", ability: "int" },
+    { key: "sleight of hand", en: "Sleight of Hand", pt: "Prestidigitação", ability: "dex" },
+    { key: "stealth", en: "Stealth", pt: "Furtividade", ability: "dex" },
+    { key: "survival", en: "Survival", pt: "Sobrevivência", ability: "wis" },
+  ];
+
+  const LANGUAGES = {
+    standard: [
+      "Common", "Dwarvish", "Elvish", "Giant", "Gnomish", "Goblin", "Halfling", "Orc",
+    ],
+    exotic: [
+      "Abyssal", "Celestial", "Draconic", "Deep Speech", "Infernal", "Primordial", "Sylvan", "Undercommon",
+    ],
+  };
+
+  const TOOLS = {
+    artisan: [
+      "Alchemist's supplies", "Brewer's supplies", "Calligrapher's supplies", "Carpenter's tools",
+      "Cartographer's tools", "Cobbler's tools", "Cook's utensils", "Glassblower's tools",
+      "Jeweler's tools", "Leatherworker's tools", "Mason's tools", "Painter's supplies",
+      "Potter's tools", "Smith's tools", "Tinker's tools", "Weaver's tools", "Woodcarver's tools",
+    ],
+    gaming: [
+      "Dice set", "Dragonchess set", "Playing card set", "Three-Dragon Ante set",
+    ],
+    instrument: [
+      "Bagpipes", "Drum", "Dulcimer", "Flute", "Lute", "Lyre", "Horn", "Pan flute", "Shawm", "Viol",
+    ],
+    other: [
+      "Disguise kit", "Forgery kit", "Herbalism kit", "Navigator's tools",
+      "Poisoner's kit", "Thieves' tools", "Vehicles (land)", "Vehicles (water)",
+    ],
+  };
+
+  const STARTING_WEALTH = {
+    Artificer: { dice: 5, sides: 4, mult: 10, avg: 125, label: "5d4 × 10 PO" },
+    Aventureiro: { dice: 3, sides: 4, mult: 10, avg: 75, label: "3d4 × 10 PO" },
+    Barbarian: { dice: 2, sides: 4, mult: 10, avg: 50, label: "2d4 × 10 PO" },
+    Bard: { dice: 5, sides: 4, mult: 10, avg: 125, label: "5d4 × 10 PO" },
+    "Blood Hunter": { dice: 4, sides: 4, mult: 10, avg: 100, label: "4d4 × 10 PO" },
+    Cleric: { dice: 5, sides: 4, mult: 10, avg: 125, label: "5d4 × 10 PO" },
+    Cozinheiro: { dice: 10, sides: 4, mult: 10, avg: 250, label: "10d4 × 10 PO" },
+    Curandeiro: { dice: 5, sides: 4, mult: 10, avg: 125, label: "5d4 × 10 PO" },
+    Druid: { dice: 2, sides: 4, mult: 10, avg: 50, label: "2d4 × 10 PO" },
+    Fighter: { dice: 5, sides: 4, mult: 10, avg: 125, label: "5d4 × 10 PO" },
+    Forjador: { dice: 9, sides: 4, mult: 10, avg: 225, label: "9d4 × 10 PO" },
+    Infiltrador: { dice: 5, sides: 4, mult: 10, avg: 125, label: "5d4 × 10 PO" },
+    Invocador: { dice: 5, sides: 4, mult: 10, avg: 125, label: "5d4 × 10 PO" },
+    Lutador: { dice: 4, sides: 4, mult: 10, avg: 100, label: "4d4 × 10 PO" },
+    Monk: { dice: 5, sides: 4, mult: 1, avg: 12, label: "5d4 PO" },
+    "Mártir": { dice: 5, sides: 4, mult: 10, avg: 125, label: "5d4 × 10 PO" },
+    Paladin: { dice: 5, sides: 4, mult: 10, avg: 125, label: "5d4 × 10 PO" },
+    Ranger: { dice: 5, sides: 4, mult: 10, avg: 125, label: "5d4 × 10 PO" },
+    Rogue: { dice: 4, sides: 4, mult: 10, avg: 100, label: "4d4 × 10 PO" },
+    Runomante: { dice: 4, sides: 4, mult: 10, avg: 100, label: "4d4 × 10 PO" },
+    Shinobi: { dice: 4, sides: 4, mult: 10, avg: 100, label: "4d4 × 10 PO" },
+    Sorcerer: { dice: 3, sides: 4, mult: 10, avg: 75, label: "3d4 × 10 PO" },
+    Warlock: { dice: 4, sides: 4, mult: 10, avg: 100, label: "4d4 × 10 PO" },
+    Wizard: { dice: 4, sides: 4, mult: 10, avg: 100, label: "4d4 × 10 PO" },
+    "Xamã": { dice: 2, sides: 4, mult: 10, avg: 50, label: "2d4 × 10 PO" },
+  };
+
+  const POINT_BUY_COSTS = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 };
+  const STANDARD_ARRAY = [15, 14, 13, 12, 10, 8];
+
+  const FULL_CASTER_SLOTS = {
+    1: [2, 0, 0, 0, 0, 0, 0, 0, 0],
+    2: [3, 0, 0, 0, 0, 0, 0, 0, 0],
+    3: [4, 2, 0, 0, 0, 0, 0, 0, 0],
+    4: [4, 3, 0, 0, 0, 0, 0, 0, 0],
+    5: [4, 3, 2, 0, 0, 0, 0, 0, 0],
+    6: [4, 3, 3, 0, 0, 0, 0, 0, 0],
+    7: [4, 3, 3, 1, 0, 0, 0, 0, 0],
+    8: [4, 3, 3, 2, 0, 0, 0, 0, 0],
+    9: [4, 3, 3, 3, 1, 0, 0, 0, 0],
+    10: [4, 3, 3, 3, 2, 0, 0, 0, 0],
+    11: [4, 3, 3, 3, 2, 1, 0, 0, 0],
+    12: [4, 3, 3, 3, 2, 1, 0, 0, 0],
+    13: [4, 3, 3, 3, 2, 1, 1, 0, 0],
+    14: [4, 3, 3, 3, 2, 1, 1, 0, 0],
+    15: [4, 3, 3, 3, 2, 1, 1, 1, 0],
+    16: [4, 3, 3, 3, 2, 1, 1, 1, 0],
+    17: [4, 3, 3, 3, 2, 1, 1, 1, 1],
+    18: [4, 3, 3, 3, 3, 1, 1, 1, 1],
+    19: [4, 3, 3, 3, 3, 2, 1, 1, 1],
+    20: [4, 3, 3, 3, 3, 2, 2, 1, 1],
+  };
+
+  const PACT_SLOTS = {
+    1: { slots: 1, slotLevel: 1 },
+    2: { slots: 2, slotLevel: 1 },
+    3: { slots: 2, slotLevel: 2 },
+    4: { slots: 2, slotLevel: 2 },
+    5: { slots: 2, slotLevel: 3 },
+    6: { slots: 2, slotLevel: 3 },
+    7: { slots: 2, slotLevel: 4 },
+    8: { slots: 2, slotLevel: 4 },
+    9: { slots: 2, slotLevel: 5 },
+    10: { slots: 2, slotLevel: 5 },
+    11: { slots: 3, slotLevel: 5 },
+    12: { slots: 3, slotLevel: 5 },
+    13: { slots: 3, slotLevel: 5 },
+    14: { slots: 3, slotLevel: 5 },
+    15: { slots: 3, slotLevel: 5 },
+    16: { slots: 3, slotLevel: 5 },
+    17: { slots: 4, slotLevel: 5 },
+    18: { slots: 4, slotLevel: 5 },
+    19: { slots: 4, slotLevel: 5 },
+    20: { slots: 4, slotLevel: 5 },
+  };
+
+  // PHB 1/3 caster tables (Eldritch Knight & Arcane Trickster)
+  const THIRD_CASTER_SPELLS_KNOWN = [0, 0, 3, 4, 4, 4, 5, 6, 6, 7, 8, 8, 9, 10, 10, 11, 11, 11, 12, 13];
+
+  function getMod(score) {
+    return Math.floor((Number(score || 10) - 10) / 2);
+  }
+
+  function formatMod(mod) {
+    return mod >= 0 ? `+${mod}` : `${mod}`;
+  }
+
+  function getProficiencyBonus(level) {
+    return Math.ceil(Math.max(1, Math.min(20, level)) / 4) + 1;
+  }
+
+  function getData() {
+    return global.DND_DATA || {
+      races: [],
+      classes: [],
+      backgrounds: [],
+      feats: [],
+      items: [],
+      spells: [],
+      meta: { sources: [] },
+    };
+  }
+
+  function matchesSourceFilter(item, sourceFilter) {
+    if (!sourceFilter || sourceFilter === "ALL") return true;
+    if (Array.isArray(sourceFilter)) {
+      if (sourceFilter.length === 0) return true;
+      return sourceFilter.includes(item.source);
+    }
+    return true;
+  }
+
+  function getRaceById(id) {
+    return getData().races.find((r) => r.id === id) || null;
+  }
+
+  function getClassById(id) {
+    return getData().classes.find((c) => c.id === id) || null;
+  }
+
+  function getSubclass(cls, subclassId) {
+    if (!cls || !subclassId) return null;
+    return (cls.subclasses || []).find((s) => s.id === subclassId) || null;
+  }
+
+  function getBackgroundById(id) {
+    return getData().backgrounds.find((b) => b.id === id) || null;
+  }
+
+  function getFeatById(id) {
+    return getData().feats.find((f) => f.id === id) || null;
+  }
+
+  function getPointBuySpent(abilities) {
+    let total = 0;
+    for (const k of ABILITY_KEYS) {
+      const val = Number(abilities[k] ?? 8);
+      if (val in POINT_BUY_COSTS) {
+        total += POINT_BUY_COSTS[val];
+      } else if (val < 8) {
+        total += 0;
+      } else {
+        total += 9 + (val - 15) * 2;
+      }
+    }
+    return total;
+  }
+
+  function roll4d6DropLowest() {
+    const dice = [1, 2, 3, 4].map(() => Math.floor(Math.random() * 6) + 1);
+    const sorted = [...dice].sort((a, b) => a - b);
+    const total = sorted[1] + sorted[2] + sorted[3];
+    return { total, dice };
+  }
+
+  function rollHitDie(hd) {
+    const sides = Math.max(4, Number(hd) || 8);
+    return Math.floor(Math.random() * sides) + 1;
+  }
+
+  function getBaseAbilitiesForChar(char) {
+    const out = { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 };
+    if (char.abilityMethod === "standard") {
+      for (const k of ABILITY_KEYS) {
+        out[k] = Number(char.standardAssignments?.[k] ?? 10);
+      }
+    } else if (char.abilityMethod === "roll") {
+      for (const k of ABILITY_KEYS) {
+        const idx = char.rolledAssignments?.[k];
+        if (idx !== null && idx !== undefined && char.rolledPool?.[idx]) {
+          out[k] = Number(char.rolledPool[idx].total);
+        } else {
+          out[k] = 10;
+        }
+      }
+    } else {
+      for (const k of ABILITY_KEYS) {
+        out[k] = Number(char.baseAbilities?.[k] ?? 10);
+      }
+    }
+    return out;
+  }
+
+  function parseRaceAbilityInfo(race) {
+    const fixed = {};
+    let choose = null;
+    if (!race || !Array.isArray(race.ability) || race.ability.length === 0) {
+      return { fixed, choose, isFlexibleOnly: true };
+    }
+    const primary = race.ability[0];
+    if (primary && typeof primary === "object") {
+      for (const [k, v] of Object.entries(primary)) {
+        if (k === "choose" && v && typeof v === "object") {
+          choose = {
+            from: v.from || ABILITY_KEYS,
+            count: v.count || 1,
+            amount: v.amount || 1,
+          };
+        } else if (ABILITY_KEYS.includes(k)) {
+          fixed[k] = (fixed[k] || 0) + Number(v);
+        }
+      }
+    }
+    if (race.ability.length > 1 && typeof race.ability[1] === "object" && "choose" in race.ability[1]) {
+      const v = race.ability[1].choose;
+      choose = {
+        from: v.from || ABILITY_KEYS,
+        count: v.count || 1,
+        amount: v.amount || 1,
+      };
+    }
+    return { fixed, choose, isFlexibleOnly: false };
+  }
+
+  function getRaceBonuses(char, race) {
+    const bonuses = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
+    if (!race) return bonuses;
+
+    const info = parseRaceAbilityInfo(race);
+    const useFlex = char.useTashaAbility || info.isFlexibleOnly;
+
+    if (useFlex) {
+      const picks = char.tashaPicks || {};
+      if (char.tashaMode === "1_1_1") {
+        const chosen = new Set();
+        for (const slot of ["plus1a", "plus1b", "plus1c"]) {
+          const ab = picks[slot];
+          if (ab && ABILITY_KEYS.includes(ab) && !chosen.has(ab)) {
+            chosen.add(ab);
+            bonuses[ab] += 1;
+          }
+        }
+      } else {
+        const p2 = picks.plus2;
+        const p1 = picks.plus1a;
+        if (p2 && ABILITY_KEYS.includes(p2)) {
+          bonuses[p2] += 2;
+        }
+        if (p1 && ABILITY_KEYS.includes(p1) && p1 !== p2) {
+          bonuses[p1] += 1;
+        }
+      }
+      // Backward compatibility if old tashaBonuses was saved and tashaPicks empty
+      const totalPicks = Object.values(bonuses).reduce((a, b) => a + b, 0);
+      if (totalPicks === 0 && char.tashaBonuses) {
+        let cap = 3;
+        for (const k of ABILITY_KEYS) {
+          const val = Math.min(2, Math.max(0, Number(char.tashaBonuses[k] || 0)));
+          const take = Math.min(val, cap);
+          bonuses[k] += take;
+          cap -= take;
+        }
+      }
+      return bonuses;
+    }
+
+    for (const [k, v] of Object.entries(info.fixed)) {
+      bonuses[k] += v;
+    }
+    if (info.choose && Array.isArray(char.raceChoiceBonuses)) {
+      const seen = new Set();
+      for (let i = 0; i < info.choose.count; i++) {
+        const ab = char.raceChoiceBonuses[i];
+        if (ab && ABILITY_KEYS.includes(ab) && !seen.has(ab)) {
+          seen.add(ab);
+          bonuses[ab] += info.choose.amount;
+        }
+      }
+    }
+    return bonuses;
+  }
+
+  function getUnlockedAsiLevels(cls, level) {
+    if (!cls || !Array.isArray(cls.asiLevels)) return [];
+    return cls.asiLevels.filter((lvl) => lvl <= level);
+  }
+
+  function getAsiBonusesAndFeats(char, cls) {
+    const bonuses = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
+    const feats = [];
+    const unlocked = getUnlockedAsiLevels(cls, char.level);
+
+    for (const lvl of unlocked) {
+      const choice = char.asiChoices?.[String(lvl)];
+      if (!choice) continue;
+      if (choice.type === "feat" && choice.featId) {
+        const feat = getFeatById(choice.featId);
+        if (feat) {
+          feats.push({ level: lvl, feat });
+          if (feat.ability) {
+            const ab = choice.featAbility || (feat.ability.options.length === 1 ? feat.ability.options[0] : "");
+            if (ab && ABILITY_KEYS.includes(ab)) {
+              bonuses[ab] += Number(feat.ability.amount || 1);
+            }
+          }
+        }
+      } else if (choice.type !== "feat") {
+        if (choice.asiMode === "1_1") {
+          const a1 = choice.asiAb1;
+          const a2 = choice.asiAb2;
+          if (a1 && ABILITY_KEYS.includes(a1)) bonuses[a1] += 1;
+          if (a2 && ABILITY_KEYS.includes(a2) && a2 !== a1) bonuses[a2] += 1;
+        } else if (choice.asiAb1 && ABILITY_KEYS.includes(choice.asiAb1)) {
+          bonuses[choice.asiAb1] += 2;
+        } else if (choice.abilities) {
+          // Legacy fallback capped at +2 total
+          let cap = 2;
+          for (const k of ABILITY_KEYS) {
+            const v = Math.min(2, Math.max(0, Number(choice.abilities[k] || 0)));
+            const take = Math.min(v, cap);
+            bonuses[k] += take;
+            cap -= take;
+          }
+        }
+      }
+    }
+    return { bonuses, feats };
+  }
+
+  function computeAbilities(char, race, cls) {
+    const base = getBaseAbilitiesForChar(char);
+    const raceB = getRaceBonuses(char, race);
+    const { bonuses: asiB, feats } = getAsiBonusesAndFeats(char, cls);
+
+    const breakdown = {};
+    for (const k of ABILITY_KEYS) {
+      const rawTotal = base[k] + raceB[k] + asiB[k];
+      const cap = cls && cls.name === "Barbarian" && char.level >= 20 && (k === "str" || k === "con") ? 24 : 20;
+      const total = Math.min(cap, rawTotal);
+      breakdown[k] = {
+        base: base[k],
+        race: raceB[k],
+        asi: asiB[k],
+        total,
+        mod: getMod(total),
+      };
+    }
+    return { breakdown, feats };
+  }
+
+  function computeHitPoints(char, race, cls, subclass, conMod, feats) {
+    if (char.hpOverride !== null && char.hpOverride !== "" && !isNaN(Number(char.hpOverride))) {
+      return Number(char.hpOverride);
+    }
+    const hd = cls ? cls.hd : 8;
+    const lvl = char.level;
+    const avgPerLevel = Math.floor(hd / 2) + 1;
+    let hp = hd + conMod;
+    if (lvl > 1) {
+      if (char.hpMethod === "roll") {
+        for (let l = 2; l <= lvl; l++) {
+          const rawDie = Number(char.hpRolls?.[String(l)]);
+          const die = rawDie >= 1 ? Math.min(hd, rawDie) : avgPerLevel;
+          hp += Math.max(1, die + conMod);
+        }
+      } else {
+        hp += (lvl - 1) * Math.max(1, avgPerLevel + conMod);
+      }
+    }
+    if (race && race.name.toLowerCase().includes("hill dwarf")) {
+      hp += lvl;
+    }
+    if (cls && cls.name === "Sorcerer" && subclass && subclass.name.toLowerCase().includes("draconic")) {
+      hp += lvl;
+    }
+    if (feats.some((f) => f.feat.name === "Tough")) {
+      hp += lvl * 2;
+    }
+    return Math.max(1, hp);
+  }
+
+  function computeArmorClass(char, cls, subclass, abilities) {
+    if (char.acOverride !== null && char.acOverride !== "" && !isNaN(Number(char.acOverride))) {
+      return Number(char.acOverride);
+    }
+    const dex = abilities.dex.mod;
+    const con = abilities.con.mod;
+    const wis = abilities.wis.mod;
+
+    const equippedArmor = (char.equipment || []).filter((e) => e.equipped && e.category === "armor" && e.armorType !== "S");
+    const hasShield = (char.equipment || []).some((e) => e.equipped && e.category === "armor" && e.armorType === "S");
+
+    let baseAc = 10 + dex;
+    if (equippedArmor.length > 0) {
+      let best = 0;
+      for (const arm of equippedArmor) {
+        const acVal = Number(arm.ac || 10);
+        let candidate = acVal;
+        if (arm.armorType === "LA") candidate = acVal + dex;
+        else if (arm.armorType === "MA") candidate = acVal + Math.min(2, dex);
+        else if (arm.armorType === "HA") candidate = acVal;
+        if (candidate > best) best = candidate;
+      }
+      baseAc = best;
+    } else {
+      if (cls && cls.name === "Barbarian") {
+        baseAc = Math.max(baseAc, 10 + dex + con);
+      } else if (cls && cls.name === "Monk" && !hasShield) {
+        baseAc = Math.max(baseAc, 10 + dex + wis);
+      } else if (cls && cls.name === "Sorcerer" && subclass && subclass.name.toLowerCase().includes("draconic")) {
+        baseAc = Math.max(baseAc, 13 + dex);
+      }
+    }
+
+    if (hasShield) {
+      baseAc += 2;
+    }
+    return baseAc;
+  }
+
+  function computeSkills(char, race, cls, bg, abilities, profBonus) {
+    const raceFixed = new Set((race?.skills?.fixed || []).map((s) => s.toLowerCase()));
+    const racePicked = new Set((char.raceSkillChoices || []).map((s) => s.toLowerCase()));
+    const bgFixed = new Set((bg?.skills?.fixed || []).map((s) => s.toLowerCase()));
+    const classPicked = new Set((char.skillProficiencies || []).map((s) => s.toLowerCase()));
+    const expertiseSet = new Set((char.skillExpertise || []).map((s) => s.toLowerCase()));
+
+    const jackOfAllTrades = cls && cls.name === "Bard" && char.level >= 2;
+
+    const list = SKILLS.map((sk) => {
+      const k = sk.key;
+      const fromRace = raceFixed.has(k) || racePicked.has(k);
+      const fromBg = bgFixed.has(k);
+      const fromClass = classPicked.has(k);
+      const proficient = fromRace || fromBg || fromClass;
+      const expertise = proficient && expertiseSet.has(k);
+
+      let bonus = abilities[sk.ability].mod;
+      if (expertise) {
+        bonus += profBonus * 2;
+      } else if (proficient) {
+        bonus += profBonus;
+      } else if (jackOfAllTrades) {
+        bonus += Math.floor(profBonus / 2);
+      }
+
+      return {
+        ...sk,
+        proficient,
+        expertise,
+        jackOfAllTrades: !proficient && jackOfAllTrades,
+        sources: [
+          fromRace ? "Raça" : null,
+          fromBg ? "Antecedente" : null,
+          fromClass ? "Classe" : null,
+        ].filter(Boolean),
+        bonus,
+      };
+    });
+
+    const perception = list.find((s) => s.key === "perception");
+    const passivePerception = 10 + (perception ? perception.bonus : abilities.wis.mod);
+
+    return { list, passivePerception };
+  }
+
+  function getGrantedLanguageSlotCount(race, bg) {
+    return Number(race?.languages?.choose || 0) + Number(bg?.languageCount || 0);
+  }
+
+  function getGrantedToolChoices(cls, bg) {
+    const slots = [];
+    const entries = [
+      ...(cls?.toolProficiencies || []).map((t) => ({ source: cls.name, text: t })),
+      ...(bg?.tools || []).map((t) => ({ source: bg.name, text: t })),
+    ];
+
+    for (const item of entries) {
+      const low = item.text.toLowerCase();
+      if (low.includes("artisan") && low.includes("musical instrument")) {
+        slots.push({ category: "any", label: `Ferramenta de Artesão ou Instrumento (${item.source})` });
+      } else if (low.includes("artisan")) {
+        slots.push({ category: "artisan", label: `Ferramenta de Artesão (${item.source})` });
+      } else if (low.includes("musical instrument")) {
+        const cnt = low.includes("three") ? 3 : low.includes("two") ? 2 : 1;
+        for (let i = 0; i < cnt; i++) {
+          slots.push({ category: "instrument", label: `Instrumento Musical #${i + 1} (${item.source})` });
+        }
+      } else if (low.includes("gaming set")) {
+        slots.push({ category: "gaming", label: `Jogo / Gaming Set (${item.source})` });
+      } else if (low.includes("choice of")) {
+        const m = low.match(/choice of (\d+)/);
+        const cnt = m ? parseInt(m[1], 10) : 1;
+        for (let i = 0; i < cnt; i++) {
+          slots.push({ category: "any", label: `Ferramenta à escolha (${item.source})` });
+        }
+      }
+    }
+    return slots;
+  }
+
+  function getFixedTools(cls, bg) {
+    const fixed = [];
+    const entries = [...(cls?.toolProficiencies || []), ...(bg?.tools || [])];
+    for (const t of entries) {
+      const low = t.toLowerCase();
+      if (
+        !low.includes("one type of") &&
+        !low.includes("one musical") &&
+        !low.includes("one gaming") &&
+        !low.includes("of your choice") &&
+        !low.includes("choice of")
+      ) {
+        fixed.push(t);
+      }
+    }
+    return [...new Set(fixed)];
+  }
+
+  function computeSpellcasting(char, cls, subclass, abilities, profBonus) {
+    const level = char.level;
+    const scActive =
+      (cls && cls.casterProgression) ||
+      (subclass && subclass.casterProgression && level >= (cls ? cls.subclassLevel : 3));
+
+    if (!scActive) {
+      return {
+        enabled: false,
+        ability: null,
+        saveDC: null,
+        attackBonus: null,
+        slots: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+        pact: null,
+        cantripsLimit: 0,
+        spellsLimit: 0,
+        spellsLimitLabel: "",
+        spellbookLimit: 0,
+        maxSpellLevel: 0,
+      };
+    }
+
+    const progression = (subclass && subclass.casterProgression) || cls.casterProgression;
+    const ability = (subclass && subclass.spellcastingAbility) || cls.spellcastingAbility || "int";
+    const mod = abilities[ability]?.mod ?? 0;
+    const saveDC = 8 + profBonus + mod;
+    const attackBonus = profBonus + mod;
+
+    let slots = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+    let pact = null;
+
+    if (progression === "full") {
+      slots = [...FULL_CASTER_SLOTS[level]];
+    } else if (progression === "1/2") {
+      if (level >= 2) {
+        const eff = Math.ceil(level / 2);
+        slots = [...FULL_CASTER_SLOTS[eff]];
+      }
+    } else if (progression === "artificer") {
+      const eff = Math.ceil(level / 2);
+      slots = [...FULL_CASTER_SLOTS[eff]];
+    } else if (progression === "1/3") {
+      if (level >= 3) {
+        const eff = Math.ceil(level / 3);
+        slots = [...FULL_CASTER_SLOTS[eff]];
+      }
+    } else if (progression === "pact") {
+      pact = { ...PACT_SLOTS[level] };
+      if (level >= 11) slots[5] = 1;
+      if (level >= 13) slots[6] = 1;
+      if (level >= 15) slots[7] = 1;
+      if (level >= 17) slots[8] = 1;
+    } else if (progression === "pact-1/3") {
+      if (level >= 3) {
+        pact = {
+          slots: level >= 6 ? 2 : 1,
+          slotLevel: level >= 19 ? 4 : level >= 13 ? 3 : level >= 7 ? 2 : 1,
+        };
+      }
+    }
+
+    // Cantrips limit
+    let cantripsLimit = cls?.tableData?.cantripsKnown?.[level - 1] || 0;
+    if (subclass?.tableData?.cantripsKnown?.[level - 1] !== undefined) {
+      cantripsLimit = subclass.tableData.cantripsKnown[level - 1];
+    } else if (progression === "1/3" && subclass) {
+      if (subclass.name.includes("Eldritch Knight")) {
+        cantripsLimit = level >= 10 ? 3 : level >= 3 ? 2 : 0;
+      } else if (subclass.name.includes("Arcane Trickster")) {
+        // Mage Hand + 2 (lvl 3) or + 3 (lvl 10)
+        cantripsLimit = level >= 10 ? 4 : level >= 3 ? 3 : 0;
+      }
+    }
+
+    // Spells limit (known vs prepared)
+    let spellsLimit = 0;
+    let spellsLimitLabel = "Magias Conhecidas";
+    let spellbookLimit = 0;
+    const clsName = cls?.name || "";
+
+    if (subclass?.tableData?.spellsKnown?.[level - 1] !== undefined) {
+      spellsLimit = subclass.tableData.spellsKnown[level - 1];
+      spellsLimitLabel = "Magias Conhecidas";
+    } else if (progression === "1/3") {
+      spellsLimit = THIRD_CASTER_SPELLS_KNOWN[level - 1] || 0;
+      spellsLimitLabel = "Magias Conhecidas";
+    } else if (["Bard", "Ranger", "Sorcerer", "Warlock", "Xamã"].includes(clsName)) {
+      spellsLimit = cls?.tableData?.spellsKnown?.[level - 1] || 0;
+      spellsLimitLabel = "Magias Conhecidas";
+    } else if (["Cleric", "Druid", "Wizard", "Runomante", "Invocador"].includes(clsName)) {
+      spellsLimit = Math.max(1, level + mod);
+      spellsLimitLabel = clsName === "Runomante" ? "Magias Conhecidas" : "Magias Preparadas";
+      if (clsName === "Wizard" || clsName === "Invocador") {
+        spellbookLimit = 6 + (level - 1) * 2;
+      }
+    } else if (clsName === "Mártir") {
+      spellsLimit = cls?.tableData?.spellsKnown?.[level - 1] || Math.max(1, Math.floor(level / 2) + mod);
+      spellsLimitLabel = "Magias Preparadas";
+    } else if (clsName === "Paladin") {
+      spellsLimit = level >= 2 ? Math.max(1, Math.floor(level / 2) + mod) : 0;
+      spellsLimitLabel = "Magias Preparadas";
+    } else if (clsName === "Artificer") {
+      spellsLimit = Math.max(1, Math.floor(level / 2) + mod);
+      spellsLimitLabel = "Magias Preparadas";
+    }
+
+    let maxSpellLevel = pact ? pact.slotLevel : 0;
+    for (let i = 0; i < slots.length; i++) {
+      if (slots[i] > 0) maxSpellLevel = Math.max(maxSpellLevel, i + 1);
+    }
+
+    return {
+      enabled: true,
+      progression,
+      ability,
+      saveDC,
+      attackBonus,
+      slots,
+      pact,
+      cantripsLimit,
+      spellsLimit,
+      spellsLimitLabel,
+      spellbookLimit,
+      maxSpellLevel,
+    };
+  }
+
+  function isWeaponProficient(weapon, cls) {
+    if (!cls) return true;
+    const profs = (cls.weaponProficiencies || []).map((p) => p.toLowerCase());
+    const cat = (weapon.weaponCategory || "simple").toLowerCase();
+    const name = (weapon.name || "").toLowerCase();
+    if (profs.some((p) => p.includes(cat))) return true;
+    if (profs.some((p) => p.includes(name))) return true;
+    return false;
+  }
+
+  function computeWeaponAttack(weapon, cls, abilities, profBonus) {
+    const props = (weapon.properties || []).map((p) => p.toLowerCase());
+    const isRanged = (weapon.type || "").toLowerCase().includes("ranged");
+    const isFinesse = props.includes("finesse");
+
+    let abMod = abilities.str.mod;
+    if (isRanged) {
+      abMod = abilities.dex.mod;
+    } else if (isFinesse) {
+      abMod = Math.max(abilities.str.mod, abilities.dex.mod);
+    }
+
+    const prof = isWeaponProficient(weapon, cls);
+    const hitBonus = abMod + (prof ? profBonus : 0);
+    const dmgModStr = abMod === 0 ? "" : abMod > 0 ? ` + ${abMod}` : ` - ${Math.abs(abMod)}`;
+    const dmgStr = weapon.dmg1 ? `${weapon.dmg1}${dmgModStr} ${weapon.dmgType || ""}`.trim() : "-";
+
+    return {
+      hitBonus,
+      dmgStr,
+      proficient: prof,
+    };
+  }
+
+  function getUnlockedFeatures(char, cls, subclass) {
+    const features = [];
+    if (cls && cls.featuresByLevel) {
+      for (let lvl = 1; lvl <= char.level; lvl++) {
+        const list = cls.featuresByLevel[String(lvl)] || [];
+        for (const f of list) {
+          features.push({ level: lvl, source: cls.name, ...f });
+        }
+      }
+    }
+    if (subclass && subclass.featuresByLevel && cls && char.level >= cls.subclassLevel) {
+      for (let lvl = 1; lvl <= char.level; lvl++) {
+        const list = subclass.featuresByLevel[String(lvl)] || [];
+        for (const f of list) {
+          features.push({ level: lvl, source: subclass.shortName || subclass.name, isSubclass: true, ...f });
+        }
+      }
+    }
+    features.sort((a, b) => a.level - b.level);
+    return features;
+  }
+
+  // --- Starting Equipment Parser & Wealth ---
+  function detectWildcards(text) {
+    const low = (text || "").toLowerCase();
+    const pickers = [];
+    if (low.includes("two martial weapons") || low.includes("duas armas marciais")) {
+      pickers.push({ suffix: "mw1", kind: "martial", label: "Arma Marcial #1" });
+      pickers.push({ suffix: "mw2", kind: "martial", label: "Arma Marcial #2" });
+    } else if (low.includes("any martial melee weapon")) {
+      pickers.push({ suffix: "mmw1", kind: "martial_melee", label: "Arma Marcial Corpo-a-Corpo" });
+    } else if (low.includes("a martial weapon") || low.includes("arma marcial")) {
+      pickers.push({ suffix: "mw1", kind: "martial", label: "Arma Marcial" });
+    }
+
+    if (low.includes("two simple melee weapons")) {
+      pickers.push({ suffix: "smw1", kind: "simple_melee", label: "Arma Simples Corpo-a-Corpo #1" });
+      pickers.push({ suffix: "smw2", kind: "simple_melee", label: "Arma Simples Corpo-a-Corpo #2" });
+    } else if (low.includes("any two simple weapons")) {
+      pickers.push({ suffix: "sw1", kind: "simple", label: "Arma Simples #1" });
+      pickers.push({ suffix: "sw2", kind: "simple", label: "Arma Simples #2" });
+    } else if (low.includes("any simple melee weapon") || low.includes("arma simples corpo a corpo")) {
+      pickers.push({ suffix: "smw1", kind: "simple_melee", label: "Arma Simples Corpo-a-Corpo" });
+    } else if (low.includes("any simple weapon") || low.includes("uma arma simples") || low.includes("arma simples")) {
+      pickers.push({ suffix: "sw1", kind: "simple", label: "Arma Simples" });
+    }
+
+    if (low.includes("any other musical instrument")) {
+      pickers.push({ suffix: "ins1", kind: "instrument", label: "Instrumento Musical" });
+    }
+    return pickers;
+  }
+
+  function parseStartingEquipment(cls) {
+    if (!cls || !Array.isArray(cls.startingEquipment)) return [];
+    return cls.startingEquipment.map((line, index) => {
+      const hasChoices = /\(a\)/i.test(line) && /\(b\)/i.test(line);
+      if (!hasChoices) {
+        return {
+          index,
+          type: "fixed",
+          text: line,
+          pickers: detectWildcards(line),
+        };
+      }
+      // Split "(a) ... or/ou (b) ... or/ou (c) ..."
+      const matches = [...line.matchAll(/\(([a-z])\)\s*([\s\S]*?)(?=(?:,?\s*(?:(?:or|ou)\s+)?\([a-z]\)\s)|$)/gi)];
+      const options = matches.map((m) => {
+        let optText = m[2].trim().replace(/,\s*(?:(?:or|ou)\s*)?$/i, "").replace(/^(?:(?:or|ou)\s+)/i, "").trim();
+        return {
+          key: m[1].toLowerCase(),
+          text: optText,
+          pickers: detectWildcards(optText),
+        };
+      });
+      return {
+        index,
+        type: "choice",
+        options,
+      };
+    });
+  }
+
+  function rollStartingWealth(clsName) {
+    const cfg = STARTING_WEALTH[clsName] || { dice: 4, sides: 4, mult: 10, avg: 100, label: "4d4 × 10 PO" };
+    const rolls = Array.from({ length: cfg.dice }, () => Math.floor(Math.random() * cfg.sides) + 1);
+    const sum = rolls.reduce((a, b) => a + b, 0);
+    return {
+      total: sum * cfg.mult,
+      rolls,
+      label: cfg.label,
+    };
+  }
+
+  function getItemsForPickerKind(kind) {
+    const items = getData().items;
+    if (kind === "martial") {
+      return items.filter((i) => i.category === "weapon" && i.weaponCategory === "martial");
+    }
+    if (kind === "martial_melee") {
+      return items.filter((i) => i.category === "weapon" && i.weaponCategory === "martial" && (i.type || "").includes("Melee"));
+    }
+    if (kind === "simple") {
+      return items.filter((i) => i.category === "weapon" && i.weaponCategory === "simple");
+    }
+    if (kind === "simple_melee") {
+      return items.filter((i) => i.category === "weapon" && i.weaponCategory === "simple" && (i.type || "").includes("Melee"));
+    }
+    if (kind === "instrument") {
+      return items.filter((i) => i.type === "Musical Instrument");
+    }
+    return [];
+  }
+
+  function resolveEquipmentEntries(char, cls, bg) {
+    const parsed = parseStartingEquipment(cls);
+    const catalog = getData().items;
+    const resolved = [];
+
+    const addItem = (itemObj, qty = 1) => {
+      const existing = resolved.find((r) => r.id === itemObj.id && r.name === itemObj.name);
+      if (existing) {
+        existing.qty += qty;
+      } else {
+        resolved.push({
+          ...itemObj,
+          uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          qty,
+          equipped: itemObj.category === "weapon" || itemObj.category === "armor",
+        });
+      }
+    };
+
+    const matchTextToCatalog = (txt, keyPrefix) => {
+      const low = txt.toLowerCase();
+
+      // Add explicit sub-picks chosen by user
+      const pickers = detectWildcards(txt);
+      for (const pk of pickers) {
+        const pickedId = char.startingGearSubPicks?.[`${keyPrefix}_${pk.suffix}`];
+        if (pickedId) {
+          const found = catalog.find((i) => i.id === pickedId);
+          if (found) addItem(found, 1);
+        }
+      }
+
+      // Check quantity phrases + known PHB names (sort longest names first to avoid partial collisions)
+      const sortedCatalog = [...catalog].sort((a, b) => b.name.length - a.name.length);
+      const consumedNames = [];
+      for (const it of sortedCatalog) {
+        const nameLow = it.name.toLowerCase();
+        // Skip generic "armor" substring pitfalls; match full word boundary
+        const escaped = nameLow.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const re = new RegExp(`(?:^|[^a-z])${escaped}s?(?:$|[^a-z])`, "i");
+        if (re.test(low)) {
+          // Check if already covered by longer name
+          if (consumedNames.some((cn) => cn.includes(nameLow))) continue;
+          consumedNames.push(nameLow);
+
+          let qty = 1;
+          if (new RegExp(`two\\s+${escaped}`, "i").test(low)) qty = 2;
+          else if (new RegExp(`four\\s+${escaped}`, "i").test(low)) qty = 4;
+          else if (new RegExp(`five\\s+${escaped}`, "i").test(low)) qty = 5;
+          else if (new RegExp(`10\\s+${escaped}`, "i").test(low)) qty = 10;
+          else if (new RegExp(`20\\s+${escaped}`, "i").test(low)) qty = 20;
+
+          addItem(it, qty);
+        }
+      }
+
+      // Special items that may differ slightly in naming (spellbook, holy symbol, arcane focus, druidic focus, component pouch, thieves' tools, quiver)
+      const specials = [
+        { needle: "spellbook", name: "Spellbook" },
+        { needle: "component pouch", name: "Component Pouch" },
+        { needle: "arcane focus", name: "Arcane Focus" },
+        { needle: "druidic focus", name: "Druidic Focus" },
+        { needle: "holy symbol", name: "Holy Symbol" },
+        { needle: "thieves' tools", name: "Thieves' Tools" },
+        { needle: "wooden shield", name: "Shield", cat: "armor", armorType: "S", ac: 2 },
+      ];
+      for (const sp of specials) {
+        if (low.includes(sp.needle) && !resolved.some((r) => r.name.toLowerCase().includes(sp.needle.replace("wooden ", "")))) {
+          const found = catalog.find((i) => i.name.toLowerCase() === sp.name.toLowerCase());
+          if (found) {
+            addItem(found, 1);
+          } else {
+            addItem({
+              id: "custom_" + sp.needle.replace(/\s+/g, "_"),
+              name: sp.name,
+              category: sp.cat || "gear",
+              ...(sp.armorType ? { armorType: sp.armorType, ac: sp.ac } : {}),
+              custom: true,
+            }, 1);
+          }
+        }
+      }
+    };
+
+    for (const grp of parsed) {
+      if (grp.type === "fixed") {
+        matchTextToCatalog(grp.text, String(grp.index));
+      } else if (grp.type === "choice" && grp.options.length > 0) {
+        const chosenKey = char.startingGearChoices?.[String(grp.index)] || grp.options[0].key;
+        const opt = grp.options.find((o) => o.key === chosenKey) || grp.options[0];
+        matchTextToCatalog(opt.text, `${grp.index}_${opt.key}`);
+      }
+    }
+
+    // Background gold & basic gear note
+    let bgGp = 0;
+    if (bg?.equipment) {
+      const m = bg.equipment.match(/(\d+)\s*gp/i);
+      if (m) bgGp = parseInt(m[1], 10) || 0;
+      matchTextToCatalog(bg.equipment, "bg");
+    }
+
+    return { items: resolved, bgGp };
+  }
+
+  function computeDerived(char) {
+    const race = getRaceById(char.raceId);
+    const cls = getClassById(char.classId);
+    const subclass = getSubclass(cls, char.subclassId);
+    const bg = getBackgroundById(char.backgroundId);
+    const profBonus = getProficiencyBonus(char.level);
+
+    const { breakdown: abilities, feats } = computeAbilities(char, race, cls);
+    const maxHp = computeHitPoints(char, race, cls, subclass, abilities.con.mod, feats);
+    const ac = computeArmorClass(char, cls, subclass, abilities);
+    const initiative = abilities.dex.mod + (feats.some((f) => f.feat.name === "Alert") ? 5 : 0);
+    const speed = (race?.speed || 30) + (cls?.name === "Barbarian" && char.level >= 5 ? 10 : 0);
+
+    const saves = {};
+    const classSaves = new Set((cls?.savingThrows || []).map((s) => s.toLowerCase()));
+    const resilientAbilities = new Set();
+    for (const f of feats) {
+      if (f.feat.name === "Resilient") {
+        const ch = char.asiChoices?.[String(f.level)];
+        if (ch && ch.featAbility) resilientAbilities.add(ch.featAbility.toLowerCase());
+      }
+    }
+    for (const k of ABILITY_KEYS) {
+      const prof = classSaves.has(k) || resilientAbilities.has(k);
+      saves[k] = {
+        proficient: prof,
+        bonus: abilities[k].mod + (prof ? profBonus : 0),
+      };
+    }
+
+    const skills = computeSkills(char, race, cls, bg, abilities, profBonus);
+    const spellcasting = computeSpellcasting(char, cls, subclass, abilities, profBonus);
+    const features = getUnlockedFeatures(char, cls, subclass);
+
+    const weapons = (char.equipment || [])
+      .filter((e) => e.category === "weapon")
+      .map((w) => ({
+        ...w,
+        attack: computeWeaponAttack(w, cls, abilities, profBonus),
+      }));
+
+    return {
+      race,
+      cls,
+      subclass,
+      bg,
+      profBonus,
+      abilities,
+      feats,
+      maxHp,
+      ac,
+      initiative,
+      speed,
+      speedText: race?.speedText || `${speed} ft.`,
+      saves,
+      skills,
+      spellcasting,
+      features,
+      weapons,
+    };
+  }
+
+  global.DND_RULES = {
+    ABILITY_KEYS,
+    ABILITY_LABELS,
+    SKILLS,
+    LANGUAGES,
+    TOOLS,
+    STARTING_WEALTH,
+    POINT_BUY_COSTS,
+    STANDARD_ARRAY,
+    getMod,
+    formatMod,
+    getProficiencyBonus,
+    getData,
+    matchesSourceFilter,
+    getRaceById,
+    getClassById,
+    getSubclass,
+    getBackgroundById,
+    getFeatById,
+    getPointBuySpent,
+    roll4d6DropLowest,
+    rollHitDie,
+    parseRaceAbilityInfo,
+    getUnlockedAsiLevels,
+    getGrantedLanguageSlotCount,
+    getGrantedToolChoices,
+    getFixedTools,
+    parseStartingEquipment,
+    rollStartingWealth,
+    getItemsForPickerKind,
+    resolveEquipmentEntries,
+    computeDerived,
+  };
+})(window);
