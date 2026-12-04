@@ -13,6 +13,98 @@
       .replace(/'/g, "&#39;");
   }
 
+  function normSearch(str) {
+    return String(str || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase();
+  }
+
+  const RACE_BASE_FAMILY = {
+    "Astral Elf": "Elf",
+    "Sea Elf": "Elf",
+    "Eladrin": "Elf",
+    "Shadar-Kai": "Elf",
+    "Duergar": "Dwarf",
+    "Deep Gnome": "Gnome",
+    "Githyanki": "Gith",
+    "Githzerai": "Gith",
+    "Yuan-Ti": "Yuan-ti",
+    "Yuan-ti Pureblood": "Yuan-ti",
+  };
+
+  function getRaceBaseKey(race) {
+    if (!race) return "";
+    const raw = String(race.baseName || race.name || "")
+      .replace(/\s*\([^)]*\)\s*$/, "")
+      .split(";")[0]
+      .trim();
+    return RACE_BASE_FAMILY[raw] || raw;
+  }
+
+  function getSubraceLabel(race, baseKey) {
+    if (!race) return "";
+    const display = I.tRaceName(race);
+    const baseDisplay = I.tBaseRaceKey(baseKey || getRaceBaseKey(race));
+    if (normSearch(display) === normSearch(baseDisplay)) {
+      return I.isPt() ? "Padrão" : "Standard";
+    }
+    const match = display.match(/\(([^)]+)\)\s*$/);
+    if (match) return match[1].trim();
+    const semiIdx = display.indexOf(";");
+    if (semiIdx !== -1) return display.slice(semiIdx + 1).trim();
+    return display;
+  }
+
+  function getSubraceCategory(race, baseKey) {
+    if (!race) return "";
+    if (baseKey === "Dragonborn") {
+      if (race.source === "PHB") return I.isPt() ? "Padrão (PHB)" : "Standard (PHB)";
+      if (race.name.includes("(Chromatic;")) return I.isPt() ? "Cromático (FTD)" : "Chromatic (FTD)";
+      if (race.name.includes("(Metallic;")) return I.isPt() ? "Metálico (FTD)" : "Metallic (FTD)";
+      if (race.name.includes("(Gem;")) return I.isPt() ? "Gema (FTD)" : "Gem (FTD)";
+      if (race.name.includes("(Draconblood;")) return I.isPt() ? "Sangue Dracônico (EGW)" : "Draconblood (EGW)";
+      if (race.name.includes("(Ravenite;")) return I.isPt() ? "Ravenita (EGW)" : "Ravenite (EGW)";
+    }
+    return race.source;
+  }
+
+  function groupRacesByBase(races) {
+    const map = new Map();
+    for (const r of races) {
+      const key = getRaceBaseKey(r);
+      if (!map.has(key)) {
+        map.set(key, {
+          key,
+          displayName: I.tBaseRaceKey(key),
+          variants: [],
+          sources: [],
+        });
+      }
+      const g = map.get(key);
+      g.variants.push(r);
+      if (!g.sources.includes(r.source)) g.sources.push(r.source);
+    }
+
+    const groups = [...map.values()];
+    for (const g of groups) {
+      g.sources.sort((a, b) => (a === "PHB" ? -1 : b === "PHB" ? 1 : a.localeCompare(b)));
+      g.variants.sort((a, b) => {
+        const aPhb = a.source === "PHB" ? 0 : 1;
+        const bPhb = b.source === "PHB" ? 0 : 1;
+        if (aPhb !== bPhb) return aPhb - bPhb;
+        const aPlain = a.name.includes("(") ? 1 : 0;
+        const bPlain = b.name.includes("(") ? 1 : 0;
+        if (aPlain !== bPlain) return aPlain - bPlain;
+        const lblCmp = getSubraceLabel(a, g.key).localeCompare(getSubraceLabel(b, g.key), "pt-BR");
+        if (lblCmp !== 0) return lblCmp;
+        return a.source.localeCompare(b.source);
+      });
+    }
+    groups.sort((a, b) => a.displayName.localeCompare(b.displayName, "pt-BR"));
+    return groups;
+  }
+
   function getDuplicateSet(values) {
     const seen = new Set();
     const dups = new Set();
@@ -45,6 +137,10 @@
   const uiState = {
     raceSearch: "",
     raceSource: "ALL",
+    raceTab: "base",
+    selectedBaseRace: null,
+    subraceFilter: "ALL",
+    subraceSearch: "",
     bgSearch: "",
     bgSource: "ALL",
     itemSearch: "",
@@ -202,18 +298,30 @@
   function renderStep2(char, derived) {
     const allRaces = R.getData().races.filter((r) => R.matchesSourceFilter(r, char.sourceFilter));
     const sources = [...new Set(allRaces.map((r) => r.source))].sort();
-    const filtered = allRaces.filter((r) => {
-      if (uiState.raceSource !== "ALL" && r.source !== uiState.raceSource) return false;
-      if (uiState.raceSearch) {
-        const q = uiState.raceSearch.toLowerCase();
-        const matchEn = r.name.toLowerCase().includes(q);
-        const matchPt = I.tRaceName(r).toLowerCase().includes(q);
-        if (!matchEn && !matchPt) return false;
-      }
-      return true;
-    });
+    const sourceFiltered = allRaces.filter((r) => uiState.raceSource === "ALL" || r.source === uiState.raceSource);
+    const groups = groupRacesByBase(sourceFiltered);
 
     const selectedRace = derived.race;
+    const selectedRaceBaseKey = selectedRace ? getRaceBaseKey(selectedRace) : null;
+    let activeBaseKey = uiState.selectedBaseRace;
+    if (!activeBaseKey || !groups.some((g) => g.key === activeBaseKey)) {
+      activeBaseKey = selectedRaceBaseKey && groups.some((g) => g.key === selectedRaceBaseKey)
+        ? selectedRaceBaseKey
+        : null;
+    }
+    const activeGroup = activeBaseKey ? groups.find((g) => g.key === activeBaseKey) : null;
+    const activeTab = uiState.raceTab === "subrace" && activeGroup ? "subrace" : "base";
+    uiState.raceTab = activeTab;
+
+    const searchQ = normSearch(uiState.raceSearch).trim();
+    const filteredGroups = groups.filter((g) => {
+      if (!searchQ) return true;
+      if (normSearch(g.displayName).includes(searchQ) || normSearch(g.key).includes(searchQ)) return true;
+      return g.variants.some((v) =>
+        normSearch(v.name).includes(searchQ) || normSearch(I.tRaceName(v)).includes(searchQ)
+      );
+    });
+
     let inspectorHtml = `<div class="detail-box"><p class="muted">Selecione uma raça ao lado para ver seus bônus, deslocamento e traços raciais.</p></div>`;
 
     if (selectedRace) {
@@ -350,6 +458,7 @@
             <span class="badge">Tamanho: ${esc(I.tSize(selectedRace.size))}</span>
             <span class="badge">Desloc.: ${esc(I.tSpeed(selectedRace.speedText))}</span>
             ${selectedRace.darkvision ? `<span class="badge badge-blue">Visão no Escuro ${esc(I.tSpeedNum(selectedRace.darkvision))}</span>` : ""}
+            ${selectedRace.resist?.length ? `<span class="badge badge-gold">Resist.: ${esc(selectedRace.resist.map(I.tResistance).join(", "))}</span>` : ""}
           </div>
           ${abilityConfigHtml}
           ${raceSkillHtml}
@@ -366,29 +475,141 @@
       `;
     }
 
+    const tabsHtml = `
+      <div class="tabs" role="tablist" aria-label="Seleção de raça e sub-raça">
+        <button type="button" role="tab" aria-selected="${activeTab === "base"}" class="tab-btn ${activeTab === "base" ? "active" : ""}" data-race-tab="base">
+          1. Raça Base <span class="badge" style="margin-left:6px;">${groups.length}</span>
+        </button>
+        <button type="button" role="tab" aria-selected="${activeTab === "subrace"}" class="tab-btn ${activeTab === "subrace" ? "active" : ""}" data-race-tab="subrace" ${activeGroup ? "" : "disabled"}>
+          2. Sub-raça / Variante${activeGroup ? ` <span class="badge badge-gold" style="margin-left:6px;">${esc(activeGroup.displayName)} · ${activeGroup.variants.length}</span>` : ""}
+        </button>
+      </div>
+    `;
+
+    if (activeTab === "subrace" && activeGroup) {
+      const ftdMissing = activeGroup.key === "Dragonborn" && !activeGroup.variants.some((v) => v.source === "FTD");
+      const dragonbornTipHtml = ftdMissing
+        ? `<div class="inline-warning warn-amber" style="margin-bottom:12px;">Os draconatos <strong>Metálico</strong>, <strong>Cromático</strong> e <strong>Gema</strong> pertencem ao livro <strong>FTD</strong> (Fizban's Treasury of Dragons). Habilite o livro FTD na Etapa 1 ou no filtro de livros para exibi-los aqui.</div>`
+        : "";
+
+      const categoryMap = new Map();
+      for (const v of activeGroup.variants) {
+        const cat = getSubraceCategory(v, activeGroup.key);
+        categoryMap.set(cat, (categoryMap.get(cat) || 0) + 1);
+      }
+      const categories = [...categoryMap.entries()].map(([label, count]) => ({ label, count }));
+      if (uiState.subraceFilter !== "ALL" && !categoryMap.has(uiState.subraceFilter)) {
+        uiState.subraceFilter = "ALL";
+      }
+
+      const showSubraceFilters = activeGroup.variants.length > 6 && categories.length >= 2;
+      const subSearchNorm = normSearch(uiState.subraceSearch).trim();
+      const filteredVariants = activeGroup.variants.filter((v) => {
+        if (uiState.subraceFilter !== "ALL" && getSubraceCategory(v, activeGroup.key) !== uiState.subraceFilter) {
+          return false;
+        }
+        if (subSearchNorm) {
+          const matchEn = normSearch(v.name).includes(subSearchNorm);
+          const matchPt = normSearch(I.tRaceName(v)).includes(subSearchNorm);
+          const matchRes = (v.resist || []).some((res) => normSearch(I.tResistance(res)).includes(subSearchNorm) || normSearch(res).includes(subSearchNorm));
+          if (!matchEn && !matchPt && !matchRes) return false;
+        }
+        return true;
+      });
+
+      const subraceFiltersHtml = showSubraceFilters
+        ? `
+          <div class="subrace-filters">
+            <div class="subrace-chips" role="group" aria-label="Filtrar linhagem ou livro">
+              <button type="button" class="subrace-chip ${uiState.subraceFilter === "ALL" ? "active" : ""}" data-subrace-filter="ALL">
+                Todos (${activeGroup.variants.length})
+              </button>
+              ${categories.map((c) => `
+                <button type="button" class="subrace-chip ${uiState.subraceFilter === c.label ? "active" : ""}" data-subrace-filter="${esc(c.label)}">
+                  ${esc(c.label)} (${c.count})
+                </button>
+              `).join("")}
+            </div>
+            <input type="text" id="subrace-search" class="subrace-search-input" placeholder="Filtrar cor, sub-raça ou dano..." value="${esc(uiState.subraceSearch)}" />
+          </div>
+        `
+        : "";
+
+      return `
+        ${tabsHtml}
+        <div class="subrace-bar">
+          <button type="button" class="btn btn-secondary btn-sm" data-race-tab="base">← Trocar Raça Base</button>
+          <div class="subrace-bar-title">
+            <strong>${esc(activeGroup.displayName)}</strong>
+            <span class="badge badge-gold">${activeGroup.variants.length} ${activeGroup.variants.length === 1 ? "opção" : "opções"}</span>
+          </div>
+        </div>
+        ${dragonbornTipHtml}
+        ${subraceFiltersHtml}
+        <div class="split-view">
+          <div class="scroll-list">
+            <div class="cards-grid">
+              ${filteredVariants.map((r) => `
+                <div class="select-card ${char.raceId === r.id ? "selected" : ""}" data-select-race="${esc(r.id)}">
+                  <div class="card-top">
+                    <div class="card-title">${esc(getSubraceLabel(r, activeGroup.key))}</div>
+                    <span class="badge ${r.source === "PHB" ? "badge-gold" : ""}">${esc(r.source)}</span>
+                  </div>
+                  <div class="card-meta">
+                    <div><strong>Bônus:</strong> ${esc(formatRaceBonusesText(r))}</div>
+                    <div><strong>Desloc.:</strong> ${esc(I.tSpeed(r.speedText))} ${r.darkvision ? `• VE ${esc(I.tSpeedNum(r.darkvision))}` : ""}</div>
+                    ${r.resist?.length ? `<div><strong>Resist.:</strong> ${esc(r.resist.map(I.tResistance).join(", "))}</div>` : ""}
+                  </div>
+                </div>
+              `).join("") || `<p class="muted">Nenhuma sub-raça encontrada para esse filtro.</p>`}
+            </div>
+          </div>
+          <div>${inspectorHtml}</div>
+        </div>
+      `;
+    }
+
     return `
+      ${tabsHtml}
       <div class="filter-bar">
-        <input type="text" id="race-search" placeholder="Buscar raça (ex: Elfo, Anão, Humano, Tiefling)..." value="${esc(uiState.raceSearch)}" />
+        <input type="text" id="race-search" placeholder="Buscar raça ou sub-raça (ex: Draconato, Metálico, Elfo, Drow)..." value="${esc(uiState.raceSearch)}" />
         <select id="race-source-filter">
-          <option value="ALL">Todos os livros (${allRaces.length})</option>
+          <option value="ALL">Todos os livros (${allRaces.length} versões)</option>
           ${sources.map((s) => `<option value="${esc(s)}" ${uiState.raceSource === s ? "selected" : ""}>${esc(s)}</option>`).join("")}
         </select>
       </div>
       <div class="split-view">
         <div class="scroll-list">
           <div class="cards-grid">
-            ${filtered.map((r) => `
-              <div class="select-card ${char.raceId === r.id ? "selected" : ""}" data-select-race="${esc(r.id)}">
-                <div class="card-top">
-                  <div class="card-title">${esc(I.tRaceName(r))}</div>
-                  <span class="badge">${esc(r.source)}</span>
+            ${filteredGroups.map((g) => {
+              const first = g.variants[0];
+              const isGroupSelected = selectedRaceBaseKey === g.key;
+              const matchedVariants = searchQ
+                ? g.variants.filter((v) =>
+                    normSearch(v.name).includes(searchQ) || normSearch(I.tRaceName(v)).includes(searchQ)
+                  )
+                : [];
+              const matchHint = matchedVariants.length
+                ? matchedVariants.slice(0, 3).map((v) => `${getSubraceLabel(v, g.key)} (${v.source})`).join(", ") + (matchedVariants.length > 3 ? ` +${matchedVariants.length - 3}` : "")
+                : "";
+
+              return `
+                <div class="select-card ${isGroupSelected ? "selected" : ""}" data-select-base-race="${esc(g.key)}">
+                  <div class="card-top">
+                    <div class="card-title">${esc(g.displayName)}</div>
+                    ${g.variants.length > 1
+                      ? `<span class="badge badge-gold">${g.variants.length} opções</span>`
+                      : `<span class="badge">${esc(first.source)}</span>`
+                    }
+                  </div>
+                  <div class="card-meta">
+                    <div><strong>Livros:</strong> ${esc(g.sources.join(", "))}</div>
+                    <div><strong>Desloc.:</strong> ${esc(I.tSpeed(first.speedText))} ${first.darkvision ? `• VE ${esc(I.tSpeedNum(first.darkvision))}` : ""}</div>
+                    ${matchHint ? `<div class="race-match-hint">Inclui: ${esc(matchHint)}</div>` : ""}
+                  </div>
                 </div>
-                <div class="card-meta">
-                  <div><strong>Bônus:</strong> ${esc(formatRaceBonusesText(r))}</div>
-                  <div><strong>Desloc.:</strong> ${esc(I.tSpeed(r.speedText))} ${r.darkvision ? `• VE ${esc(I.tSpeedNum(r.darkvision))}` : ""}</div>
-                </div>
-              </div>
-            `).join("") || `<p class="muted">Nenhuma raça encontrada para esse filtro.</p>`}
+              `;
+            }).join("") || `<p class="muted">Nenhuma raça encontrada para esse filtro.</p>`}
           </div>
         </div>
         <div>${inspectorHtml}</div>
@@ -404,6 +625,45 @@
     container.querySelector("#race-source-filter")?.addEventListener("change", (e) => {
       uiState.raceSource = e.target.value;
       actions.renderStepOnly();
+    });
+    container.querySelectorAll("[data-race-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (btn.disabled) return;
+        uiState.raceTab = btn.getAttribute("data-race-tab");
+        actions.renderStepOnly();
+      });
+    });
+    container.querySelectorAll("[data-select-base-race]").forEach((card) => {
+      card.addEventListener("click", () => {
+        const baseKey = card.getAttribute("data-select-base-race");
+        const allRaces = R.getData().races.filter((r) => R.matchesSourceFilter(r, char.sourceFilter));
+        const sourceFiltered = allRaces.filter((r) => uiState.raceSource === "ALL" || r.source === uiState.raceSource);
+        const group = groupRacesByBase(sourceFiltered).find((g) => g.key === baseKey);
+        if (!group || !group.variants.length) return;
+
+        uiState.selectedBaseRace = baseKey;
+        uiState.subraceFilter = "ALL";
+        uiState.subraceSearch = "";
+        const alreadyInGroup = group.variants.some((v) => v.id === char.raceId);
+        if (!alreadyInGroup) {
+          char.raceId = group.variants[0].id;
+          char.raceChoiceBonuses = [];
+          char.raceSkillChoices = [];
+          char.tashaPicks = { plus2: "", plus1a: "", plus1b: "", plus1c: "" };
+        }
+        uiState.raceTab = group.variants.length > 1 ? "subrace" : "base";
+        actions.commit();
+      });
+    });
+    container.querySelectorAll("[data-subrace-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        uiState.subraceFilter = btn.getAttribute("data-subrace-filter");
+        actions.renderStepOnly();
+      });
+    });
+    container.querySelector("#subrace-search")?.addEventListener("input", (e) => {
+      uiState.subraceSearch = e.target.value;
+      actions.renderStepPreserveFocus("#subrace-search");
     });
     container.querySelectorAll("[data-select-race]").forEach((card) => {
       card.addEventListener("click", () => {
@@ -564,8 +824,9 @@
                   const choice = char.asiChoices?.[String(lvl)] || { type: "asi", asiMode: "2", asiAb1: "", asiAb2: "", featId: "", featAbility: "" };
                   const asiMode = choice.asiMode || "2";
                   const featSearch = uiState.featSearchByLevel[lvl] || "";
+                  const featSearchNorm = normSearch(featSearch);
                   const filteredFeats = allFeats.filter((f) =>
-                    !featSearch || f.name.toLowerCase().includes(featSearch.toLowerCase())
+                    !featSearchNorm || normSearch(f.name).includes(featSearchNorm)
                   );
                   const chosenFeat = choice.featId ? R.getFeatById(choice.featId) : null;
                   const asiDup = asiMode === "1_1" && choice.asiAb1 && choice.asiAb2 && choice.asiAb1 === choice.asiAb2;
@@ -795,8 +1056,8 @@
     const filtered = allBgs.filter((b) => {
       if (uiState.bgSource !== "ALL" && b.source !== uiState.bgSource) return false;
       if (uiState.bgSearch) {
-        const q = uiState.bgSearch.toLowerCase();
-        if (!b.name.toLowerCase().includes(q) && !I.tBgName(b).toLowerCase().includes(q)) return false;
+        const q = normSearch(uiState.bgSearch);
+        if (!normSearch(b.name).includes(q) && !normSearch(I.tBgName(b)).includes(q)) return false;
       }
       return true;
     });
@@ -1500,7 +1761,7 @@
     const items = R.getData().items;
     const filtered = items.filter((it) => {
       if (uiState.itemCat !== "ALL" && it.category !== uiState.itemCat) return false;
-      if (uiState.itemSearch && !it.name.toLowerCase().includes(uiState.itemSearch.toLowerCase())) return false;
+      if (uiState.itemSearch && !normSearch(it.name).includes(normSearch(uiState.itemSearch))) return false;
       return true;
     }).slice(0, 80);
 
@@ -1850,7 +2111,7 @@
       if (uiState.spellClassOnly && spellListClass && !sp.classes.includes(spellListClass)) return false;
       if (uiState.spellLevel !== "ALL" && String(sp.level) !== String(uiState.spellLevel)) return false;
       if (uiState.spellSchool !== "ALL" && sp.school !== uiState.spellSchool) return false;
-      if (uiState.spellSearch && !sp.name.toLowerCase().includes(uiState.spellSearch.toLowerCase())) return false;
+      if (uiState.spellSearch && !normSearch(sp.name).includes(normSearch(uiState.spellSearch))) return false;
       return true;
     }).slice(0, 120);
 

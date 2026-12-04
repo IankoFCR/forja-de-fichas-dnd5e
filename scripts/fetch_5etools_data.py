@@ -2,6 +2,7 @@
 """Fetch and normalize official D&D 5e (2014) data from 5etools-mirror-3/5etools-2014-src."""
 
 import argparse
+import copy
 import json
 import os
 import re
@@ -345,6 +346,113 @@ def extract_traits(entries):
     return traits
 
 
+def render_template_obj(obj, variables):
+    """Recursively substitute {{var}} placeholders inside dicts/lists."""
+    if isinstance(obj, str):
+        out = obj
+        for k, v in variables.items():
+            if isinstance(v, (str, int, float)):
+                out = out.replace(f"{{{{{k}}}}}", str(v))
+        return out
+    if isinstance(obj, list):
+        return [render_template_obj(x, variables) for x in obj]
+    if isinstance(obj, dict):
+        return {k: render_template_obj(v, variables) for k, v in obj.items()}
+    return obj
+
+
+def apply_entries_mod(entries, mod_spec):
+    """Apply 5etools _mod.entries operations (removeArr, replaceArr) to an entries copy."""
+    result = copy.deepcopy(list(entries or []))
+    if not mod_spec:
+        return result
+    ops = mod_spec if isinstance(mod_spec, list) else [mod_spec]
+    for op in ops:
+        if not isinstance(op, dict):
+            continue
+        mode = op.get("mode")
+        if mode == "removeArr":
+            names = op.get("names", [])
+            if isinstance(names, str):
+                names = [names]
+            name_set = set(names)
+            result = [
+                e for e in result
+                if not (isinstance(e, dict) and e.get("name") in name_set)
+            ]
+        elif mode == "replaceArr":
+            target = op.get("replace")
+            replacement = copy.deepcopy(op.get("items"))
+            rep_list = replacement if isinstance(replacement, list) else ([replacement] if replacement is not None else [])
+            new_result = []
+            replaced = False
+            for e in result:
+                if isinstance(e, dict) and e.get("name") == target:
+                    new_result.extend(rep_list)
+                    replaced = True
+                else:
+                    new_result.append(e)
+            if not replaced:
+                new_result.extend(rep_list)
+            result = new_result
+    return result
+
+
+def merge_subrace_entries(base_entries, sr_entries):
+    """Combine base race entries and subrace entries, respecting data.overwrite."""
+    combined = copy.deepcopy(list(base_entries or []))
+    for sr_item in (sr_entries or []):
+        sr_copy = copy.deepcopy(sr_item)
+        overwrite_name = None
+        if isinstance(sr_copy, dict):
+            overwrite_name = (sr_copy.get("data") or {}).get("overwrite")
+        if isinstance(overwrite_name, str) and overwrite_name:
+            replaced = False
+            next_combined = []
+            for item in combined:
+                if isinstance(item, dict) and item.get("name") == overwrite_name:
+                    if not replaced:
+                        next_combined.append(sr_copy)
+                        replaced = True
+                else:
+                    next_combined.append(item)
+            if not replaced:
+                next_combined.append(sr_copy)
+            combined = next_combined
+        else:
+            combined.append(sr_copy)
+    return combined
+
+
+def expand_versions(raw_obj):
+    """Expand 5etools _versions (direct overlays or _abstract/_implementations) into concrete dicts."""
+    if not isinstance(raw_obj, dict):
+        return []
+    versions = raw_obj.get("_versions")
+    if not isinstance(versions, list) or not versions:
+        return []
+    expanded = []
+    for v in versions:
+        if not isinstance(v, dict):
+            continue
+        if "_abstract" in v:
+            abstract = v["_abstract"]
+            for impl in v.get("_implementations", []):
+                if not isinstance(impl, dict):
+                    continue
+                variables = impl.get("_variables") or {}
+                overlay = render_template_obj(copy.deepcopy(abstract), variables)
+                for k, val in impl.items():
+                    if k != "_variables":
+                        overlay[k] = copy.deepcopy(val)
+                if "resist" not in overlay and isinstance(variables.get("resist"), list):
+                    overlay["resist"] = list(variables["resist"])
+                expanded.append(overlay)
+        else:
+            expanded.append(copy.deepcopy(v))
+    return expanded
+
+
 def normalize_races_data(base_races, subraces, filter_official=True, is_homebrew=False):
     # Index base races by (name, source) for subrace merging and _copy resolution
     base_map = {}
@@ -378,13 +486,40 @@ def normalize_races_data(base_races, subraces, filter_official=True, is_homebrew
     output = []
     seen_ids = set()
 
-    def build_merged_race(race_obj, sr=None):
+    def build_entry_from_raw(race_obj, sr, full_name, source, merged_ability, raw_speed, raw_size, raw_darkvision, raw_skills, raw_langs, raw_resist, raw_entries):
+        speed = extract_speed(raw_speed)
+        size = raw_size or ["M"]
+        darkvision = raw_darkvision or 0
+        traits = extract_traits(raw_entries)
+        resist = [x for x in (raw_resist or []) if isinstance(x, str)]
+        clean_base_name = re.sub(r"\s*\([^)]*\)\s*$", "", race_obj["name"]).strip()
+
+        entry = {
+            "id": make_id(full_name, source),
+            "name": full_name,
+            "baseName": clean_base_name,
+            "source": source,
+            "size": size if isinstance(size, list) else [size],
+            "speed": speed["walk"],
+            "speedText": speed["text"],
+            "ability": merged_ability,
+            "darkvision": darkvision,
+            "skills": extract_skill_profs(raw_skills),
+            "languages": extract_languages(raw_langs),
+            "resist": resist,
+            "traits": traits,
+        }
+        if is_homebrew:
+            entry["homebrew"] = True
+        return entry
+
+    def build_merged_races(race_obj, sr=None):
         if sr and sr.get("name"):
-            full_name = f"{race_obj['name']} ({sr['name']})"
-            source = sr.get("source", race_obj["source"])
+            base_full_name = f"{race_obj['name']} ({sr['name']})"
+            base_source = sr.get("source", race_obj["source"])
         else:
-            full_name = race_obj["name"]
-            source = race_obj["source"]
+            base_full_name = race_obj["name"]
+            base_source = race_obj["source"]
 
         overwrite = (sr.get("overwrite") or {}) if sr else {}
 
@@ -406,9 +541,9 @@ def normalize_races_data(base_races, subraces, filter_official=True, is_homebrew
         else:
             merged_ability = list(race_obj.get("ability") or [])
 
-        speed = extract_speed((sr.get("speed") if sr else None) or race_obj.get("speed"))
-        size = (sr.get("size") if sr else None) or race_obj.get("size") or ["M"]
-        darkvision = (sr.get("darkvision") if sr else None) or race_obj.get("darkvision") or 0
+        raw_speed = (sr.get("speed") if sr else None) or race_obj.get("speed")
+        raw_size = (sr.get("size") if sr else None) or race_obj.get("size") or ["M"]
+        raw_darkvision = (sr.get("darkvision") if sr else None) or race_obj.get("darkvision") or 0
 
         if sr:
             raw_skills = (
@@ -421,37 +556,79 @@ def normalize_races_data(base_races, subraces, filter_official=True, is_homebrew
                 if overwrite.get("languageProficiencies")
                 else (race_obj.get("languageProficiencies") or []) + (sr.get("languageProficiencies") or [])
             )
-            traits = extract_traits(race_obj.get("entries", [])) + extract_traits(sr.get("entries", []))
-            resist = []
-            for res_src in (race_obj.get("resist"), sr.get("resist")):
-                if isinstance(res_src, list):
-                    for x in res_src:
-                        if isinstance(x, str):
-                            resist.append(x)
+            raw_entries = merge_subrace_entries(race_obj.get("entries", []), sr.get("entries", []))
+            if "resist" in sr and sr.get("resist") is None:
+                raw_resist = []
+            else:
+                raw_resist = []
+                for res_src in (race_obj.get("resist"), sr.get("resist")):
+                    if isinstance(res_src, list):
+                        for x in res_src:
+                            if isinstance(x, str):
+                                raw_resist.append(x)
         else:
             raw_skills = race_obj.get("skillProficiencies") or []
             raw_langs = race_obj.get("languageProficiencies") or []
-            traits = extract_traits(race_obj.get("entries", []))
-            resist = [x for x in (race_obj.get("resist") or []) if isinstance(x, str)]
+            raw_entries = copy.deepcopy(list(race_obj.get("entries") or []))
+            raw_resist = [x for x in (race_obj.get("resist") or []) if isinstance(x, str)]
 
-        entry = {
-            "id": make_id(full_name, source),
-            "name": full_name,
-            "baseName": race_obj["name"],
-            "source": source,
-            "size": size if isinstance(size, list) else [size],
-            "speed": speed["walk"],
-            "speedText": speed["text"],
-            "ability": merged_ability,
-            "darkvision": darkvision,
-            "skills": extract_skill_profs(raw_skills),
-            "languages": extract_languages(raw_langs),
-            "resist": resist,
-            "traits": traits,
-        }
-        if is_homebrew:
-            entry["homebrew"] = True
-        return entry
+        versions = expand_versions(sr) if sr else expand_versions(race_obj)
+        if not versions:
+            return [build_entry_from_raw(
+                race_obj, sr, base_full_name, base_source, merged_ability,
+                raw_speed, raw_size, raw_darkvision, raw_skills, raw_langs,
+                raw_resist, raw_entries
+            )]
+
+        results = []
+        for ver in versions:
+            v_name = ver.get("name") or base_full_name
+            if sr and not v_name.startswith(race_obj["name"]):
+                full_name = f"{race_obj['name']} ({v_name})"
+            else:
+                full_name = v_name
+            source = ver.get("source") or base_source
+
+            v_ability = copy.deepcopy(merged_ability)
+            if "ability" in ver:
+                v_ability = list(ver.get("ability") or []) if ver.get("ability") is not None else []
+
+            v_speed = ver["speed"] if "speed" in ver else raw_speed
+            if "speed" in ver and ver["speed"] is None:
+                v_speed = 30
+
+            v_size = ver["size"] if "size" in ver else raw_size
+            if "size" in ver and ver["size"] is None:
+                v_size = ["M"]
+
+            v_darkvision = ver["darkvision"] if "darkvision" in ver else raw_darkvision
+            if "darkvision" in ver and ver["darkvision"] is None:
+                v_darkvision = 0
+
+            if "skillProficiencies" in ver:
+                v_skills = list(ver.get("skillProficiencies") or []) if ver.get("skillProficiencies") is not None else []
+            else:
+                v_skills = raw_skills
+
+            if "languageProficiencies" in ver:
+                v_langs = list(ver.get("languageProficiencies") or []) if ver.get("languageProficiencies") is not None else []
+            else:
+                v_langs = raw_langs
+
+            if "resist" in ver:
+                v_resist = list(ver.get("resist") or []) if ver.get("resist") is not None else []
+            else:
+                v_resist = raw_resist
+
+            mod_entries = (ver.get("_mod") or {}).get("entries")
+            v_entries = apply_entries_mod(raw_entries, mod_entries) if mod_entries else copy.deepcopy(raw_entries)
+
+            results.append(build_entry_from_raw(
+                race_obj, sr, full_name, source, v_ability,
+                v_speed, v_size, v_darkvision, v_skills, v_langs,
+                v_resist, v_entries
+            ))
+        return results
 
     for r in resolved_bases:
         if filter_official and not is_official_2014(r):
@@ -467,21 +644,21 @@ def normalize_races_data(base_races, subraces, filter_official=True, is_homebrew
         )
 
         if unnamed_srs:
-            base_entry = build_merged_race(r, unnamed_srs[0])
-            if base_entry["id"] not in seen_ids:
-                seen_ids.add(base_entry["id"])
-                output.append(base_entry)
+            for base_entry in build_merged_races(r, unnamed_srs[0]):
+                if base_entry["id"] not in seen_ids:
+                    seen_ids.add(base_entry["id"])
+                    output.append(base_entry)
         elif (len(named_srs) == 0) or (not has_required_core_subrace):
-            base_entry = build_merged_race(r, None)
-            if base_entry["id"] not in seen_ids:
-                seen_ids.add(base_entry["id"])
-                output.append(base_entry)
+            for base_entry in build_merged_races(r, None):
+                if base_entry["id"] not in seen_ids:
+                    seen_ids.add(base_entry["id"])
+                    output.append(base_entry)
 
         for sr in named_srs:
-            entry = build_merged_race(r, sr)
-            if entry["id"] not in seen_ids:
-                seen_ids.add(entry["id"])
-                output.append(entry)
+            for entry in build_merged_races(r, sr):
+                if entry["id"] not in seen_ids:
+                    seen_ids.add(entry["id"])
+                    output.append(entry)
 
     output.sort(key=lambda x: (x["name"], x["source"]))
     return output
@@ -1506,6 +1683,7 @@ def save_dataset(key: str, data):
 def main():
     parser = argparse.ArgumentParser(description="Fetch 5etools 2014 data and merge local homebrews.")
     parser.add_argument("--homebrew", action="store_true", help="Only re-merge data/homebrew/*.json into existing local JSONs (offline).")
+    parser.add_argument("--races-only", action="store_true", help="Re-fetch races from 5etools and reuse existing classes/backgrounds/feats/items/spells JSONs.")
     args = parser.parse_args()
 
     if args.homebrew:
@@ -1518,6 +1696,17 @@ def main():
         spells = load_existing_json("spells")
         races, classes, backgrounds, feats, items, spells = strip_homebrew(
             races, classes, backgrounds, feats, items, spells
+        )
+    elif args.races_only:
+        print("Fetching 5etools 2014 races and reloading other local datasets...")
+        races = process_races()
+        classes = load_existing_json("classes")
+        backgrounds = load_existing_json("backgrounds")
+        feats = load_existing_json("feats")
+        items = load_existing_json("items")
+        spells = load_existing_json("spells")
+        _, classes, backgrounds, feats, items, spells = strip_homebrew(
+            [], classes, backgrounds, feats, items, spells
         )
     else:
         print("Fetching 5etools 2014 data...")

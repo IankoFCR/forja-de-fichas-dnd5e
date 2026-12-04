@@ -174,8 +174,30 @@
     return true;
   }
 
+  const LEGACY_RACE_ID_MAP = {
+    "dragonborn__phb": "dragonborn-gold__phb",
+    "dragonborn-chromatic__ftd": "dragonborn-chromatic-red__ftd",
+    "dragonborn-metallic__ftd": "dragonborn-metallic-gold__ftd",
+    "dragonborn-gem__ftd": "dragonborn-gem-amethyst__ftd",
+    "dragonborn-draconblood__egw": "dragonborn-draconblood-black__egw",
+    "dragonborn-ravenite__egw": "dragonborn-ravenite-black__egw",
+    "aasimar__mpmm": "aasimar-radiant-soul__mpmm",
+    "shifter__mpmm": "shifter-beasthide__mpmm",
+    "kobold__mpmm": "kobold-craftiness__mpmm",
+    "custom-lineage__tce": "custom-lineage-darkvision__tce",
+    "half-elf-variant-aquatic-elf-descent__scag": "half-elf-variant-aquatic-elf-descent-skill-versatility__scag",
+    "half-elf-variant-drow-descent__scag": "half-elf-variant-drow-descent-drow-magic__scag",
+    "half-elf-variant-moon-elf-or-sun-elf-descent__scag": "half-elf-variant-moon-elf-or-sun-elf-descent-cantrip__scag",
+    "half-elf-variant-wood-elf-descent__scag": "half-elf-variant-wood-elf-descent-skill-versatility__scag",
+  };
+
   function getRaceById(id) {
-    return getData().races.find((r) => r.id === id) || null;
+    if (!id) return null;
+    const races = getData().races;
+    const direct = races.find((r) => r.id === id);
+    if (direct) return direct;
+    const mapped = LEGACY_RACE_ID_MAP[id];
+    return mapped ? (races.find((r) => r.id === mapped) || null) : null;
   }
 
   function getClassById(id) {
