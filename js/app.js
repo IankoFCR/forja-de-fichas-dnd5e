@@ -172,11 +172,11 @@
     `;
     box.querySelector("#btn-summary-sheet")?.addEventListener("click", () => {
       currentStep = 10;
-      closeSummaryDrawer();
+      closeSummaryDrawer({ restoreFocus: false });
       renderAll();
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
-    box.querySelector("#btn-close-summary")?.addEventListener("click", closeSummaryDrawer);
+    box.querySelector("#btn-close-summary")?.addEventListener("click", () => closeSummaryDrawer());
   }
 
   function renderWizardContent(char, derived) {
@@ -280,9 +280,17 @@
     }
   }
 
+  function updateDocumentTitle(char) {
+    const stepDef = ALL_STEPS.find((s) => s.id === currentStep);
+    const stepLabel = stepDef ? stepDef.title : "Forja";
+    const charName = char?.name?.trim() || "Novo Personagem";
+    document.title = `${stepLabel} · ${charName} | Forja de Fichas — D&D 5e`;
+  }
+
   function renderAll() {
     const char = getActiveChar();
     const derived = R.computeDerived(char);
+    updateDocumentTitle(char);
     renderTopbarBadge(char, derived);
     renderStepper(char, derived);
     renderSummarySidebar(char, derived);
@@ -321,7 +329,7 @@
       btn.addEventListener("click", () => {
         store.activeId = btn.getAttribute("data-load-char");
         S.saveStore(store);
-        modal.classList.add("hidden");
+        modal.close();
         renderAll();
       });
     });
@@ -331,7 +339,7 @@
         const orig = store.characters.find((x) => x.id === btn.getAttribute("data-dup-char"));
         if (!orig) return;
         const copy = S.normalizeCharacter({
-          ...JSON.parse(JSON.stringify(orig)),
+          ...structuredClone(orig),
           id: S.generateId(),
           name: `${orig.name} (Cópia)`,
           updatedAt: Date.now(),
@@ -360,7 +368,9 @@
       });
     });
 
-    modal.classList.remove("hidden");
+    if (!modal.open) {
+      modal.showModal();
+    }
   }
 
   function exportActiveCharacterMd() {
@@ -378,13 +388,45 @@
     showToast("Ficha exportada em Markdown (.md)!");
   }
 
-  function closeSummaryDrawer() {
+  const mobileDrawerMq = window.matchMedia("(max-width: 1180px)");
+
+  function setDrawerBackgroundInert(isInert) {
+    document.querySelector(".topbar")?.toggleAttribute("inert", isInert);
+    document.querySelector(".sidebar-stepper")?.toggleAttribute("inert", isInert);
+    document.getElementById("main-content")?.toggleAttribute("inert", isInert);
+  }
+
+  function syncDrawerInert() {
+    const box = document.getElementById("sidebar-summary");
+    if (!box) return;
+    if (mobileDrawerMq.matches) {
+      const isOpen = box.classList.contains("open");
+      box.inert = !isOpen;
+      setDrawerBackgroundInert(isOpen);
+    } else {
+      box.classList.remove("open");
+      document.getElementById("summary-backdrop")?.classList.add("hidden");
+      document.getElementById("btn-toggle-summary")?.setAttribute("aria-expanded", "false");
+      box.inert = false;
+      setDrawerBackgroundInert(false);
+    }
+  }
+
+  function closeSummaryDrawer({ restoreFocus = true } = {}) {
     const box = document.getElementById("sidebar-summary");
     const backdrop = document.getElementById("summary-backdrop");
     const btn = document.getElementById("btn-toggle-summary");
+    const wasOpen = box?.classList.contains("open");
     box?.classList.remove("open");
     backdrop?.classList.add("hidden");
     btn?.setAttribute("aria-expanded", "false");
+    if (mobileDrawerMq.matches && box) {
+      box.inert = true;
+      setDrawerBackgroundInert(false);
+    }
+    if (restoreFocus && wasOpen) {
+      btn?.focus();
+    }
   }
 
   function toggleSummaryDrawer() {
@@ -396,6 +438,15 @@
     box.classList.toggle("open", willOpen);
     backdrop?.classList.toggle("hidden", !willOpen);
     btn?.setAttribute("aria-expanded", String(willOpen));
+    if (mobileDrawerMq.matches) {
+      box.inert = !willOpen;
+      setDrawerBackgroundInert(willOpen);
+      if (willOpen) {
+        box.querySelector("#btn-close-summary")?.focus();
+      } else {
+        btn?.focus();
+      }
+    }
   }
 
   function updateLangButton() {
@@ -412,7 +463,14 @@
     updateLangButton();
 
     document.getElementById("btn-toggle-summary")?.addEventListener("click", toggleSummaryDrawer);
-    document.getElementById("summary-backdrop")?.addEventListener("click", closeSummaryDrawer);
+    document.getElementById("summary-backdrop")?.addEventListener("click", () => closeSummaryDrawer());
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && document.getElementById("sidebar-summary")?.classList.contains("open")) {
+        closeSummaryDrawer();
+      }
+    });
+    mobileDrawerMq.addEventListener("change", syncDrawerInert);
+    syncDrawerInert();
 
     const actionsBar = document.getElementById("topbar-actions");
     const actionsToggle = document.getElementById("btn-toggle-actions");
@@ -438,14 +496,22 @@
     });
 
     document.getElementById("btn-my-chars")?.addEventListener("click", openCharsModal);
-    document.getElementById("btn-close-modal")?.addEventListener("click", () => {
-      document.getElementById("chars-modal")?.classList.add("hidden");
-    });
-    document.getElementById("chars-modal")?.addEventListener("click", (e) => {
-      if (e.target.id === "chars-modal") {
-        e.target.classList.add("hidden");
-      }
-    });
+    const charsModal = document.getElementById("chars-modal");
+    if (charsModal && !("closedBy" in HTMLDialogElement.prototype)) {
+      const outside = (e) => {
+        const r = charsModal.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      let pressedOutside = false;
+      charsModal.addEventListener("pointerdown", (e) => {
+        pressedOutside = outside(e);
+      });
+      charsModal.addEventListener("pointerup", (e) => {
+        if (pressedOutside && outside(e)) {
+          charsModal.close();
+        }
+      });
+    }
 
     document.getElementById("btn-new-char")?.addEventListener("click", () => {
       const fresh = S.createDefaultCharacter();

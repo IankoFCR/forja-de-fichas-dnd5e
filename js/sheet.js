@@ -160,7 +160,8 @@
                 : `
                   <div class="table-scroll">
                   <table class="list-table">
-                    <thead><tr><th>Arma</th><th>Acerto</th><th>Dano</th></tr></thead>
+                    <caption class="visually-hidden">Ataques e Conjuração</caption>
+                    <thead><tr><th scope="col">Arma</th><th scope="col">Acerto</th><th scope="col">Dano</th></tr></thead>
                     <tbody>
                       ${derived.weapons.map((w) => `
                         <tr>

@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
   <title>Forja de Fichas — D&amp;D 5e (2014)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -11,6 +12,7 @@
 </head>
 <body>
   <div class="app-shell">
+    <a href="#main-content" class="skip-link visually-hidden no-print">Pular para o conteúdo principal</a>
     <!-- Topbar -->
     <header class="topbar no-print">
       <div class="topbar-brand">
@@ -83,7 +85,7 @@
       </aside>
 
       <!-- Center Wizard / Sheet Content -->
-      <main class="main-content" id="main-content">
+      <main class="main-content" id="main-content" tabindex="-1">
         <div class="content-wrap">
           <div class="wizard-header no-print" id="wizard-header"></div>
           <div class="wizard-body" id="wizard-body"></div>
@@ -100,18 +102,18 @@
   </div>
 
   <!-- Modal: Minhas Fichas -->
-  <div class="modal-backdrop hidden no-print" id="chars-modal" role="dialog" aria-modal="true" aria-labelledby="chars-modal-title">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h2 id="chars-modal-title">Minhas Fichas Salvas</h2>
-        <button type="button" class="btn-icon" id="btn-close-modal" aria-label="Fechar">✕</button>
-      </div>
-      <div class="modal-body" id="chars-modal-list"></div>
+  <dialog class="chars-dialog no-print" id="chars-modal" closedby="any" aria-labelledby="chars-modal-title">
+    <div class="modal-header">
+      <h2 id="chars-modal-title">Minhas Fichas Salvas</h2>
+      <form method="dialog">
+        <button type="submit" class="btn-icon" id="btn-close-modal" aria-label="Fechar" autofocus>✕</button>
+      </form>
     </div>
-  </div>
+    <div class="modal-body" id="chars-modal-list"></div>
+  </dialog>
 
   <!-- Toast feedback -->
-  <div class="toast-container no-print" id="toast-container"></div>
+  <div class="toast-container no-print" id="toast-container" role="status" aria-live="polite" aria-atomic="false"></div>
 
   <!-- 5etools 2014 normalized datasets (file:// compatible) -->
   <script src="data/js/meta.js"></script>

@@ -519,7 +519,7 @@
 
       const subraceFiltersHtml = showSubraceFilters
         ? `
-          <div class="subrace-filters">
+          <search class="subrace-filters" aria-label="Filtrar sub-raças">
             <div class="subrace-chips" role="group" aria-label="Filtrar linhagem ou livro">
               <button type="button" class="subrace-chip ${uiState.subraceFilter === "ALL" ? "active" : ""}" data-subrace-filter="ALL">
                 Todos (${activeGroup.variants.length})
@@ -530,8 +530,8 @@
                 </button>
               `).join("")}
             </div>
-            <input type="text" id="subrace-search" class="subrace-search-input" placeholder="Filtrar cor, sub-raça ou dano..." value="${esc(uiState.subraceSearch)}" />
-          </div>
+            <input type="search" id="subrace-search" class="subrace-search-input" aria-label="Filtrar cor, sub-raça ou dano" placeholder="Filtrar cor, sub-raça ou dano..." value="${esc(uiState.subraceSearch)}" />
+          </search>
         `
         : "";
 
@@ -550,7 +550,7 @@
           <div class="scroll-list">
             <div class="cards-grid">
               ${filteredVariants.map((r) => `
-                <div class="select-card ${char.raceId === r.id ? "selected" : ""}" data-select-race="${esc(r.id)}">
+                <button type="button" class="select-card ${char.raceId === r.id ? "selected" : ""}" aria-pressed="${char.raceId === r.id ? "true" : "false"}" data-select-race="${esc(r.id)}">
                   <div class="card-top">
                     <div class="card-title">${esc(getSubraceLabel(r, activeGroup.key))}</div>
                     <span class="badge ${r.source === "PHB" ? "badge-gold" : ""}">${esc(r.source)}</span>
@@ -560,7 +560,7 @@
                     <div><strong>Desloc.:</strong> ${esc(I.tSpeed(r.speedText))} ${r.darkvision ? `• VE ${esc(I.tSpeedNum(r.darkvision))}` : ""}</div>
                     ${r.resist?.length ? `<div><strong>Resist.:</strong> ${esc(r.resist.map(I.tResistance).join(", "))}</div>` : ""}
                   </div>
-                </div>
+                </button>
               `).join("") || `<p class="muted">Nenhuma sub-raça encontrada para esse filtro.</p>`}
             </div>
           </div>
@@ -571,13 +571,13 @@
 
     return `
       ${tabsHtml}
-      <div class="filter-bar">
-        <input type="text" id="race-search" placeholder="Buscar raça ou sub-raça (ex: Draconato, Metálico, Elfo, Drow)..." value="${esc(uiState.raceSearch)}" />
-        <select id="race-source-filter">
+      <search class="filter-bar" aria-label="Filtrar raças">
+        <input type="search" id="race-search" aria-label="Buscar raça ou sub-raça" placeholder="Buscar raça ou sub-raça (ex: Draconato, Metálico, Elfo, Drow)..." value="${esc(uiState.raceSearch)}" />
+        <select id="race-source-filter" aria-label="Filtrar livro de raças">
           <option value="ALL">Todos os livros (${allRaces.length} versões)</option>
           ${sources.map((s) => `<option value="${esc(s)}" ${uiState.raceSource === s ? "selected" : ""}>${esc(s)}</option>`).join("")}
         </select>
-      </div>
+      </search>
       <div class="split-view">
         <div class="scroll-list">
           <div class="cards-grid">
@@ -594,7 +594,7 @@
                 : "";
 
               return `
-                <div class="select-card ${isGroupSelected ? "selected" : ""}" data-select-base-race="${esc(g.key)}">
+                <button type="button" class="select-card ${isGroupSelected ? "selected" : ""}" aria-pressed="${isGroupSelected ? "true" : "false"}" data-select-base-race="${esc(g.key)}">
                   <div class="card-top">
                     <div class="card-title">${esc(g.displayName)}</div>
                     ${g.variants.length > 1
@@ -607,7 +607,7 @@
                     <div><strong>Desloc.:</strong> ${esc(I.tSpeed(first.speedText))} ${first.darkvision ? `• VE ${esc(I.tSpeedNum(first.darkvision))}` : ""}</div>
                     ${matchHint ? `<div class="race-match-hint">Inclui: ${esc(matchHint)}</div>` : ""}
                   </div>
-                </div>
+                </button>
               `;
             }).join("") || `<p class="muted">Nenhuma raça encontrada para esse filtro.</p>`}
           </div>
@@ -626,11 +626,31 @@
       uiState.raceSource = e.target.value;
       actions.renderStepOnly();
     });
+    const tabButtons = [...container.querySelectorAll('[role="tablist"] [data-race-tab]')];
     container.querySelectorAll("[data-race-tab]").forEach((btn) => {
       btn.addEventListener("click", () => {
         if (btn.disabled) return;
         uiState.raceTab = btn.getAttribute("data-race-tab");
         actions.renderStepOnly();
+      });
+    });
+    tabButtons.forEach((btn) => {
+      btn.addEventListener("keydown", (e) => {
+        const enabledTabs = tabButtons.filter((b) => !b.disabled);
+        const idx = enabledTabs.indexOf(btn);
+        if (idx === -1) return;
+        let nextIdx = null;
+        if (e.key === "ArrowRight") nextIdx = (idx + 1) % enabledTabs.length;
+        else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + enabledTabs.length) % enabledTabs.length;
+        else if (e.key === "Home") nextIdx = 0;
+        else if (e.key === "End") nextIdx = enabledTabs.length - 1;
+        if (nextIdx !== null) {
+          e.preventDefault();
+          const target = enabledTabs[nextIdx];
+          uiState.raceTab = target.getAttribute("data-race-tab");
+          actions.renderStepOnly();
+          container.querySelector(`[role="tablist"] [data-race-tab="${uiState.raceTab}"]`)?.focus();
+        }
       });
     });
     container.querySelectorAll("[data-select-base-race]").forEach((card) => {
@@ -842,7 +862,7 @@
                       </div>
                       ${choice.type === "feat"
                         ? `
-                          <input type="text" placeholder="Filtrar talentos..." value="${esc(featSearch)}" data-feat-search="${lvl}" style="margin-bottom:8px;" />
+                          <input type="search" aria-label="Filtrar talentos do nível ${lvl}" placeholder="Filtrar talentos..." value="${esc(featSearch)}" data-feat-search="${lvl}" style="margin-bottom:8px;" />
                           <select data-feat-select="${lvl}">
                             <option value="">-- Escolha um Talento (${filteredFeats.length}) --</option>
                             ${filteredFeats.map((f) => `<option value="${esc(f.id)}" ${choice.featId === f.id ? "selected" : ""}>${esc(f.name)} (${esc(f.source)})${f.prerequisite ? ` [Req: ${esc(f.prerequisite)}]` : ""}</option>`).join("")}
@@ -925,7 +945,7 @@
     return `
       <div class="cards-grid">
         ${classes.map((c) => `
-          <div class="select-card ${char.classId === c.id ? "selected" : ""}" data-select-class="${esc(c.id)}">
+          <button type="button" class="select-card ${char.classId === c.id ? "selected" : ""}" aria-pressed="${char.classId === c.id ? "true" : "false"}" data-select-class="${esc(c.id)}">
             <div class="card-top">
               <div class="card-title">${esc(I.tClassName(c))} ${c.homebrew ? `<span class="badge badge-blue" style="margin-left:4px;">HB</span>` : ""}</div>
               <span class="badge">d${c.hd}</span>
@@ -936,7 +956,7 @@
               <div><strong>Magia:</strong> ${c.casterProgression ? `${esc(c.casterProgression)} (${R.ABILITY_LABELS[c.spellcastingAbility]?.short || c.spellcastingAbility})` : "Não conjurador"}</div>
               <div><strong>Subclasse:</strong> Nível ${c.subclassLevel}</div>
             </div>
-          </div>
+          </button>
         `).join("")}
       </div>
       ${progressionHtml}
@@ -1105,20 +1125,20 @@
     }
 
     return `
-      <div class="filter-bar">
-        <input type="text" id="bg-search" placeholder="Buscar antecedente (ex: Acólito, Soldado, Nobre, Sábio)..." value="${esc(uiState.bgSearch)}" />
-        <select id="bg-source-filter">
+      <search class="filter-bar" aria-label="Filtrar antecedentes">
+        <input type="search" id="bg-search" aria-label="Buscar antecedente" placeholder="Buscar antecedente (ex: Acólito, Soldado, Nobre, Sábio)..." value="${esc(uiState.bgSearch)}" />
+        <select id="bg-source-filter" aria-label="Filtrar livro de antecedentes">
           <option value="ALL">Todos os livros (${allBgs.length})</option>
           ${sources.map((s) => `<option value="${esc(s)}" ${uiState.bgSource === s ? "selected" : ""}>${esc(s)}</option>`).join("")}
         </select>
-      </div>
+      </search>
       <div class="split-view">
         <div class="scroll-list">
           <div class="cards-grid">
             ${filtered.map((b) => {
               const bf = I.tBgFeature(b.feature);
               return `
-                <div class="select-card ${char.backgroundId === b.id ? "selected" : ""}" data-select-bg="${esc(b.id)}">
+                <button type="button" class="select-card ${char.backgroundId === b.id ? "selected" : ""}" aria-pressed="${char.backgroundId === b.id ? "true" : "false"}" data-select-bg="${esc(b.id)}">
                   <div class="card-top">
                     <div class="card-title">${esc(I.tBgName(b))}</div>
                     <span class="badge">${esc(b.source)}</span>
@@ -1127,7 +1147,7 @@
                     <div><strong>Perícias:</strong> ${esc((b.skills?.fixed || []).map((k) => R.SKILLS.find((s) => s.key === k.toLowerCase())?.pt || k).join(", ") || "À escolha")}</div>
                     ${bf?.name ? `<div><strong>Característica:</strong> ${esc(bf.name)}</div>` : ""}
                   </div>
-                </div>
+                </button>
               `;
             }).join("") || `<p class="muted">Nenhum antecedente encontrado.</p>`}
           </div>
@@ -1225,14 +1245,15 @@
         ${methodControls}
         <div class="table-scroll">
         <table class="ability-table">
+          <caption class="visually-hidden">Distribuição e cálculo de atributos</caption>
           <thead>
             <tr>
-              <th>Atributo</th>
-              <th>Valor Base</th>
-              <th>Raça</th>
-              <th>ASI / Talento</th>
-              <th>Total</th>
-              <th>Modificador</th>
+              <th scope="col">Atributo</th>
+              <th scope="col">Valor Base</th>
+              <th scope="col">Raça</th>
+              <th scope="col">ASI / Talento</th>
+              <th scope="col">Total</th>
+              <th scope="col">Modificador</th>
             </tr>
           </thead>
           <tbody>
@@ -1846,19 +1867,20 @@
       <div class="split-view">
         <div class="panel">
           <div class="panel-title">Catálogo de Equipamentos (5e 2014)</div>
-          <div class="filter-bar">
-            <input type="text" id="item-search" placeholder="Buscar arma, armadura ou item..." value="${esc(uiState.itemSearch)}" />
-            <select id="item-cat-filter">
+          <search class="filter-bar" aria-label="Filtrar equipamentos">
+            <input type="search" id="item-search" aria-label="Buscar arma, armadura ou item" placeholder="Buscar arma, armadura ou item..." value="${esc(uiState.itemSearch)}" />
+            <select id="item-cat-filter" aria-label="Filtrar categoria de equipamento">
               <option value="ALL" ${uiState.itemCat === "ALL" ? "selected" : ""}>Todas categorias</option>
               <option value="weapon" ${uiState.itemCat === "weapon" ? "selected" : ""}>Armas</option>
               <option value="armor" ${uiState.itemCat === "armor" ? "selected" : ""}>Armaduras &amp; Escudos</option>
               <option value="gear" ${uiState.itemCat === "gear" ? "selected" : ""}>Itens &amp; Ferramentas</option>
             </select>
-          </div>
+          </search>
           <div class="scroll-list table-scroll" style="max-height:420px;">
             <table class="list-table">
+              <caption class="visually-hidden">Catálogo de equipamentos</caption>
               <thead>
-                <tr><th>Item</th><th>Detalhes</th><th>Preço</th><th></th></tr>
+                <tr><th scope="col">Item</th><th scope="col">Detalhes</th><th scope="col">Preço</th><th scope="col"><span class="visually-hidden">Ação</span></th></tr>
               </thead>
               <tbody>
                 ${filtered.map((it) => {
@@ -1901,8 +1923,9 @@
             : `
               <div class="table-scroll">
               <table class="list-table">
+                <caption class="visually-hidden">Inventário do personagem</caption>
                 <thead>
-                  <tr><th>Item</th><th>Qtd</th><th>Equipar</th><th></th></tr>
+                  <tr><th scope="col">Item</th><th scope="col">Qtd</th><th scope="col">Equipar</th><th scope="col"><span class="visually-hidden">Remover</span></th></tr>
                 </thead>
                 <tbody>
                   ${char.equipment.map((eq, idx) => `
@@ -2162,18 +2185,18 @@
       <div class="split-view">
         <div class="panel">
           <div class="panel-title">Grimório / Catálogo (${filtered.length} exibidas)</div>
-          <div class="filter-bar">
-            <input type="text" id="spell-search" placeholder="Buscar magia (ex: Fireball, Shield, Cure Wounds)..." value="${esc(uiState.spellSearch)}" />
-            <select id="spell-level-filter">
+          <search class="filter-bar" aria-label="Filtrar magias">
+            <input type="search" id="spell-search" aria-label="Buscar magia" placeholder="Buscar magia (ex: Fireball, Shield, Cure Wounds)..." value="${esc(uiState.spellSearch)}" />
+            <select id="spell-level-filter" aria-label="Filtrar círculo da magia">
               <option value="ALL">Todos os círculos</option>
               <option value="0" ${uiState.spellLevel === "0" ? "selected" : ""}>Truque (0)</option>
               ${[1,2,3,4,5,6,7,8,9].map((l) => `<option value="${l}" ${uiState.spellLevel === String(l) ? "selected" : ""}>${l}º Círculo</option>`).join("")}
             </select>
-            <select id="spell-school-filter">
+            <select id="spell-school-filter" aria-label="Filtrar escola de magia">
               <option value="ALL">Todas escolas</option>
               ${schools.map((sch) => `<option value="${esc(sch)}" ${uiState.spellSchool === sch ? "selected" : ""}>${esc(sch)}</option>`).join("")}
             </select>
-          </div>
+          </search>
           ${spellListClass ? `
             <label style="display:flex;align-items:center;gap:8px;margin-bottom:12px;cursor:pointer;font-size:12.5px;">
               <input type="checkbox" id="spell-class-only" ${uiState.spellClassOnly ? "checked" : ""} style="width:auto;" />

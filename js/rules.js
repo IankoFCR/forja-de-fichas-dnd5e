@@ -234,7 +234,7 @@
 
   function roll4d6DropLowest() {
     const dice = [1, 2, 3, 4].map(() => Math.floor(Math.random() * 6) + 1);
-    const sorted = [...dice].sort((a, b) => a - b);
+    const sorted = dice.toSorted((a, b) => a - b);
     const total = sorted[1] + sorted[2] + sorted[3];
     return { total, dice };
   }
@@ -901,7 +901,7 @@
       }
 
       // Check quantity phrases + known PHB names (sort longest names first to avoid partial collisions)
-      const sortedCatalog = [...catalog].sort((a, b) => b.name.length - a.name.length);
+      const sortedCatalog = catalog.toSorted((a, b) => b.name.length - a.name.length);
       const consumedNames = [];
       for (const it of sortedCatalog) {
         const nameLow = it.name.toLowerCase();
