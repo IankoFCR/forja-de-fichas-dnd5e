@@ -571,6 +571,34 @@
     return Math.max(1, hp);
   }
 
+  function getArmorMagicBonus(item) {
+    if (item && item.bonusAc !== undefined && item.bonusAc !== null && item.bonusAc !== "") {
+      const n = Number(item.bonusAc);
+      if (Number.isFinite(n)) return n;
+    }
+    return getMagicBonusFromItem(item, /\+([1-3])\s+bonus\s+to\s+AC/i);
+  }
+
+  function getEquippedGearProtectionBonuses(char) {
+    let acBonus = 0;
+    let saveBonus = 0;
+    let bracersAcBonus = 0;
+    for (const item of char?.equipment || []) {
+      if (!item.equipped || item.category === "weapon" || item.category === "armor") continue;
+      const name = (item.name || "").toLowerCase();
+      if (name === "ring of protection" || name === "cloak of protection") {
+        acBonus += 1;
+        saveBonus += 1;
+      } else if (name === "bracers of defense") {
+        bracersAcBonus += 2;
+      } else if (item.bonusAc !== undefined && item.bonusAc !== null && item.bonusAc !== "") {
+        const n = Number(item.bonusAc);
+        if (Number.isFinite(n)) acBonus += n;
+      }
+    }
+    return { acBonus, saveBonus, bracersAcBonus };
+  }
+
   function computeArmorClass(char, cls, subclass, abilities) {
     if (char.acOverride !== null && char.acOverride !== "" && !isNaN(Number(char.acOverride))) {
       return Number(char.acOverride);
@@ -580,17 +608,20 @@
     const wis = abilities.wis.mod;
 
     const equippedArmor = (char.equipment || []).filter((e) => e.equipped && e.category === "armor" && e.armorType !== "S");
-    const hasShield = (char.equipment || []).some((e) => e.equipped && e.category === "armor" && e.armorType === "S");
+    const equippedShields = (char.equipment || []).filter((e) => e.equipped && e.category === "armor" && e.armorType === "S");
+    const hasShield = equippedShields.length > 0;
 
     let baseAc = 10 + dex;
     if (equippedArmor.length > 0) {
       let best = 0;
       for (const arm of equippedArmor) {
         const acVal = Number(arm.ac || 10);
+        const magicBonus = getArmorMagicBonus(arm);
         let candidate = acVal;
         if (arm.armorType === "LA") candidate = acVal + dex;
         else if (arm.armorType === "MA") candidate = acVal + Math.min(2, dex);
         else if (arm.armorType === "HA") candidate = acVal;
+        candidate += magicBonus;
         if (candidate > best) best = candidate;
       }
       baseAc = best;
@@ -605,7 +636,17 @@
     }
 
     if (hasShield) {
-      baseAc += 2;
+      let bestShieldBonus = 2;
+      for (const sh of equippedShields) {
+        bestShieldBonus = Math.max(bestShieldBonus, 2 + getArmorMagicBonus(sh));
+      }
+      baseAc += bestShieldBonus;
+    }
+
+    const gearBonuses = getEquippedGearProtectionBonuses(char);
+    baseAc += gearBonuses.acBonus;
+    if (equippedArmor.length === 0 && !hasShield) {
+      baseAc += gearBonuses.bracersAcBonus;
     }
     return baseAc;
   }
