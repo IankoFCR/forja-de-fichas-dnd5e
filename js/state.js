@@ -44,6 +44,7 @@
       startingGearChoices: {}, // { "0": "a", ... }
       startingGearSubPicks: {}, // { "0_w1": "longsword__phb", ... }
       lastWealthRoll: null, // { total, rolls, label }
+      lastDmgWealthRoll: null, // { tier, baseGp, rolls, bonusGp, total, isAvg }
       equipment: [], // { uid, id, name, category, qty, equipped, custom, ... }
       currency: { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 },
       spells: [], // array of spell IDs

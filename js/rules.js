@@ -107,6 +107,61 @@
     "Xamã": { dice: 2, sides: 4, mult: 10, avg: 50, label: "2d4 × 10 PO" },
   };
 
+  // DMG 2014 (p. 38) — Starting Equipment for Higher Levels (Standard Campaign)
+  const HIGHER_LEVEL_WEALTH = [
+    {
+      tier: "5-10",
+      labelTier: "Níveis 5–10",
+      minLevel: 5,
+      maxLevel: 10,
+      baseGp: 500,
+      dice: 1,
+      sides: 10,
+      mult: 25,
+      avg: 638,
+      formulaLabel: "500 PO + 1d10 × 25 PO",
+      magicSummary: "1 item incomum",
+      defaultRarity: "Incomum",
+      magicItems: [{ rarity: "Incomum", count: 1, label: "1 item incomum" }],
+    },
+    {
+      tier: "11-16",
+      labelTier: "Níveis 11–16",
+      minLevel: 11,
+      maxLevel: 16,
+      baseGp: 5000,
+      dice: 1,
+      sides: 10,
+      mult: 250,
+      avg: 6375,
+      formulaLabel: "5.000 PO + 1d10 × 250 PO",
+      magicSummary: "2 itens incomuns, 1 item raro",
+      defaultRarity: "Incomum",
+      magicItems: [
+        { rarity: "Incomum", count: 2, label: "2 itens incomuns" },
+        { rarity: "Raro", count: 1, label: "1 item raro" },
+      ],
+    },
+    {
+      tier: "17-20",
+      labelTier: "Níveis 17–20",
+      minLevel: 17,
+      maxLevel: 20,
+      baseGp: 20000,
+      dice: 1,
+      sides: 10,
+      mult: 250,
+      avg: 21375,
+      formulaLabel: "20.000 PO + 1d10 × 250 PO",
+      magicSummary: "2 itens incomuns, 1 item raro",
+      defaultRarity: "Raro",
+      magicItems: [
+        { rarity: "Incomum", count: 2, label: "2 itens incomuns" },
+        { rarity: "Raro", count: 1, label: "1 item raro" },
+      ],
+    },
+  ];
+
   const POINT_BUY_COSTS = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 };
   const STANDARD_ARRAY = [15, 14, 13, 12, 10, 8];
 
@@ -970,6 +1025,27 @@
     };
   }
 
+  function getHigherLevelWealthTier(level) {
+    const lvl = Number(level) || 1;
+    return HIGHER_LEVEL_WEALTH.find((t) => lvl >= t.minLevel && lvl <= t.maxLevel) || null;
+  }
+
+  function rollHigherLevelWealth(level) {
+    const tier = getHigherLevelWealthTier(level);
+    if (!tier) return null;
+    const rolls = Array.from({ length: tier.dice }, () => Math.floor(Math.random() * tier.sides) + 1);
+    const sum = rolls.reduce((a, b) => a + b, 0);
+    const bonusGp = sum * tier.mult;
+    return {
+      tier: tier.tier,
+      baseGp: tier.baseGp,
+      rolls,
+      bonusGp,
+      total: tier.baseGp + bonusGp,
+      formulaLabel: tier.formulaLabel,
+    };
+  }
+
   function getItemsForPickerKind(kind) {
     const items = getData().items;
     if (kind === "martial") {
@@ -1189,6 +1265,7 @@
     TOOLS,
     WEAPON_MASTERY_DESCRIPTIONS,
     STARTING_WEALTH,
+    HIGHER_LEVEL_WEALTH,
     POINT_BUY_COSTS,
     STANDARD_ARRAY,
     getMod,
@@ -1211,6 +1288,8 @@
     getFixedTools,
     parseStartingEquipment,
     rollStartingWealth,
+    getHigherLevelWealthTier,
+    rollHigherLevelWealth,
     getItemsForPickerKind,
     getWeaponMasteryConfig,
     getEligibleMasteryWeapons,
