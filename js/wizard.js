@@ -2069,7 +2069,7 @@
                       </td>
                     </tr>
                     ${expanded && itOut.description ? `
-                      <tr>
+                      <tr class="item-desc-row">
                         <td colspan="4" style="padding-top:6px;padding-bottom:10px;">
                           <div class="trait-text">${esc(itOut.description)}</div>
                         </td>
@@ -2135,7 +2135,7 @@
                       <td><button type="button" class="btn btn-sm btn-danger" data-eq-del="${idx}">✕</button></td>
                     </tr>
                     ${expanded && eqOut.description ? `
-                      <tr>
+                      <tr class="item-desc-row">
                         <td colspan="4" style="padding-top:6px;padding-bottom:10px;">
                           <div class="trait-text">${esc(eqOut.description)}</div>
                         </td>
@@ -2440,20 +2440,41 @@
         actions.commit();
       });
     });
+    function toggleItemDescRow(btn, expandedSet, key, description) {
+      const tr = btn.closest("tr");
+      if (!tr) return;
+      const isExpanded = expandedSet.has(key);
+      if (isExpanded) {
+        expandedSet.delete(key);
+        btn.textContent = "Detalhes";
+        const next = tr.nextElementSibling;
+        if (next && next.classList.contains("item-desc-row")) next.remove();
+      } else {
+        expandedSet.add(key);
+        btn.textContent = "Ocultar";
+        const descTr = document.createElement("tr");
+        descTr.className = "item-desc-row";
+        descTr.innerHTML = `<td colspan="4" style="padding-top:6px;padding-bottom:10px;"><div class="trait-text">${esc(description)}</div></td>`;
+        tr.insertAdjacentElement("afterend", descTr);
+      }
+    }
+
     container.querySelectorAll("[data-toggle-catalog-item]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const id = btn.getAttribute("data-toggle-catalog-item");
-        if (uiState.expandedCatalogItems.has(id)) uiState.expandedCatalogItems.delete(id);
-        else uiState.expandedCatalogItems.add(id);
-        actions.renderStepOnly();
+        const it = R.getData().items.find((x) => x.id === id);
+        const desc = it ? I.tItem(it).description : "";
+        if (!desc) return;
+        toggleItemDescRow(btn, uiState.expandedCatalogItems, id, desc);
       });
     });
     container.querySelectorAll("[data-toggle-inventory-item]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const key = btn.getAttribute("data-toggle-inventory-item");
-        if (uiState.expandedInventoryItems.has(key)) uiState.expandedInventoryItems.delete(key);
-        else uiState.expandedInventoryItems.add(key);
-        actions.renderStepOnly();
+        const eq = (char.equipment || []).find((e, idx) => String(e.uid || e.id || idx) === key);
+        const desc = eq ? I.tItem(eq).description : "";
+        if (!desc) return;
+        toggleItemDescRow(btn, uiState.expandedInventoryItems, key, desc);
       });
     });
     container.querySelectorAll("[data-coin]").forEach((inp) => {
