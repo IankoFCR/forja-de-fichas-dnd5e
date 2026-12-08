@@ -911,7 +911,7 @@
   }
 
   function tItem(item) {
-    if (!item || !isPt()) return item;
+    if (!item || !isPt() || item.source === "Xyleff") return item;
     const hit = global.DND_I18N_ITEMS && global.DND_I18N_ITEMS[item.id];
     if (hit) {
       return {

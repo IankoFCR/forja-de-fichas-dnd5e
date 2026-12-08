@@ -1844,7 +1844,7 @@
               <label class="field-label" style="font-size:10.5px;">${esc(pk.label)}</label>
               <select data-gear-subpick="${esc(pickKey)}">
                 <option value="">-- Escolher ${esc(pk.label)} --</option>
-                ${list.map((it) => `<option value="${esc(it.id)}" ${cur === it.id ? "selected" : ""}>${esc(it.name)}</option>`).join("")}
+                ${list.map((it) => `<option value="${esc(it.id)}" ${cur === it.id ? "selected" : ""}>${esc(I.tItem(it).name)}</option>`).join("")}
               </select>
             </div>
           `;

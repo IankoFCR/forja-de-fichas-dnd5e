@@ -172,7 +172,7 @@
                             : `<span class="muted">-</span>`;
                         return `
                         <tr>
-                          <td><strong>${esc(w.name)}</strong>${w.equipped ? "" : ' <span class="muted">(guardada)</span>'}</td>
+                          <td><strong>${esc(I.tItem(w).name)}</strong>${w.equipped ? "" : ' <span class="muted">(guardada)</span>'}</td>
                           <td><strong>${R.formatMod(w.attack.hitBonus)}</strong></td>
                           <td>${esc(w.attack.dmgStr)}</td>
                           <td>${masteryCell}</td>
@@ -209,7 +209,7 @@
                 <div><strong>Idiomas:</strong> ${esc(uniqueLangs.join(", "))}</div>
                 ${derived.weaponMastery?.weapons?.length ? `
                   <div style="margin-top:4px;"><strong>Maestrias de Armas (${derived.weaponMastery.weapons.length}/${derived.weaponMastery.maxCount}):</strong>
-                    ${derived.weaponMastery.weapons.map((w) => `<span title="${esc(R.WEAPON_MASTERY_DESCRIPTIONS[w.mastery] || "")}">${esc(w.name)} (<em>${esc(w.mastery)}</em>)</span>`).join(", ")}
+                    ${derived.weaponMastery.weapons.map((w) => `<span title="${esc(R.WEAPON_MASTERY_DESCRIPTIONS[w.mastery] || "")}">${esc(I.tItem(w).name)} (<em>${esc(w.mastery)}</em>)</span>`).join(", ")}
                   </div>
                 ` : ""}
               </div>
@@ -391,7 +391,7 @@
       const hit = R.formatMod(w.attack.hitBonus);
       const rng = w.range ? `${w.range} ft.` : "corpo a corpo (1,5 m)";
       const masteryTag = w.masteryActive && w.masteryName ? ` | Maestria: ${w.masteryName}` : "";
-      return `- **Ataque ${idx + 1} (${w.name}):** ${hit} para acertar, alcance ${rng}, ${w.attack.dmgStr}${masteryTag}`;
+      return `- **Ataque ${idx + 1} (${I.tItem(w).name}):** ${hit} para acertar, alcance ${rng}, ${w.attack.dmgStr}${masteryTag}`;
     });
     if (weaponLines.length === 0) {
       weaponLines.push("- **Ataque 1:** +_ para acertar, alcance _, _d_ + _ de dano _");
