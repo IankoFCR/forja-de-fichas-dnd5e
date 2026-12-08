@@ -896,6 +896,20 @@
     return f;
   }
 
+  function tFeat(feat) {
+    if (!feat || !isPt()) return feat;
+    const hit = global.DND_I18N_FEATS && global.DND_I18N_FEATS[feat.id];
+    if (hit) {
+      return {
+        ...feat,
+        name: hit.name || feat.name,
+        prerequisite: hit.prerequisite !== undefined ? hit.prerequisite : feat.prerequisite,
+        description: hit.description || feat.description,
+      };
+    }
+    return feat;
+  }
+
   global.DND_I18N = {
     getLang,
     setLang,
@@ -922,5 +936,6 @@
     tRaceTrait,
     tBgFeature,
     tClassFeature,
+    tFeat,
   };
 })(window);

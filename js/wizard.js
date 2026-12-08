@@ -847,9 +847,11 @@
                   const asiMode = choice.asiMode || "2";
                   const featSearch = uiState.featSearchByLevel[lvl] || "";
                   const featSearchNorm = normSearch(featSearch);
-                  const filteredFeats = allFeats.filter((f) =>
-                    !featSearchNorm || normSearch(f.name).includes(featSearchNorm)
-                  );
+                  const filteredFeats = allFeats.filter((f) => {
+                    if (!featSearchNorm) return true;
+                    const fOut = I.tFeat(f);
+                    return normSearch(f.name).includes(featSearchNorm) || normSearch(fOut.name).includes(featSearchNorm);
+                  });
                   const chosenFeat = choice.featId ? R.getFeatById(choice.featId) : null;
                   const asiDup = asiMode === "1_1" && choice.asiAb1 && choice.asiAb2 && choice.asiAb1 === choice.asiAb2;
 
@@ -867,11 +869,16 @@
                           <input type="search" aria-label="Filtrar talentos do nível ${lvl}" placeholder="Filtrar talentos..." value="${esc(featSearch)}" data-feat-search="${lvl}" style="margin-bottom:8px;" />
                           <select data-feat-select="${lvl}">
                             <option value="">-- Escolha um Talento (${filteredFeats.length}) --</option>
-                            ${filteredFeats.map((f) => `<option value="${esc(f.id)}" ${choice.featId === f.id ? "selected" : ""}>${esc(f.name)} (${esc(f.source)})${f.prerequisite ? ` [Req: ${esc(f.prerequisite)}]` : ""}</option>`).join("")}
+                            ${filteredFeats.map((f) => {
+                              const fOut = I.tFeat(f);
+                              return `<option value="${esc(f.id)}" ${choice.featId === f.id ? "selected" : ""}>${esc(fOut.name)} (${esc(f.source)})${fOut.prerequisite ? ` [Req: ${esc(fOut.prerequisite)}]` : ""}</option>`;
+                            }).join("")}
                           </select>
-                          ${chosenFeat ? `
+                          ${chosenFeat ? (() => {
+                            const chosenFeatOut = I.tFeat(chosenFeat);
+                            return `
                             <div style="margin-top:8px;font-size:12px;color:var(--text-secondary);">
-                              ${chosenFeat.prerequisite ? `<div style="color:var(--accent-gold);margin-bottom:4px;">Pré-requisito: ${esc(chosenFeat.prerequisite)}</div>` : ""}
+                              ${chosenFeatOut.prerequisite ? `<div style="color:var(--accent-gold);margin-bottom:4px;">Pré-requisito: ${esc(chosenFeatOut.prerequisite)}</div>` : ""}
                               ${chosenFeat.ability ? `
                                 <div style="margin-bottom:6px;">
                                   <label class="field-label">Bônus de atributo do talento (+${chosenFeat.ability.amount})</label>
@@ -883,9 +890,10 @@
                                   </select>
                                 </div>
                               ` : ""}
-                              <div class="trait-text">${esc(chosenFeat.description)}</div>
+                              <div class="trait-text">${esc(chosenFeatOut.description)}</div>
                             </div>
-                          ` : ""}
+                          `;
+                          })() : ""}
                         `
                         : `
                           <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">

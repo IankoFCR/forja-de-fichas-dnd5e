@@ -239,12 +239,15 @@
                   </div>
                 `;
               }).join("")}
-              ${derived.feats.map((f) => `
-                <div class="trait-item">
-                  <h4>Talento (Nv.${f.level}): ${esc(f.feat.name)}</h4>
-                  <div class="trait-text">${esc(f.feat.description)}</div>
-                </div>
-              `).join("")}
+              ${derived.feats.map((f) => {
+                const featOut = I.tFeat(f.feat);
+                return `
+                  <div class="trait-item">
+                    <h4>Talento (Nv.${f.level}): ${esc(featOut.name)}</h4>
+                    <div class="trait-text">${esc(featOut.description)}</div>
+                  </div>
+                `;
+              }).join("")}
               ${bgFeat?.name ? `
                 <div class="trait-item">
                   <h4>Antecedente: ${esc(bgFeat.name)}</h4>
@@ -373,8 +376,9 @@
     });
 
     const featLines = (derived.feats || []).map((f) => {
-      const cleanTxt = String(f.feat.description || "").replace(/\s+/g, " ").trim();
-      return `  - **${f.feat.name}** (Nv.${f.level}): ${cleanTxt}`;
+      const featOut = I.tFeat(f.feat);
+      const cleanTxt = String(featOut.description || "").replace(/\s+/g, " ").trim();
+      return `  - **${featOut.name}** (Nv.${f.level}): ${cleanTxt}`;
     });
 
     const bgFeat = derived.bg?.feature ? I.tBgFeature(derived.bg.feature) : null;
@@ -529,7 +533,7 @@
       `- **Classe / Subclasse:** ${classDisplay}${subDisplay ? ` / ${subDisplay}` : ""}`,
       ...classFeaturesLines,
       ...(bgFeat?.name ? [`- **Antecedente (${bgFeat.name}):** ${String(bgFeat.text || "").replace(/\s+/g, " ").trim()}`] : []),
-      `- **Talentos:** ${(derived.feats || []).map((f) => f.feat.name).join(", ")}`,
+      `- **Talentos:** ${(derived.feats || []).map((f) => I.tFeat(f.feat).name).join(", ")}`,
       ...featLines,
       "",
       "### Ações",
