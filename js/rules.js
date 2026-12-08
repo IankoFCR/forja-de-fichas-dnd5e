@@ -1015,22 +1015,83 @@
       .sort((a, b) => a.name.localeCompare(b.name));
   }
 
+  function getMonkMartialArtsDieSides(level) {
+    const lvl = level || 1;
+    if (lvl >= 17) return 10;
+    if (lvl >= 11) return 8;
+    if (lvl >= 5) return 6;
+    return 4;
+  }
+
+  function getDiceMaxValue(diceStr) {
+    if (!diceStr) return 0;
+    const m = String(diceStr).trim().match(/^(\d+)d(\d+)$/i);
+    if (m) return parseInt(m[1], 10) * parseInt(m[2], 10);
+    const flat = parseInt(diceStr, 10);
+    return Number.isFinite(flat) ? flat : 0;
+  }
+
+  function getMagicBonusFromItem(item, descPattern) {
+    if (!item) return 0;
+    const nameMatch = String(item.name || "").match(/(?:^|\s|,)\+([1-3])(?:\s|$|,)/);
+    if (nameMatch) return parseInt(nameMatch[1], 10);
+    if (descPattern && item.description) {
+      const descMatch = String(item.description).match(descPattern);
+      if (descMatch) return parseInt(descMatch[1], 10);
+    }
+    return 0;
+  }
+
+  function getWeaponMagicBonus(weapon) {
+    if (weapon && weapon.bonusWeapon !== undefined && weapon.bonusWeapon !== null && weapon.bonusWeapon !== "") {
+      const n = Number(weapon.bonusWeapon);
+      if (Number.isFinite(n)) return n;
+    }
+    return getMagicBonusFromItem(weapon, /\+([1-3])\s+bonus\s+to\s+attack\s+and\s+damage/i);
+  }
+
+  function hasArmorOrShieldEquipped(char) {
+    const eq = char?.equipment || [];
+    const hasArmor = eq.some((e) => e.equipped && e.category === "armor" && e.armorType !== "S");
+    const hasShield = eq.some((e) => e.equipped && e.category === "armor" && e.armorType === "S");
+    return { hasArmor, hasShield };
+  }
+
   function computeWeaponAttack(weapon, cls, abilities, profBonus, extra = {}) {
     const props = (weapon.properties || []).map((p) => p.toLowerCase());
     const isRanged = (weapon.type || "").toLowerCase().includes("ranged");
     const isFinesse = props.includes("finesse");
+    const { hasArmor, hasShield } = hasArmorOrShieldEquipped(extra.char);
+    const monkMartialArts = cls?.name === "Monk" && !hasArmor && !hasShield && isMonkWeapon(weapon);
 
     let abMod = abilities.str.mod;
     if (isRanged) {
       abMod = abilities.dex.mod;
-    } else if (isFinesse) {
+    } else if (isFinesse || monkMartialArts) {
       abMod = Math.max(abilities.str.mod, abilities.dex.mod);
     }
 
     const prof = isWeaponProficient(weapon, cls, extra);
-    const hitBonus = abMod + (prof ? profBonus : 0);
-    const dmgModStr = abMod === 0 ? "" : abMod > 0 ? ` + ${abMod}` : ` - ${Math.abs(abMod)}`;
-    const dmgStr = weapon.dmg1 ? `${weapon.dmg1}${dmgModStr} ${weapon.dmgType || ""}`.trim() : "-";
+    const magicBonus = getWeaponMagicBonus(weapon);
+    const hitBonus = abMod + (prof ? profBonus : 0) + magicBonus;
+    const totalDmgMod = abMod + magicBonus;
+    const dmgModStr = totalDmgMod === 0 ? "" : totalDmgMod > 0 ? ` + ${totalDmgMod}` : ` - ${Math.abs(totalDmgMod)}`;
+
+    let dmg1 = weapon.dmg1 || "";
+    let dmg2 = weapon.dmg2 || "";
+    if (monkMartialArts) {
+      const maSides = getMonkMartialArtsDieSides(extra.char?.level);
+      const maDie = `1d${maSides}`;
+      if (dmg1 && maSides > getDiceMaxValue(dmg1)) dmg1 = maDie;
+      if (dmg2 && maSides > getDiceMaxValue(dmg2)) dmg2 = maDie;
+    }
+
+    let dmgStr = "-";
+    if (dmg1) {
+      const basePart = `${dmg1}${dmgModStr}`;
+      const versatilePart = dmg2 ? ` (2M: ${dmg2}${dmgModStr})` : "";
+      dmgStr = `${basePart}${versatilePart} ${weapon.dmgType || ""}`.trim();
+    }
 
     return {
       hitBonus,
