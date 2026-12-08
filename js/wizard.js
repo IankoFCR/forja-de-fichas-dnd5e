@@ -2511,7 +2511,11 @@
       if (uiState.spellClassOnly && spellListClass && !sp.classes.includes(spellListClass)) return false;
       if (uiState.spellLevel !== "ALL" && String(sp.level) !== String(uiState.spellLevel)) return false;
       if (uiState.spellSchool !== "ALL" && sp.school !== uiState.spellSchool) return false;
-      if (uiState.spellSearch && !normSearch(sp.name).includes(normSearch(uiState.spellSearch))) return false;
+      if (uiState.spellSearch) {
+        const q = normSearch(uiState.spellSearch);
+        const spOut = I.tSpell(sp);
+        if (!normSearch(sp.name).includes(q) && !normSearch(spOut.name).includes(q)) return false;
+      }
       return true;
     }).slice(0, 120);
 
@@ -2571,7 +2575,7 @@
             </select>
             <select id="spell-school-filter" aria-label="Filtrar escola de magia">
               <option value="ALL">Todas escolas</option>
-              ${schools.map((sch) => `<option value="${esc(sch)}" ${uiState.spellSchool === sch ? "selected" : ""}>${esc(sch)}</option>`).join("")}
+              ${schools.map((sch) => `<option value="${esc(sch)}" ${uiState.spellSchool === sch ? "selected" : ""}>${esc(I.tSpellSchool(sch))}</option>`).join("")}
             </select>
           </search>
           ${spellListClass ? `
@@ -2584,15 +2588,16 @@
             ${filtered.map((sp) => {
               const isSelected = (char.spells || []).includes(sp.id);
               const expanded = uiState.expandedSpells.has(sp.id);
+              const spOut = I.tSpell(sp);
               return `
                 <div class="spell-card ${isSelected ? "selected" : ""}">
                   <div class="spell-header">
                     <div>
-                      <strong>${esc(sp.name)}</strong>
-                      <span class="badge" style="margin-left:6px;">${sp.level === 0 ? "Truque" : `${sp.level}º`} • ${esc(sp.school)}</span>
+                      <strong>${esc(spOut.name)}</strong>
+                      <span class="badge" style="margin-left:6px;">${sp.level === 0 ? "Truque" : `${sp.level}º`} • ${esc(spOut.school)}</span>
                       ${sp.concentration ? `<span class="badge badge-blue">C</span>` : ""}
                       ${sp.ritual ? `<span class="badge badge-green">R</span>` : ""}
-                      <div class="muted" style="font-size:11px;margin-top:2px;">${esc(sp.time)} • ${esc(sp.range)} • ${esc(sp.source)}</div>
+                      <div class="muted" style="font-size:11px;margin-top:2px;">${esc(spOut.time)} • ${esc(spOut.range)} • ${esc(sp.source)}</div>
                     </div>
                     <div style="display:flex;gap:6px;">
                       <button type="button" class="btn btn-sm btn-secondary" data-toggle-spell-desc="${esc(sp.id)}">${expanded ? "Ocultar" : "Detalhes"}</button>
@@ -2601,8 +2606,8 @@
                   </div>
                   ${expanded ? `
                     <div class="spell-desc">
-                      <div><strong>Componentes:</strong> ${esc(sp.components || "-")} | <strong>Duração:</strong> ${esc(sp.duration)}</div>
-                      <div style="margin-top:6px;">${esc(sp.description)}</div>
+                      <div><strong>Componentes:</strong> ${esc(spOut.components || "-")} | <strong>Duração:</strong> ${esc(spOut.duration)}</div>
+                      <div style="margin-top:6px;">${esc(spOut.description)}</div>
                     </div>
                   ` : ""}
                 </div>
@@ -2623,7 +2628,7 @@
                     <h4>${lvl === 0 ? "Truques (Cantrips)" : `${lvl}º Círculo`} (${grp.length})</h4>
                     ${grp.map((s) => `
                       <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:12.5px;">
-                        <span>${esc(s.name)} ${s.concentration ? '<span class="muted">(C)</span>' : ""}</span>
+                        <span>${esc(I.tSpell(s).name)} ${s.concentration ? '<span class="muted">(C)</span>' : ""}</span>
                         <button type="button" class="btn btn-sm btn-danger" style="padding:2px 7px;" data-toggle-spell="${esc(s.id)}">✕</button>
                       </div>
                     `).join("")}
