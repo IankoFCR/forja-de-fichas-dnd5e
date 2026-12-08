@@ -2,6 +2,9 @@
 .agents/
 .taste-skill/
 
+# Local project planning docs
+doc-proj/
+
 # Node & Python caches
 node_modules/
 __pycache__/
