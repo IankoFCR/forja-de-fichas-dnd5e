@@ -1630,6 +1630,40 @@ dialog.chars-dialog::backdrop {
   }
 }
 
+/* Catalog Purchase & Alerts */
+.catalog-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  white-space: nowrap;
+}
+
+.item-price {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-gold);
+  font-weight: 600;
+}
+
+.btn-insufficient {
+  opacity: 0.72;
+  border-color: rgba(224, 92, 92, 0.45);
+}
+
+.catalog-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(224, 92, 92, 0.12);
+  border: 1px solid rgba(224, 92, 92, 0.55);
+  color: #f5b5b5;
+  font-size: 12.5px;
+}
+
 /* Print / PDF Styles */
 @media print {
   @page {

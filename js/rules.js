@@ -1257,6 +1257,107 @@
     };
   }
 
+  const COIN_TO_CP = { cp: 1, sp: 10, ep: 50, gp: 100, pp: 1000 };
+  const UNIT_TO_CP = {
+    cp: 1, pc: 1,
+    sp: 10,
+    ep: 50, pe: 50,
+    gp: 100, po: 100,
+    pp: 1000, pl: 1000,
+  };
+
+  function normalizeCurrency(currency) {
+    const out = { pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 };
+    Object.keys(out).forEach((coin) => {
+      out[coin] = Math.max(0, Math.floor(Number(currency?.[coin]) || 0));
+    });
+    return out;
+  }
+
+  function addDecomposedCoins(target, amountCp) {
+    let rem = Math.max(0, Math.floor(Number(amountCp) || 0));
+    if (rem <= 0) return target;
+    const gp = Math.floor(rem / 100);
+    rem %= 100;
+    const sp = Math.floor(rem / 10);
+    const cp = rem % 10;
+    target.gp += gp;
+    target.sp += sp;
+    target.cp += cp;
+    return target;
+  }
+
+  function parseItemCostCp(valueStr) {
+    if (valueStr == null) return null;
+    const match = String(valueStr).match(/^\s*([\d.,]+)\s*(cp|sp|ep|gp|pp|pc|pe|po|pl)\s*$/i);
+    if (!match) return null;
+    const amount = Number(match[1].replace(",", "."));
+    if (!Number.isFinite(amount) || amount <= 0) return null;
+    const mult = UNIT_TO_CP[match[2].toLowerCase()];
+    if (!mult) return null;
+    return Math.max(1, Math.round(amount * mult));
+  }
+
+  function getTotalCurrencyCp(currency) {
+    const norm = normalizeCurrency(currency);
+    return (
+      norm.pp * COIN_TO_CP.pp +
+      norm.gp * COIN_TO_CP.gp +
+      norm.ep * COIN_TO_CP.ep +
+      norm.sp * COIN_TO_CP.sp +
+      norm.cp * COIN_TO_CP.cp
+    );
+  }
+
+  function formatCpAsCoins(totalCp) {
+    let rem = Math.max(0, Math.floor(Number(totalCp) || 0));
+    if (rem === 0) return "0 gp";
+    const gp = Math.floor(rem / 100);
+    rem %= 100;
+    const sp = Math.floor(rem / 10);
+    const cp = rem % 10;
+    const parts = [];
+    if (gp > 0) parts.push(`${gp.toLocaleString("pt-BR")} gp`);
+    if (sp > 0) parts.push(`${sp} sp`);
+    if (cp > 0) parts.push(`${cp} cp`);
+    return parts.join(", ");
+  }
+
+  function deductCurrencyCp(currency, costCp) {
+    const cost = Math.max(0, Math.floor(Number(costCp) || 0));
+    const next = normalizeCurrency(currency);
+    const totalCp = getTotalCurrencyCp(next);
+    if (cost > totalCp) {
+      return { ok: false, missingCp: cost - totalCp };
+    }
+    let remaining = cost;
+    ["pp", "gp", "ep", "sp", "cp"].forEach((coin) => {
+      const unitVal = COIN_TO_CP[coin];
+      if (remaining >= unitVal && next[coin] > 0) {
+        const take = Math.min(next[coin], Math.floor(remaining / unitVal));
+        next[coin] -= take;
+        remaining -= take * unitVal;
+      }
+    });
+    if (remaining > 0) {
+      for (const coin of ["cp", "sp", "ep", "gp", "pp"]) {
+        if (next[coin] > 0) {
+          next[coin] -= 1;
+          const change = COIN_TO_CP[coin] - remaining;
+          addDecomposedCoins(next, change);
+          remaining = 0;
+          break;
+        }
+      }
+    }
+    return { ok: true, currency: next };
+  }
+
+  function addCurrencyCp(currency, amountCp) {
+    const next = normalizeCurrency(currency);
+    return addDecomposedCoins(next, amountCp);
+  }
+
   global.DND_RULES = {
     ABILITY_KEYS,
     ABILITY_LABELS,
@@ -1268,6 +1369,7 @@
     HIGHER_LEVEL_WEALTH,
     POINT_BUY_COSTS,
     STANDARD_ARRAY,
+    COIN_TO_CP,
     getMod,
     formatMod,
     getProficiencyBonus,
@@ -1290,6 +1392,11 @@
     rollStartingWealth,
     getHigherLevelWealthTier,
     rollHigherLevelWealth,
+    parseItemCostCp,
+    getTotalCurrencyCp,
+    formatCpAsCoins,
+    deductCurrencyCp,
+    addCurrencyCp,
     getItemsForPickerKind,
     getWeaponMasteryConfig,
     getEligibleMasteryWeapons,

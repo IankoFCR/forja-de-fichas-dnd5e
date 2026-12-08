@@ -154,6 +154,7 @@
     expandedSpells: new Set(),
     featSearchByLevel: {},
     dmgMagicDrafts: {},
+    catalogAlert: "",
   };
 
   // --- STEP 1: Conceito & Nível ---
@@ -1856,6 +1857,7 @@
     const parsedGear = R.parseStartingEquipment(cls);
     const wealthCfg = cls ? R.STARTING_WEALTH[cls.name] : null;
     const dmgTier = R.getHigherLevelWealthTier(char.level);
+    const totalCp = R.getTotalCurrencyCp(char.currency);
 
     let starterPanelHtml = "";
     if (cls || bg) {
@@ -1999,7 +2001,10 @@
 
       <div class="split-view">
         <div class="panel">
-          <div class="panel-title">Catálogo de Equipamentos (5e 2014)</div>
+          <div class="panel-title">
+            <span>Catálogo de Equipamentos (5e 2014)</span>
+            <span class="badge ${totalCp > 0 ? "badge-gold" : ""}" id="catalog-balance-badge">Saldo: ${esc(R.formatCpAsCoins(totalCp))}</span>
+          </div>
           <search class="filter-bar" aria-label="Filtrar equipamentos">
             <input type="search" id="item-search" aria-label="Buscar arma, armadura ou item" placeholder="Buscar arma, armadura ou item..." value="${esc(uiState.itemSearch)}" />
             <select id="item-cat-filter" aria-label="Filtrar categoria de equipamento">
@@ -2009,6 +2014,12 @@
               <option value="gear" ${uiState.itemCat === "gear" ? "selected" : ""}>Itens &amp; Ferramentas</option>
             </select>
           </search>
+          ${uiState.catalogAlert ? `
+            <div class="catalog-alert" role="alert">
+              <span>${esc(uiState.catalogAlert)}</span>
+              <button type="button" class="btn btn-sm btn-secondary" id="btn-dismiss-catalog-alert" aria-label="Fechar alerta">✕</button>
+            </div>
+          ` : ""}
           <div class="scroll-list table-scroll" style="max-height:420px;">
             <table class="list-table">
               <caption class="visually-hidden">Catálogo de equipamentos</caption>
@@ -2022,12 +2033,21 @@
                     : it.category === "armor"
                       ? `CA ${it.ac}${it.armorType === "S" ? " (+2 Escudo)" : ` (${it.type})`}`
                       : it.type;
+                  const costCp = R.parseItemCostCp(it.value);
+                  const canAfford = costCp !== null && totalCp >= costCp;
                   return `
                     <tr>
                       <td><strong>${esc(it.name)}</strong><div class="muted" style="font-size:11px;">${esc(it.source)}</div></td>
                       <td class="text-secondary">${esc(detail)}</td>
-                      <td>${esc(it.value)}</td>
-                      <td><button type="button" class="btn btn-sm btn-secondary" data-add-item="${esc(it.id)}">+ Add</button></td>
+                      <td class="${costCp !== null ? "item-price" : "muted"}">${esc(it.value)}</td>
+                      <td>
+                        <div class="catalog-actions">
+                          ${costCp !== null
+                            ? `<button type="button" class="btn btn-sm ${canAfford ? "btn-primary" : "btn-secondary btn-insufficient"}" data-buy-item="${esc(it.id)}" title="${esc(canAfford ? `Comprar por ${it.value}` : `Saldo insuficiente (${it.value})`)}">Comprar</button>`
+                            : ""}
+                          <button type="button" class="btn btn-sm btn-secondary" data-add-item="${esc(it.id)}" title="Adicionar gratuitamente ao inventário">+ Add</button>
+                        </div>
+                      </td>
                     </tr>
                   `;
                 }).join("")}
@@ -2066,6 +2086,9 @@
                       <td>
                         <strong>${esc(eq.name)}</strong>
                         ${eq.rarity ? `<span class="badge badge-gold" style="font-size:10px;margin-left:6px;">${esc(eq.rarity)}</span>` : ""}
+                        ${eq.purchasedQty > 0
+                          ? `<span class="badge badge-green" style="font-size:10px;margin-left:6px;" title="Item comprado — ao remover, o valor será estornado automaticamente">Comprado${eq.purchasedQty > 1 ? ` ×${eq.purchasedQty}` : ""}</span>`
+                          : ""}
                         ${eq.category === "weapon" ? `<div class="muted" style="font-size:11px;">${esc(eq.dmg1 || "")} ${esc(eq.dmgType || "")}</div>` : ""}
                         ${eq.category === "armor" ? `<div class="muted" style="font-size:11px;">CA ${eq.ac} (${eq.armorType})</div>` : ""}
                       </td>
@@ -2149,6 +2172,7 @@
       const res = R.rollStartingWealth(cls.name);
       char.lastWealthRoll = res;
       char.currency = { cp: 0, sp: 0, ep: 0, gp: res.total, pp: 0 };
+      uiState.catalogAlert = "";
       actions.toast(`Ouro inicial rolado: ${res.total} PO!`);
       actions.commit();
     });
@@ -2160,6 +2184,7 @@
       if (!cfg) return;
       char.lastWealthRoll = null;
       char.currency = { cp: 0, sp: 0, ep: 0, gp: cfg.avg, pp: 0 };
+      uiState.catalogAlert = "";
       actions.toast(`Ouro inicial definido para a média: ${cfg.avg} PO!`);
       actions.commit();
     });
@@ -2170,6 +2195,7 @@
       char.lastDmgWealthRoll = { ...res, isAvg: false };
       char.currency = char.currency || { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 };
       char.currency.gp = (Number(char.currency.gp) || 0) + res.total;
+      uiState.catalogAlert = "";
       actions.toast(`+${res.total.toLocaleString("pt-BR")} PO (DMG) somados! Total: ${char.currency.gp.toLocaleString("pt-BR")} PO.`);
       actions.commit();
     });
@@ -2180,6 +2206,7 @@
       char.lastDmgWealthRoll = { tier: tier.tier, total: tier.avg, isAvg: true };
       char.currency = char.currency || { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 };
       char.currency.gp = (Number(char.currency.gp) || 0) + tier.avg;
+      uiState.catalogAlert = "";
       actions.toast(`+${tier.avg.toLocaleString("pt-BR")} PO (média DMG) somados! Total: ${char.currency.gp.toLocaleString("pt-BR")} PO.`);
       actions.commit();
     });
@@ -2251,11 +2278,53 @@
       actions.renderStepOnly();
     });
 
+    container.querySelector("#btn-dismiss-catalog-alert")?.addEventListener("click", () => {
+      uiState.catalogAlert = "";
+      actions.renderStepOnly();
+    });
+
+    container.querySelectorAll("[data-buy-item]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-buy-item");
+        const it = R.getData().items.find((x) => x.id === id);
+        if (!it) return;
+        const costCp = R.parseItemCostCp(it.value);
+        if (costCp === null) return;
+        const res = R.deductCurrencyCp(char.currency, costCp);
+        if (!res.ok) {
+          uiState.catalogAlert = `Saldo insuficiente para comprar "${it.name}" (${it.value}). Faltam ${R.formatCpAsCoins(res.missingCp)}.`;
+          actions.toast(uiState.catalogAlert);
+          actions.renderStepOnly();
+          return;
+        }
+        char.currency = res.currency;
+        uiState.catalogAlert = "";
+        const existing = char.equipment.find((e) => e.id === it.id);
+        if (existing) {
+          existing.qty = (existing.qty || 1) + 1;
+          existing.purchasedQty = (existing.purchasedQty || 0) + 1;
+          existing.unitCostCp = costCp;
+        } else {
+          char.equipment.push({
+            ...it,
+            uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+            qty: 1,
+            purchasedQty: 1,
+            unitCostCp: costCp,
+            equipped: it.category === "weapon" || it.category === "armor",
+          });
+        }
+        actions.toast(`Comprado: ${it.name} (-${R.formatCpAsCoins(costCp)})`);
+        actions.commit();
+      });
+    });
+
     container.querySelectorAll("[data-add-item]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const id = btn.getAttribute("data-add-item");
         const it = R.getData().items.find((x) => x.id === id);
         if (!it) return;
+        uiState.catalogAlert = "";
         const existing = char.equipment.find((e) => e.id === it.id);
         if (existing) {
           existing.qty = (existing.qty || 1) + 1;
@@ -2292,8 +2361,18 @@
     container.querySelectorAll("[data-eq-qty]").forEach((inp) => {
       inp.addEventListener("change", (e) => {
         const idx = parseInt(inp.getAttribute("data-eq-qty"), 10);
-        if (char.equipment[idx]) {
-          char.equipment[idx].qty = Math.max(1, parseInt(e.target.value, 10) || 1);
+        const eq = char.equipment[idx];
+        if (eq) {
+          const newQty = Math.max(1, parseInt(e.target.value, 10) || 1);
+          if ((eq.purchasedQty || 0) > newQty && eq.unitCostCp > 0) {
+            const diff = eq.purchasedQty - newQty;
+            const refundCp = diff * eq.unitCostCp;
+            char.currency = R.addCurrencyCp(char.currency, refundCp);
+            eq.purchasedQty = newQty;
+            uiState.catalogAlert = "";
+            actions.toast(`Estornado ${R.formatCpAsCoins(refundCp)} (${diff}× ${eq.name}).`);
+          }
+          eq.qty = newQty;
           actions.commit();
         }
       });
@@ -2310,6 +2389,14 @@
     container.querySelectorAll("[data-eq-del]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const idx = parseInt(btn.getAttribute("data-eq-del"), 10);
+        const eq = char.equipment[idx];
+        const refundable = Math.min(eq?.qty || 1, eq?.purchasedQty || 0);
+        if (refundable > 0 && eq.unitCostCp > 0) {
+          const refundCp = refundable * eq.unitCostCp;
+          char.currency = R.addCurrencyCp(char.currency, refundCp);
+          uiState.catalogAlert = "";
+          actions.toast(`Removido: ${eq.name} (+${R.formatCpAsCoins(refundCp)} estornados).`);
+        }
         char.equipment.splice(idx, 1);
         actions.commit();
       });
@@ -2318,7 +2405,8 @@
       inp.addEventListener("change", (e) => {
         const coin = inp.getAttribute("data-coin");
         char.currency[coin] = Math.max(0, parseInt(e.target.value, 10) || 0);
-        actions.saveSilent();
+        uiState.catalogAlert = "";
+        actions.commit();
       });
     });
   }
