@@ -1090,7 +1090,7 @@
   }
 
   function getItemsForPickerKind(kind) {
-    const items = getData().items;
+    const items = getData().items.filter((i) => !i.rarity || i.rarity === "none");
     if (kind === "martial") {
       return items.filter((i) => i.category === "weapon" && i.weaponCategory === "martial");
     }

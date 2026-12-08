@@ -236,6 +236,7 @@
     bgSource: "ALL",
     itemSearch: "",
     itemCat: "ALL",
+    itemRarity: "ALL",
     customItemName: "",
     customItemCat: "gear",
     spellSearch: "",
@@ -1958,6 +1959,8 @@
     const itemSearchNorm = normSearch(uiState.itemSearch);
     const filtered = items.filter((it) => {
       if (uiState.itemCat !== "ALL" && it.category !== uiState.itemCat) return false;
+      const itRarity = it.rarity || "none";
+      if (uiState.itemRarity !== "ALL" && itRarity !== uiState.itemRarity) return false;
       if (itemSearchNorm) {
         const itOut = I.tItem(it);
         if (!normSearch(it.name).includes(itemSearchNorm) && !normSearch(itOut.name).includes(itemSearchNorm)) return false;
@@ -2127,6 +2130,19 @@
               <option value="armor" ${uiState.itemCat === "armor" ? "selected" : ""}>Armaduras &amp; Escudos</option>
               <option value="gear" ${uiState.itemCat === "gear" ? "selected" : ""}>Itens &amp; Ferramentas</option>
             </select>
+            <select id="item-rarity-filter" aria-label="Filtrar raridade do item">
+              <option value="ALL" ${uiState.itemRarity === "ALL" ? "selected" : ""}>Todas raridades</option>
+              <option value="none" ${uiState.itemRarity === "none" ? "selected" : ""}>Não mágico</option>
+              <option value="common" ${uiState.itemRarity === "common" ? "selected" : ""}>Comum</option>
+              <option value="uncommon" ${uiState.itemRarity === "uncommon" ? "selected" : ""}>Incomum</option>
+              <option value="rare" ${uiState.itemRarity === "rare" ? "selected" : ""}>Raro</option>
+              <option value="very rare" ${uiState.itemRarity === "very rare" ? "selected" : ""}>Muito Raro</option>
+              <option value="legendary" ${uiState.itemRarity === "legendary" ? "selected" : ""}>Lendário</option>
+              <option value="artifact" ${uiState.itemRarity === "artifact" ? "selected" : ""}>Artefato</option>
+              <option value="varies" ${uiState.itemRarity === "varies" ? "selected" : ""}>Variável</option>
+              <option value="unknown (magic)" ${uiState.itemRarity === "unknown (magic)" ? "selected" : ""}>Mágico (Desconhecida)</option>
+              <option value="unknown" ${uiState.itemRarity === "unknown" ? "selected" : ""}>Desconhecida</option>
+            </select>
           </search>
           ${uiState.catalogAlert ? `
             <div class="catalog-alert" role="alert">
@@ -2147,13 +2163,15 @@
                   const detail = it.category === "weapon"
                     ? `${it.dmg1 || "-"} ${it.dmgType || ""} (${(it.properties || []).join(", ") || "Normal"})`
                     : it.category === "armor"
-                      ? `CA ${it.ac}${it.armorType === "S" ? " (+2 Escudo)" : ` (${it.type})`}`
-                      : it.type;
+                      ? `CA ${it.ac}${it.armorType === "S" ? " (+2 Escudo)" : ` (${I.tItemType(it.type)})`}`
+                      : I.tItemType(it.type);
+                  const rarityTag = it.rarity && it.rarity !== "none" ? ` · ${I.tItemRarity(it.rarity)}` : "";
+                  const attuneTag = it.attunement ? " · Sintonização" : "";
                   const costCp = R.parseItemCostCp(it.value);
                   const canAfford = costCp !== null && totalCp >= costCp;
                   return `
                     <tr>
-                      <td><strong>${esc(itOut.name)}</strong><div class="muted" style="font-size:11px;">${renderBookTag(it.source)}</div></td>
+                      <td><strong>${esc(itOut.name)}</strong><div class="muted" style="font-size:11px;">${renderBookTag(it.source)}${esc(rarityTag)}${esc(attuneTag)}</div></td>
                       <td class="text-secondary">${esc(detail)}</td>
                       <td class="${costCp !== null ? "item-price" : "muted"}">${esc(it.value)}</td>
                       <td>
@@ -2414,6 +2432,10 @@
     });
     container.querySelector("#item-cat-filter")?.addEventListener("change", (e) => {
       uiState.itemCat = e.target.value;
+      actions.renderStepOnly();
+    });
+    container.querySelector("#item-rarity-filter")?.addEventListener("change", (e) => {
+      uiState.itemRarity = e.target.value;
       actions.renderStepOnly();
     });
 
