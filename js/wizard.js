@@ -1569,6 +1569,14 @@
     const toolDups = getDuplicateSet(allToolChoices);
     const toolAutoOverlap = allToolChoices.some((t) => t && fixedToolSet.has(t.toLowerCase()));
 
+    // Weapon Masteries
+    const masteryInfo = derived.weaponMastery || { maxCount: 0, ruleLabel: "", weapons: [] };
+    const eligibleMasteryWeapons = masteryInfo.maxCount > 0
+      ? R.getEligibleMasteryWeapons(char, cls, derived.subclass, derived.abilities)
+      : [];
+    const masterySlots = Array.from({ length: masteryInfo.maxCount }, (_, i) => char.weaponMasteries?.[i] || "");
+    const masteryDups = getDuplicateSet(masterySlots);
+
     return `
       <div class="panel">
         <div class="panel-title">
@@ -1682,6 +1690,52 @@
         ${toolDups.size > 0 ? renderWarning("Você selecionou a mesma ferramenta mais de uma vez. Escolha ferramentas diferentes.") : ""}
         ${toolAutoOverlap ? renderWarning("Você selecionou uma ferramenta que já possui automaticamente pela Classe ou Antecedente.", true) : ""}
       </div>
+
+      ${(masteryInfo.maxCount > 0 || masteryInfo.ruleLabel) ? `
+        <div class="panel">
+          <div class="panel-title">
+            <span>Maestria de Armas</span>
+            ${masteryInfo.maxCount > 0
+              ? `<span class="badge badge-gold">${masteryInfo.weapons.length} / ${masteryInfo.maxCount}</span>`
+              : `<span class="badge">Bloqueado</span>`
+            }
+          </div>
+          <p class="text-secondary" style="font-size:12.5px;margin-bottom:10px;">
+            ${esc(masteryInfo.ruleLabel)}. Sempre que terminar um <strong>Descanso Longo</strong>, você pode trocar suas escolhas de maestria.
+          </p>
+          ${masteryInfo.maxCount > 0 ? `
+            <div class="form-grid" style="margin-bottom:10px;">
+              ${masterySlots.map((val, idx) => {
+                const isDup = val && masteryDups.has(val.toLowerCase());
+                return `
+                  <div>
+                    <div style="font-size:11.5px;color:var(--text-secondary);margin-bottom:4px;">Arma com Maestria #${idx + 1}</div>
+                    <select data-mastery-slot="${idx}" ${isDup ? 'style="border-color:var(--accent-crimson);"' : ""}>
+                      <option value="">-- Selecionar arma --</option>
+                      ${eligibleMasteryWeapons.map((w) => {
+                        const isCorp = (w.properties || []).some((p) => p.toLowerCase() === "corporal");
+                        const tag = isCorp ? " [Corporal]" : w.source === "Xyleff" ? " [HB]" : "";
+                        return `<option value="${esc(w.id)}" ${val === w.id ? "selected" : ""}>${esc(w.name)} (${esc(w.mastery)})${tag}</option>`;
+                      }).join("")}
+                    </select>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+            ${masteryDups.size > 0 ? renderWarning("Você selecionou a mesma arma mais de uma vez. Escolha tipos de armas diferentes.") : ""}
+            ${masteryInfo.weapons.length > 0 ? `
+              <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;">
+                ${masteryInfo.weapons.map((w) => `
+                  <div style="font-size:12px;padding:6px 10px;border:1px solid var(--border-subtle);border-radius:6px;background:var(--bg-elevated);">
+                    <strong>${esc(w.name)}</strong> — <span class="badge badge-gold" style="font-size:10.5px;">${esc(w.mastery)}</span>
+                    <div class="text-secondary" style="margin-top:3px;">${esc(R.WEAPON_MASTERY_DESCRIPTIONS[w.mastery] || "")}</div>
+                  </div>
+                `).join("")}
+              </div>
+            ` : ""}
+          ` : ""}
+        </div>
+      ` : ""}
     `;
   }
 
@@ -1750,6 +1804,15 @@
       btn.addEventListener("click", () => {
         const idx = parseInt(btn.getAttribute("data-del-extra-tool"), 10);
         char.extraTools.splice(idx, 1);
+        actions.commit();
+      });
+    });
+
+    container.querySelectorAll("[data-mastery-slot]").forEach((sel) => {
+      sel.addEventListener("change", (e) => {
+        const idx = parseInt(sel.getAttribute("data-mastery-slot"), 10);
+        char.weaponMasteries = Array.isArray(char.weaponMasteries) ? [...char.weaponMasteries] : [];
+        char.weaponMasteries[idx] = e.target.value;
         actions.commit();
       });
     });
