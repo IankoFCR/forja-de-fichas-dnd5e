@@ -28,7 +28,8 @@
           "(a) uma arma simples ou (b) foco de conjuração",
           "(a) bolsa de componentes ou (b) bugiganga",
           "(a) pacote de explorador ou (b) aventureiro"
-        ]
+        ],
+        "goldAlternative": "{@dice 3d4×10|3d4 × 10|Starting Gold}"
       },
       "classFeatures": [
         "Chamado à Aventura|Aventureiro|Xyleff|1",
@@ -102,7 +103,8 @@
           "3 ingredientes iniciais de carne/peixe/ave preservados (cada um gera uma refeição mágica)",
           "Utensílios de cozinheiro, Kit de herbalismo, armadura acolchoada, roupa fina de chef, panela de ferro, caixa de fogo, saco e pequeno barril",
           "2 Ramos Amarelos, 2 Ramos Verdes, 2 Ramos Laranjas e 2 Ramos Roxos (Sistema de Herbalismo)"
-        ]
+        ],
+        "goldAlternative": "{@dice 10d4×10|10d4 × 10|Starting Gold}"
       },
       "classFeatures": [
         "Gastronomia Monstruosa|Cozinheiro|Xyleff|1",
@@ -176,7 +178,8 @@
           "(a) besta leve e 20 virotes ou (b) arma simples",
           "(a) pacote do estudioso ou (b) diplomata",
           "Kit de primeiros-socorros, armadura Brigantina, 2 ramos Amarelos, 2 Verdes, 2 Laranjas e 2 Roxos"
-        ]
+        ],
+        "goldAlternative": "{@dice 5d4×10|5d4 × 10|Starting Gold}"
       },
       "classFeatures": [
         "Fundamentos da Medicina|Curandeiro|Xyleff|1",
@@ -253,7 +256,8 @@
         "default": [
           "(a) pacote de aventureiro ou (b) estudioso",
           "3 ferramentas de artesão, 15 kg de matéria-prima até Tier C (custo total máx. 5 × PDE), caderno de projetos"
-        ]
+        ],
+        "goldAlternative": "{@dice 9d4×10|9d4 × 10|Starting Gold}"
       },
       "classFeatures": [
         "Aprimoramento Meticuloso e Evoluções (3º ao 15º Nível)|Forjador|Xyleff|1",
@@ -306,7 +310,8 @@
         "default": [
           "(a) pacote de assaltante, (b) diplomata ou (c) artista",
           "Armadura de couro sob medida (usável sob roupas), roupas finas, kit de disfarce, kit de falsificação e ferramentas de ladrão"
-        ]
+        ],
+        "goldAlternative": "{@dice 5d4×10|5d4 × 10|Starting Gold}"
       },
       "classFeatures": [
         "Mestre do Improviso|Infiltrador|Xyleff|1",
@@ -382,7 +387,8 @@
           "(a) bolsa de componentes ou (b) foco arcano",
           "(a) pacote de estudioso ou (b) explorador",
           "Um grimório"
-        ]
+        ],
+        "goldAlternative": "{@dice 5d4×10|5d4 × 10|Starting Gold}"
       },
       "classFeatures": [
         "Conjuração|Invocador|Xyleff|1",
@@ -509,7 +515,8 @@
         "default": [
           "Duas armas com propriedade Corporal",
           "(a) um pacote de explorador ou (b) um pacote de aventureiro"
-        ]
+        ],
+        "goldAlternative": "{@dice 4d4×10|4d4 × 10|Starting Gold}"
       },
       "classFeatures": [
         "Defesa sem Armadura|Lutador|Xyleff|1",
@@ -579,7 +586,8 @@
           "(a) 5 azagaias ou (b) arma simples corpo a corpo",
           "(a) pacote de sacerdote ou (b) aventureiro",
           "Cota de malha e símbolo sagrado"
-        ]
+        ],
+        "goldAlternative": "{@dice 5d4×10|5d4 × 10|Starting Gold}"
       },
       "classFeatures": [
         "Conjuração e Maestria|Mártir|Xyleff|1",
@@ -717,7 +725,8 @@
           "(a) suprimentos de caligrafia ou (b) ferramentas de pintor",
           "(a) pacote de estudioso ou (b) explorador",
           "Um grimório"
-        ]
+        ],
+        "goldAlternative": "{@dice 4d4×10|4d4 × 10|Starting Gold}"
       },
       "classFeatures": [
         "Conjuração e Runologia|Runomante|Xyleff|1",
@@ -854,7 +863,8 @@
           "(a) arco curto e 20 flechas ou (b) espada curta",
           "(a) pacote de assaltante, (b) aventureiro ou (c) explorador",
           "20 Shurikens e ferramentas de ladrão"
-        ]
+        ],
+        "goldAlternative": "{@dice 4d4×10|4d4 × 10|Starting Gold}"
       },
       "classFeatures": [
         "Defesa sem Armadura|Shinobi|Xyleff|1",
@@ -937,7 +947,8 @@
           "(a) foco de conjuração ou (b) arma simples corpo a corpo",
           "(a) pacote de sacerdote ou (b) explorador",
           "Armadura de couro, foco druídico, 2 ramos Amarelos, 2 Verdes, 2 Laranjas e 2 Roxos"
-        ]
+        ],
+        "goldAlternative": "{@dice 2d4×10|2d4 × 10|Starting Gold}"
       },
       "classFeatures": [
         "Conjuração|Xamã|Xyleff|1",
