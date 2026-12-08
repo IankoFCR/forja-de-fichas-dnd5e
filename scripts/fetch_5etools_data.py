@@ -1289,7 +1289,34 @@ def resolve_item_copy(it, item_lookup, depth=0):
     return merged
 
 
-def normalize_item_obj(it, is_homebrew=False):
+def resolve_item_entries(raw_entries, it, item_entry_map):
+    if not raw_entries or not item_entry_map:
+        return raw_entries
+    variables = {}
+    for k, v in it.items():
+        if isinstance(v, list):
+            variables[f"item.{k}"] = ", ".join(str(x) for x in v)
+        elif isinstance(v, (str, int, float)):
+            variables[f"item.{k}"] = v
+    resolved = []
+    for e in raw_entries:
+        if isinstance(e, str) and e.strip().startswith("{#itemEntry "):
+            inner = e.strip()[len("{#itemEntry "):-1].strip()
+            parts = inner.split("|")
+            ie_name = parts[0].strip()
+            ie_src = parts[1].strip() if len(parts) > 1 else None
+            tpl = item_entry_map.get((ie_name, ie_src)) or next(
+                (v for (n, _), v in item_entry_map.items() if n == ie_name), None
+            )
+            if tpl:
+                rendered = render_template_obj(copy.deepcopy(tpl.get("entriesTemplate", [])), variables)
+                resolved.extend(rendered)
+                continue
+        resolved.append(e)
+    return resolved
+
+
+def normalize_item_obj(it, is_homebrew=False, item_entry_map=None):
     name = it.get("name", "")
     source = it.get("source", "PHB")
     itype = (it.get("type") or "").split("|")[0]
@@ -1350,6 +1377,7 @@ def normalize_item_obj(it, is_homebrew=False):
     raw_entries = list(it.get("entries") or [])
     if it.get("additionalEntries"):
         raw_entries.extend(it["additionalEntries"])
+    raw_entries = resolve_item_entries(raw_entries, it, item_entry_map)
     desc = flatten_entries(raw_entries)
     if it.get("packContents"):
         pack_items = []
@@ -1398,6 +1426,12 @@ def process_items():
     raw_base = fetch_json("items-base.json")
     raw_items = fetch_json("items.json")
 
+    item_entry_map = {
+        (ie.get("name"), ie.get("source")): ie
+        for ie in raw_base.get("itemEntry", [])
+        if isinstance(ie, dict)
+    }
+
     raw_list = [
         it for it in (raw_base.get("baseitem", []) + raw_items.get("item", []))
         if isinstance(it, dict)
@@ -1414,7 +1448,7 @@ def process_items():
     seen_ids = set()
 
     for it in all_raw:
-        entry = normalize_item_obj(it, is_homebrew=False)
+        entry = normalize_item_obj(it, is_homebrew=False, item_entry_map=item_entry_map)
         if not entry or entry["id"] in seen_ids:
             continue
         seen_ids.add(entry["id"])

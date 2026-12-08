@@ -1522,7 +1522,7 @@
     "weight": 0,
     "value": "-",
     "attunement": true,
-    "description": "{#itemEntry Absorbing Tattoo|TCE}"
+    "description": "Produced by a special needle, this magic tattoo features designs that emphasize one color (green).\n\nTattoo Attunement. To attune to this item, you hold the needle to your skin where you want the tattoo to appear, pressing the needle there throughout the attunement process. When the attunement is complete, the needle turns into the ink that becomes the tattoo, which appears on the skin.\n\nIf your attunement to the tattoo ends, the tattoo vanishes, and the needle reappears in your space.\n\nDamage Resistance. While the tattoo is on your skin, you have resistance to acid damage.\n\nDamage Absorption. When you take acid damage, you can use your reaction to gain immunity against that instance of the damage, and you regain a number of hit points equal to half the damage you would have taken. Once this reaction is used, it can't be used again until the next dawn."
   },
   {
     "id": "adamantine-bar__wdh",
@@ -2579,7 +2579,7 @@
     "rarity": "rare",
     "weight": 0,
     "value": "-",
-    "description": "{#itemEntry Chromatic Rose|WBtW}"
+    "description": "While this rose is held, it drips acid as a harmless visual effect.\n\nWhile holding the rose by its stem, you gain resistance to acid damage. If you would take more than 10 acid damage from a single source (after applying the resistance), the rose disintegrates, and you take no damage instead.\n\nAs an action, you can blow the petals from the rose to produce a 20-foot cone of acid. Each creature in the cone must make a DC 15 Constitution saving throw, taking 3d10 acid damage on a failed save, or half as much damage on a successful one. Using this property destroys the rose."
   },
   {
     "id": "black-crystal-tablet__wdmm",
@@ -2839,7 +2839,7 @@
     "rarity": "rare",
     "weight": 0,
     "value": "-",
-    "description": "{#itemEntry Chromatic Rose|WBtW}"
+    "description": "While this rose is held, it crackles with lightning as a harmless visual effect.\n\nWhile holding the rose by its stem, you gain resistance to lightning damage. If you would take more than 10 lightning damage from a single source (after applying the resistance), the rose disintegrates, and you take no damage instead.\n\nAs an action, you can blow the petals from the rose to produce a 20-foot cone of lightning. Each creature in the cone must make a DC 15 Constitution saving throw, taking 3d10 lightning damage on a failed save, or half as much damage on a successful one. Using this property destroys the rose."
   },
   {
     "id": "blue-quartz__dmg",
@@ -4184,7 +4184,7 @@
     "weight": 0,
     "value": "-",
     "attunement": true,
-    "description": "{#itemEntry Absorbing Tattoo|TCE}"
+    "description": "Produced by a special needle, this magic tattoo features designs that emphasize one color (blue).\n\nTattoo Attunement. To attune to this item, you hold the needle to your skin where you want the tattoo to appear, pressing the needle there throughout the attunement process. When the attunement is complete, the needle turns into the ink that becomes the tattoo, which appears on the skin.\n\nIf your attunement to the tattoo ends, the tattoo vanishes, and the needle reappears in your space.\n\nDamage Resistance. While the tattoo is on your skin, you have resistance to cold damage.\n\nDamage Absorption. When you take cold damage, you can use your reaction to gain immunity against that instance of the damage, and you regain a number of hit points equal to half the damage you would have taken. Once this reaction is used, it can't be used again until the next dawn."
   },
   {
     "id": "comet-card__bmt",
@@ -4284,7 +4284,7 @@
     "rarity": "none",
     "weight": 0,
     "value": "-",
-    "description": "{#itemEntry Grenade|DMG}\n\nThis grenade explodes in a concussive blast that fills a 20-foot-radius sphere. Each creature in that area must make a DC 15 Dexterity saving throw, taking (6d6) force damage on a failed save or half as much damage on a successful one."
+    "description": "As an action, a character can throw a grenade at a point up to 60 feet away. With a grenade launcher, the character can propel the grenade up to 120 feet away.\n\nThis grenade explodes in a concussive blast that fills a 20-foot-radius sphere. Each creature in that area must make a DC 15 Dexterity saving throw, taking (6d6) force damage on a failed save or half as much damage on a successful one."
   },
   {
     "id": "constantori-s-portrait__kftgv",
@@ -6168,7 +6168,7 @@
     "weight": 0,
     "value": "-",
     "attunement": true,
-    "description": "{#itemEntry Absorbing Tattoo|TCE}"
+    "description": "Produced by a special needle, this magic tattoo features designs that emphasize one color (red).\n\nTattoo Attunement. To attune to this item, you hold the needle to your skin where you want the tattoo to appear, pressing the needle there throughout the attunement process. When the attunement is complete, the needle turns into the ink that becomes the tattoo, which appears on the skin.\n\nIf your attunement to the tattoo ends, the tattoo vanishes, and the needle reappears in your space.\n\nDamage Resistance. While the tattoo is on your skin, you have resistance to fire damage.\n\nDamage Absorption. When you take fire damage, you can use your reaction to gain immunity against that instance of the damage, and you regain a number of hit points equal to half the damage you would have taken. Once this reaction is used, it can't be used again until the next dawn."
   },
   {
     "id": "fire-opal__dmg",
@@ -6357,7 +6357,7 @@
     "weight": 0,
     "value": "-",
     "attunement": true,
-    "description": "{#itemEntry Absorbing Tattoo|TCE}"
+    "description": "Produced by a special needle, this magic tattoo features designs that emphasize one color (white).\n\nTattoo Attunement. To attune to this item, you hold the needle to your skin where you want the tattoo to appear, pressing the needle there throughout the attunement process. When the attunement is complete, the needle turns into the ink that becomes the tattoo, which appears on the skin.\n\nIf your attunement to the tattoo ends, the tattoo vanishes, and the needle reappears in your space.\n\nDamage Resistance. While the tattoo is on your skin, you have resistance to force damage.\n\nDamage Absorption. When you take force damage, you can use your reaction to gain immunity against that instance of the damage, and you regain a number of hit points equal to half the damage you would have taken. Once this reaction is used, it can't be used again until the next dawn."
   },
   {
     "id": "forgery-kit__phb",
@@ -6379,7 +6379,7 @@
     "rarity": "none",
     "weight": 1,
     "value": "-",
-    "description": "{#itemEntry Grenade|DMG}\n\nEach creature within 20 feet of an exploding fragmentation grenade must make a DC 15 Dexterity saving throw, taking 5d6 piercing damage on a failed save, or half as much damage on a successful one."
+    "description": "As an action, a character can throw a grenade at a point up to 60 feet away. With a grenade launcher, the character can propel the grenade up to 120 feet away.\n\nEach creature within 20 feet of an exploding fragmentation grenade must make a DC 15 Dexterity saving throw, taking 5d6 piercing damage on a failed save, or half as much damage on a successful one."
   },
   {
     "id": "frostfell-and-everice-trinket__erlw",
@@ -6910,7 +6910,7 @@
     "rarity": "rare",
     "weight": 0,
     "value": "-",
-    "description": "{#itemEntry Chromatic Rose|WBtW}"
+    "description": "While this rose is held, it issues green gas as a harmless visual effect.\n\nWhile holding the rose by its stem, you gain resistance to poison damage. If you would take more than 10 poison damage from a single source (after applying the resistance), the rose disintegrates, and you take no damage instead.\n\nAs an action, you can blow the petals from the rose to produce a 20-foot cone of poison. Each creature in the cone must make a DC 15 Constitution saving throw, taking 3d10 poison damage on a failed save, or half as much damage on a successful one. Using this property destroys the rose."
   },
   {
     "id": "green-copper-ewer__cos",
@@ -6932,7 +6932,7 @@
     "rarity": "none",
     "weight": 7,
     "value": "-",
-    "description": "{#itemEntry Grenade|DMG}"
+    "description": "As an action, a character can throw a grenade at a point up to 60 feet away. With a grenade launcher, the character can propel the grenade up to 120 feet away."
   },
   {
     "id": "grimoire-infinitus-awakened__egw",
@@ -8836,7 +8836,7 @@
     "weight": 0,
     "value": "-",
     "attunement": true,
-    "description": "{#itemEntry Absorbing Tattoo|TCE}"
+    "description": "Produced by a special needle, this magic tattoo features designs that emphasize one color (yellow).\n\nTattoo Attunement. To attune to this item, you hold the needle to your skin where you want the tattoo to appear, pressing the needle there throughout the attunement process. When the attunement is complete, the needle turns into the ink that becomes the tattoo, which appears on the skin.\n\nIf your attunement to the tattoo ends, the tattoo vanishes, and the needle reappears in your space.\n\nDamage Resistance. While the tattoo is on your skin, you have resistance to lightning damage.\n\nDamage Absorption. When you take lightning damage, you can use your reaction to gain immunity against that instance of the damage, and you regain a number of hit points equal to half the damage you would have taken. Once this reaction is used, it can't be used again until the next dawn."
   },
   {
     "id": "linen-1-sq-yd__phb",
@@ -9951,7 +9951,7 @@
     "weight": 0,
     "value": "-",
     "attunement": true,
-    "description": "{#itemEntry Absorbing Tattoo|TCE}"
+    "description": "Produced by a special needle, this magic tattoo features designs that emphasize one color (black).\n\nTattoo Attunement. To attune to this item, you hold the needle to your skin where you want the tattoo to appear, pressing the needle there throughout the attunement process. When the attunement is complete, the needle turns into the ink that becomes the tattoo, which appears on the skin.\n\nIf your attunement to the tattoo ends, the tattoo vanishes, and the needle reappears in your space.\n\nDamage Resistance. While the tattoo is on your skin, you have resistance to necrotic damage.\n\nDamage Absorption. When you take necrotic damage, you can use your reaction to gain immunity against that instance of the damage, and you regain a number of hit points equal to half the damage you would have taken. Once this reaction is used, it can't be used again until the next dawn."
   },
   {
     "id": "needler-pistol__qftis",
@@ -11020,7 +11020,7 @@
     "weight": 0,
     "value": "-",
     "attunement": true,
-    "description": "{#itemEntry Absorbing Tattoo|TCE}"
+    "description": "Produced by a special needle, this magic tattoo features designs that emphasize one color (violet).\n\nTattoo Attunement. To attune to this item, you hold the needle to your skin where you want the tattoo to appear, pressing the needle there throughout the attunement process. When the attunement is complete, the needle turns into the ink that becomes the tattoo, which appears on the skin.\n\nIf your attunement to the tattoo ends, the tattoo vanishes, and the needle reappears in your space.\n\nDamage Resistance. While the tattoo is on your skin, you have resistance to poison damage.\n\nDamage Absorption. When you take poison damage, you can use your reaction to gain immunity against that instance of the damage, and you regain a number of hit points equal to half the damage you would have taken. Once this reaction is used, it can't be used again until the next dawn."
   },
   {
     "id": "poisoner-s-kit__phb",
@@ -11141,7 +11141,7 @@
     "rarity": "uncommon",
     "weight": 0,
     "value": "-",
-    "description": "{#itemEntry Potion of Resistance}"
+    "description": "When you drink this potion, you gain resistance to acid damage for 1 hour."
   },
   {
     "id": "potion-of-advantage__wbtw",
@@ -11218,7 +11218,7 @@
     "rarity": "uncommon",
     "weight": 0,
     "value": "-",
-    "description": "{#itemEntry Potion of Resistance}"
+    "description": "When you drink this potion, you gain resistance to cold damage for 1 hour."
   },
   {
     "id": "potion-of-comprehension__wdmm",
@@ -11284,7 +11284,7 @@
     "rarity": "uncommon",
     "weight": 0,
     "value": "-",
-    "description": "{#itemEntry Potion of Resistance}"
+    "description": "When you drink this potion, you gain resistance to fire damage for 1 hour."
   },
   {
     "id": "potion-of-flying__dmg",
@@ -11306,7 +11306,7 @@
     "rarity": "uncommon",
     "weight": 0,
     "value": "-",
-    "description": "{#itemEntry Potion of Resistance}"
+    "description": "When you drink this potion, you gain resistance to force damage for 1 hour."
   },
   {
     "id": "potion-of-frost-giant-strength__dmg",
@@ -11427,7 +11427,7 @@
     "rarity": "uncommon",
     "weight": 0,
     "value": "-",
-    "description": "{#itemEntry Potion of Resistance}"
+    "description": "When you drink this potion, you gain resistance to lightning damage for 1 hour."
   },
   {
     "id": "potion-of-longevity__dmg",
@@ -11471,7 +11471,7 @@
     "rarity": "uncommon",
     "weight": 0,
     "value": "-",
-    "description": "{#itemEntry Potion of Resistance}"
+    "description": "When you drink this potion, you gain resistance to necrotic damage for 1 hour."
   },
   {
     "id": "potion-of-poison__dmg",
@@ -11493,7 +11493,7 @@
     "rarity": "uncommon",
     "weight": 0,
     "value": "-",
-    "description": "{#itemEntry Potion of Resistance}"
+    "description": "When you drink this potion, you gain resistance to poison damage for 1 hour."
   },
   {
     "id": "potion-of-possibility__egw",
@@ -11526,7 +11526,7 @@
     "rarity": "uncommon",
     "weight": 0,
     "value": "-",
-    "description": "{#itemEntry Potion of Resistance}"
+    "description": "When you drink this potion, you gain resistance to psychic damage for 1 hour."
   },
   {
     "id": "potion-of-radiant-resistance__dmg",
@@ -11537,7 +11537,7 @@
     "rarity": "uncommon",
     "weight": 0,
     "value": "-",
-    "description": "{#itemEntry Potion of Resistance}"
+    "description": "When you drink this potion, you gain resistance to radiant damage for 1 hour."
   },
   {
     "id": "potion-of-speed__dmg",
@@ -11603,7 +11603,7 @@
     "rarity": "uncommon",
     "weight": 0,
     "value": "-",
-    "description": "{#itemEntry Potion of Resistance}"
+    "description": "When you drink this potion, you gain resistance to thunder damage for 1 hour."
   },
   {
     "id": "potion-of-vitality__dmg",
@@ -11850,7 +11850,7 @@
     "weight": 0,
     "value": "-",
     "attunement": true,
-    "description": "{#itemEntry Absorbing Tattoo|TCE}"
+    "description": "Produced by a special needle, this magic tattoo features designs that emphasize one color (silver).\n\nTattoo Attunement. To attune to this item, you hold the needle to your skin where you want the tattoo to appear, pressing the needle there throughout the attunement process. When the attunement is complete, the needle turns into the ink that becomes the tattoo, which appears on the skin.\n\nIf your attunement to the tattoo ends, the tattoo vanishes, and the needle reappears in your space.\n\nDamage Resistance. While the tattoo is on your skin, you have resistance to psychic damage.\n\nDamage Absorption. When you take psychic damage, you can use your reaction to gain immunity against that instance of the damage, and you regain a number of hit points equal to half the damage you would have taken. Once this reaction is used, it can't be used again until the next dawn."
   },
   {
     "id": "purple-worm-poison__dmg",
@@ -12041,7 +12041,7 @@
     "weight": 0,
     "value": "-",
     "attunement": true,
-    "description": "{#itemEntry Absorbing Tattoo|TCE}"
+    "description": "Produced by a special needle, this magic tattoo features designs that emphasize one color (gold).\n\nTattoo Attunement. To attune to this item, you hold the needle to your skin where you want the tattoo to appear, pressing the needle there throughout the attunement process. When the attunement is complete, the needle turns into the ink that becomes the tattoo, which appears on the skin.\n\nIf your attunement to the tattoo ends, the tattoo vanishes, and the needle reappears in your space.\n\nDamage Resistance. While the tattoo is on your skin, you have resistance to radiant damage.\n\nDamage Absorption. When you take radiant damage, you can use your reaction to gain immunity against that instance of the damage, and you regain a number of hit points equal to half the damage you would have taken. Once this reaction is used, it can't be used again until the next dawn."
   },
   {
     "id": "rain-catcher__toa",
@@ -12098,7 +12098,7 @@
     "rarity": "rare",
     "weight": 0,
     "value": "-",
-    "description": "{#itemEntry Chromatic Rose|WBtW}"
+    "description": "While this rose is held, it is wreathed in fire as a harmless visual effect.\n\nWhile holding the rose by its stem, you gain resistance to fire damage. If you would take more than 10 fire damage from a single source (after applying the resistance), the rose disintegrates, and you take no damage instead.\n\nAs an action, you can blow the petals from the rose to produce a 20-foot cone of fire. Each creature in the cone must make a DC 15 Constitution saving throw, taking 3d10 fire damage on a failed save, or half as much damage on a successful one. Using this property destroys the rose."
   },
   {
     "id": "reincarnation-dust__egw",
@@ -12199,7 +12199,7 @@
     "weight": 0,
     "value": "-",
     "attunement": true,
-    "description": "{#itemEntry Ring of Resistance}"
+    "description": "You have resistance to acid damage while wearing this ring. The ring is set with pearl."
   },
   {
     "id": "ring-of-air-elemental-command__dmg",
@@ -12246,7 +12246,7 @@
     "weight": 0,
     "value": "-",
     "attunement": true,
-    "description": "{#itemEntry Ring of Resistance}"
+    "description": "You have resistance to cold damage while wearing this ring. The ring is set with tourmaline."
   },
   {
     "id": "ring-of-djinni-summoning__dmg",
@@ -12318,7 +12318,7 @@
     "weight": 0,
     "value": "-",
     "attunement": true,
-    "description": "{#itemEntry Ring of Resistance}"
+    "description": "You have resistance to fire damage while wearing this ring. The ring is set with garnet."
   },
   {
     "id": "ring-of-force-resistance__dmg",
@@ -12330,7 +12330,7 @@
     "weight": 0,
     "value": "-",
     "attunement": true,
-    "description": "{#itemEntry Ring of Resistance}"
+    "description": "You have resistance to force damage while wearing this ring. The ring is set with sapphire."
   },
   {
     "id": "ring-of-free-action__dmg",
@@ -12378,7 +12378,7 @@
     "weight": 0,
     "value": "-",
     "attunement": true,
-    "description": "{#itemEntry Ring of Resistance}"
+    "description": "You have resistance to lightning damage while wearing this ring. The ring is set with citrine."
   },
   {
     "id": "ring-of-mind-shielding__dmg",
@@ -12402,7 +12402,7 @@
     "weight": 0,
     "value": "-",
     "attunement": true,
-    "description": "{#itemEntry Ring of Resistance}"
+    "description": "You have resistance to necrotic damage while wearing this ring. The ring is set with jet."
   },
   {
     "id": "ring-of-obscuring__egw",
@@ -12426,7 +12426,7 @@
     "weight": 0,
     "value": "-",
     "attunement": true,
-    "description": "{#itemEntry Ring of Resistance}"
+    "description": "You have resistance to poison damage while wearing this ring. The ring is set with amethyst."
   },
   {
     "id": "ring-of-protection__dmg",
@@ -12450,7 +12450,7 @@
     "weight": 0,
     "value": "-",
     "attunement": true,
-    "description": "{#itemEntry Ring of Resistance}"
+    "description": "You have resistance to psychic damage while wearing this ring. The ring is set with jade."
   },
   {
     "id": "ring-of-puzzler-s-wit__bmt",
@@ -12473,7 +12473,7 @@
     "weight": 0,
     "value": "-",
     "attunement": true,
-    "description": "{#itemEntry Ring of Resistance}"
+    "description": "You have resistance to radiant damage while wearing this ring. The ring is set with topaz."
   },
   {
     "id": "ring-of-red-fury__crcotn",
@@ -12591,7 +12591,7 @@
     "weight": 0,
     "value": "-",
     "attunement": true,
-    "description": "{#itemEntry Ring of Resistance}"
+    "description": "You have resistance to thunder damage while wearing this ring. The ring is set with spinel."
   },
   {
     "id": "ring-of-truth-telling__wdh",
@@ -14031,7 +14031,7 @@
     "rarity": "none",
     "weight": 0,
     "value": "-",
-    "description": "{#itemEntry Grenade|DMG}\n\nThis grenade releases a cloud of soporific mist that fills a 20-foot-radius sphere, then dissipates. Each creature in that area must succeed on a DC 15 Constitution saving throw or have the unconscious condition for 1 hour. The condition ends on a creature early if the creature takes damage or if another creature uses an action to shake it awake."
+    "description": "As an action, a character can throw a grenade at a point up to 60 feet away. With a grenade launcher, the character can propel the grenade up to 120 feet away.\n\nThis grenade releases a cloud of soporific mist that fills a 20-foot-radius sphere, then dissipates. Each creature in that area must succeed on a DC 15 Constitution saving throw or have the unconscious condition for 1 hour. The condition ends on a creature early if the creature takes damage or if another creature uses an action to shake it awake."
   },
   {
     "id": "sling-bullet__phb",
@@ -14178,7 +14178,7 @@
     "rarity": "none",
     "weight": 2,
     "value": "-",
-    "description": "{#itemEntry Grenade|DMG}\n\nOne round after a smoke grenade lands, it emits a cloud of smoke that creates a heavily obscured area in a 20-foot radius. A moderate wind (at least 10 miles per hour) disperses the smoke in 4 rounds; a strong wind (20 or more miles per hour) disperses it in 1 round."
+    "description": "As an action, a character can throw a grenade at a point up to 60 feet away. With a grenade launcher, the character can propel the grenade up to 120 feet away.\n\nOne round after a smoke grenade lands, it emits a cloud of smoke that creates a heavily obscured area in a 20-foot radius. A moderate wind (at least 10 miles per hour) disperses the smoke in 4 rounds; a strong wind (20 or more miles per hour) disperses it in 1 round."
   },
   {
     "id": "smokepowder__wdh",
@@ -15593,7 +15593,7 @@
     "weight": 0,
     "value": "-",
     "attunement": true,
-    "description": "{#itemEntry Absorbing Tattoo|TCE}"
+    "description": "Produced by a special needle, this magic tattoo features designs that emphasize one color (orange).\n\nTattoo Attunement. To attune to this item, you hold the needle to your skin where you want the tattoo to appear, pressing the needle there throughout the attunement process. When the attunement is complete, the needle turns into the ink that becomes the tattoo, which appears on the skin.\n\nIf your attunement to the tattoo ends, the tattoo vanishes, and the needle reappears in your space.\n\nDamage Resistance. While the tattoo is on your skin, you have resistance to thunder damage.\n\nDamage Absorption. When you take thunder damage, you can use your reaction to gain immunity against that instance of the damage, and you regain a number of hit points equal to half the damage you would have taken. Once this reaction is used, it can't be used again until the next dawn."
   },
   {
     "id": "tiger-eye__dmg",
@@ -16568,7 +16568,7 @@
     "rarity": "rare",
     "weight": 0,
     "value": "-",
-    "description": "{#itemEntry Chromatic Rose|WBtW}"
+    "description": "While this rose is held, it is covered in frost as a harmless visual effect.\n\nWhile holding the rose by its stem, you gain resistance to cold damage. If you would take more than 10 cold damage from a single source (after applying the resistance), the rose disintegrates, and you take no damage instead.\n\nAs an action, you can blow the petals from the rose to produce a 20-foot cone of cold. Each creature in the cone must make a DC 15 Constitution saving throw, taking 3d10 cold damage on a failed save, or half as much damage on a successful one. Using this property destroys the rose."
   },
   {
     "id": "white-ghost-orchid-seed__jttrc",
