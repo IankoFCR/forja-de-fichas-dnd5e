@@ -572,6 +572,7 @@
     simple: "Armas Simples",
     martial: "Armas Marciais",
     "firearms (optional)": "Armas de Fogo (opcional)",
+    "corporal weapons": "Armas Corporais",
   };
 
   // --- Descrições PHB em PT-BR (Traços Raciais, Antecedentes, Características de Classe) ---
@@ -694,6 +695,10 @@
     "Arcane Recovery": { name: "Recuperação Arcana", text: "1x/dia durante um descanso curto, recupera espaços de magia gastos somando até metade do seu nível de Mago (arredondado para cima)." },
     "Spell Mastery": { name: "Maestria em Magia", text: "Escolha uma magia de 1º e uma de 2º círculo para conjurar à vontade sem gastar espaços." },
     "Signature Spells": { name: "Magias Assinatura", text: "Escolha duas magias de 3º círculo que estão sempre preparadas e podem ser conjuradas 1x cada sem gastar espaço por descanso curto/longo." },
+    "Weapon Mastery": { name: "Maestria de Armas", text: "Você pode usar as propriedades de Maestria de um número determinado de tipos de armas nas quais seja proficiente (trocáveis após Descanso Longo)." },
+    "Weapon Mastery (4th Level)": { name: "Maestria de Armas (4º Nível)", text: "Você pode usar a propriedade de Maestria de +1 tipo de arma adicional." },
+    "Weapon Mastery (10th Level)": { name: "Maestria de Armas (10º Nível)", text: "Você pode usar a propriedade de Maestria de +1 tipo de arma adicional." },
+    "Weapon Mastery (16th Level)": { name: "Maestria de Armas (16º Nível)", text: "Você pode usar a propriedade de Maestria de +1 tipo de arma adicional." },
   };
 
   // --- Helpers de Tradução ---

@@ -74,6 +74,11 @@
           "name": "Infuse Item",
           "text": "2nd-level artificer feature\n\nYou've gained the ability to imbue mundane items with certain magical infusions, turning those objects into magic items.\n\nArtificer Infusions. Artificers have invented numerous magical infusions, extraordinary processes that rapidly create magic items. To many, artificers seem like wonderworkers, accomplishing in hours what others need weeks to complete.\n\nThe description of each of the following infusions details the type of item that can receive it, along with whether the resulting magic item requires attunement.\n\nSome infusions specify a minimum artificer level. You can't learn such an infusion until you are at least that level.\n\nUnless an infusion's description says otherwise, you can't learn an infusion more than once.\n\nInfusing an Item. Whenever you finish a long rest, you can touch a nonmagical object and imbue it with one of your artificer infusions, turning it into a magic item. An infusion works on only certain kinds of objects, as specified in the infusion's description. If the item requires attunement, you can attune yourself to it the instant you infuse the item. If you decide to attune to the item later, you must do so using the normal process for attunement (see \"7\" in chapter 7 of the Dungeon Master's Guide).\n\nYour infusion remains in an item indefinitely, but when you die, the infusion vanishes after a number of days have passed equal to your Intelligence modifier (minimum of 1 day). The infusion also vanishes if you give up your knowledge of the infusion for another one.\n\nYou can infuse more than one nonmagical object at the end of a long rest; the maximum number of objects appears in the Infused Items column of the Artificer table. You must touch each of the objects, and each of your infusions can be in only one object at a time. Moreover, no object can bear more than one of your infusions at a time. If you try to exceed your maximum number of infusions, the oldest infusion immediately ends, and then the new infusion applies.\n\nIf an infusion ends on an item that contains other things, like a bag of holding, its contents harmlessly appear in and around its space.",
           "isSubclassSlot": false
+        },
+        {
+          "name": "Weapon Mastery",
+          "source": "TCE",
+          "text": "Your training with weapons allows you to use the mastery properties of two kinds of weapons of your choice with which you have proficiency. Whenever you finish a Long Rest, you can change the kinds of weapons you chose."
         }
       ],
       "3": [
@@ -795,6 +800,11 @@
           "name": "Unarmored Defense",
           "text": "While you are not wearing any armor, your Armor Class equals 10 + your Dexterity modifier + your Constitution modifier. You can use a shield and still gain this benefit.",
           "isSubclassSlot": false
+        },
+        {
+          "name": "Weapon Mastery",
+          "source": "PHB",
+          "text": "Your training with weapons allows you to use the mastery properties of two kinds of Simple or Martial Melee weapons of your choice, such as Greataxes and Handaxes. Whenever you finish a Long Rest, you can change your choices. When you reach Barbarian levels 4 and 10, you gain the ability to use the mastery properties of one additional kind of Melee weapon (3 at 4th level, 4 at 10th level)."
         }
       ],
       "2": [
@@ -826,6 +836,11 @@
           "name": "Ability Score Improvement",
           "text": "When you reach 4th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature.\n\nIf your DM allows the use of feats, you may instead take a feat.",
           "isSubclassSlot": false
+        },
+        {
+          "name": "Weapon Mastery (4th Level)",
+          "source": "PHB",
+          "text": "You can now use the mastery properties of 3 kinds of Melee weapons with which you have proficiency (up from 2)."
         }
       ],
       "5": [
@@ -878,6 +893,11 @@
           "name": "Path feature",
           "text": "At 10th level, you gain a feature from your Primal Path.",
           "isSubclassSlot": true
+        },
+        {
+          "name": "Weapon Mastery (10th Level)",
+          "source": "PHB",
+          "text": "You can now use the mastery properties of 4 kinds of Melee weapons with which you have proficiency (up from 3)."
         }
       ],
       "11": [
@@ -1827,6 +1847,11 @@
         {
           "name": "Fighting Style",
           "text": "At 2nd level, you adopt a particular style of fighting as your specialty. Choose one of the following options. You can't take the same Fighting Style option more than once, even if you get to choose again.\n\nArchery. You gain a +2 bonus to attack rolls you make with ranged weapons.\n\nDueling. When you are wielding a melee weapon in one hand and no other weapons, you gain a +2 bonus to damage rolls with that weapon.\n\nGreat Weapon Fighting. When you roll a 1 or 2 on a damage die for an attack you make with a melee weapon that you are wielding with two hands, you can reroll the die and must use the new roll, even if the new roll is a 1 or a 2. The weapon must have the two-handed or versatile property for you to gain this benefit.\n\nTwo-Weapon Fighting. When you engage in two-weapon fighting, you can add your ability modifier to the damage of the second attack.",
+          "isSubclassSlot": false
+        },
+        {
+          "name": "Weapon Mastery",
+          "text": "Your training with weapons allows you to use the mastery properties of two kinds of weapons of your choice with which you have proficiency. Whenever you finish a Long Rest, you can change the kinds of weapons you chose.",
           "isSubclassSlot": false
         },
         {
@@ -4300,6 +4325,11 @@
           "name": "Second Wind",
           "text": "You have a limited well of stamina that you can draw on to protect yourself from harm. On your turn, you can use a bonus action to regain hit points equal to 1d10 + your fighter level.\n\nOnce you use this feature, you must finish a short or long rest before you can use it again.",
           "isSubclassSlot": false
+        },
+        {
+          "name": "Weapon Mastery",
+          "source": "PHB",
+          "text": "Your training with weapons allows you to use the mastery properties of three kinds of Simple or Martial weapons of your choice. Whenever you finish a Long Rest, you can change your choices. When you reach Fighter levels 4, 10, and 16, you gain the ability to use the mastery properties of one additional kind of weapon (4 at 4th level, 5 at 10th level, 6 at 16th level)."
         }
       ],
       "2": [
@@ -4326,6 +4356,11 @@
           "name": "Martial Versatility",
           "text": "optional feature}\n\nWhenever you reach a level in this class that grants the Ability Score Improvement feature, you can do one of the following, as you shift the focus of your martial practice:\n\n• Replace a fighting style you know with another fighting style available to fighters.\n• If you know any maneuvers from the Battle Master archetype, you can replace one maneuver you know with a different maneuver.",
           "isSubclassSlot": false
+        },
+        {
+          "name": "Weapon Mastery (4th Level)",
+          "source": "PHB",
+          "text": "You can now use the mastery properties of 4 kinds of weapons with which you have proficiency (up from 3)."
         }
       ],
       "5": [
@@ -4368,6 +4403,11 @@
           "name": "Martial Archetype feature",
           "text": "At 10th level, you gain a feature granted by your Martial Archetype.",
           "isSubclassSlot": true
+        },
+        {
+          "name": "Weapon Mastery (10th Level)",
+          "source": "PHB",
+          "text": "You can now use the mastery properties of 5 kinds of weapons with which you have proficiency (up from 4)."
         }
       ],
       "11": [
@@ -4410,6 +4450,11 @@
           "name": "Ability Score Improvement",
           "text": "When you reach 16th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature.\n\nIf your DM allows the use of feats, you may instead take a feat.",
           "isSubclassSlot": false
+        },
+        {
+          "name": "Weapon Mastery (16th Level)",
+          "source": "PHB",
+          "text": "You can now use the mastery properties of 6 kinds of weapons with which you have proficiency (up from 5)."
         }
       ],
       "17": [
@@ -6145,7 +6190,8 @@
     "armorProficiencies": [],
     "weaponProficiencies": [
       "simple",
-      "shortswords"
+      "shortswords",
+      "corporal weapons"
     ],
     "toolProficiencies": [
       "any one type of artisan's tools or any one musical instrument of your choice"
@@ -6186,6 +6232,11 @@
           "name": "Martial Arts",
           "text": "Your practice of martial arts gives you mastery of combat styles that use unarmed strikes and monk weapons, which are shortswords and any simple melee weapons that don't have the two-handed or heavy property.\n\nYou gain the following benefits while you are unarmed or wielding only monk weapons and you aren't wearing armor or wielding a shield.\n\n• You can use Dexterity instead of Strength for the attack and damage rolls of your unarmed strikes and monk weapons.\n• You can roll a d4 in place of the normal damage of your unarmed strike or monk weapon. This die changes as you gain monk levels, as shown in the Martial Arts column of the Monk table.\n• When you use the Attack action with an unarmed strike or a monk weapon on your turn, you can make one unarmed strike as a bonus action. For example, if you take the Attack action and attack with a quarterstaff, you can also make an unarmed strike as a bonus action, assuming you haven't already taken a bonus action this turn.\n\nCertain monasteries use specialized forms of the monk weapons. For example, you might use a club that is two lengths of wood connected by a short chain (called a nunchaku) or a sickle with a shorter, straighter blade (called a kama).",
           "isSubclassSlot": false
+        },
+        {
+          "name": "Weapon Mastery",
+          "source": "PHB",
+          "text": "You gain proficiency with Corporal weapons. Your training allows you to use the mastery properties of a number of Monk weapons or Corporal weapons equal to your Dexterity modifier (minimum of 1). Whenever you finish a Long Rest, you can change your choices."
         }
       ],
       "2": [
@@ -7120,6 +7171,11 @@
           "name": "Lay on Hands",
           "text": "Your blessed touch can heal wounds. You have a pool of healing power that replenishes when you take a long rest. With that pool, you can restore a total number of hit points equal to your paladin level × 5.\n\nAs an action, you can touch a creature and draw power from the pool to restore a number of hit points to that creature, up to the maximum amount remaining in your pool.\n\nAlternatively, you can expend 5 hit points from your pool of healing to cure the target of one disease or neutralize one poison affecting it. You can cure multiple diseases and neutralize multiple poisons with a single use of Lay on Hands, expending hit points separately for each one.\n\nThis feature has no effect on undead and constructs.",
           "isSubclassSlot": false
+        },
+        {
+          "name": "Weapon Mastery",
+          "source": "PHB",
+          "text": "Your training with weapons allows you to use the mastery properties of two kinds of weapons of your choice with which you have proficiency. Whenever you finish a Long Rest, you can change the kinds of weapons you chose."
         }
       ],
       "2": [
@@ -7635,6 +7691,11 @@
           "name": "Deft Explorer",
           "text": "optional feature, which replaces the Natural Explorer feature}\n\nYou are an unsurpassed explorer and survivor, both in the wilderness and in dealing with others on your travels. You gain the Canny benefit below, and you gain an additional benefit below when you reach 6th level and 10th level in this class.\n\nCanny. Choose one of your skill proficiencies. Your proficiency bonus is doubled for any ability check you make that uses the chosen skill.\n\nYou can also speak, read, and write two additional languages of your choice.",
           "isSubclassSlot": false
+        },
+        {
+          "name": "Weapon Mastery",
+          "source": "PHB",
+          "text": "Your training with weapons allows you to use the mastery properties of two kinds of weapons of your choice with which you have proficiency. Whenever you finish a Long Rest, you can change the kinds of weapons you chose."
         }
       ],
       "2": [
@@ -8176,6 +8237,11 @@
           "name": "Thieves' Cant",
           "text": "During your rogue training you learned thieves' cant, a secret mix of dialect, jargon, and code that allows you to hide messages in seemingly normal conversation. Only another creature that knows thieves' cant understands such messages. It takes four times longer to convey such a message than it does to speak the same idea plainly.\n\nIn addition, you understand a set of secret signs and symbols used to convey short, simple messages, such as whether an area is dangerous or the territory of a thieves' guild, whether loot is nearby, or whether the people in an area are easy marks or will provide a safe house for thieves on the run.",
           "isSubclassSlot": false
+        },
+        {
+          "name": "Weapon Mastery",
+          "source": "PHB",
+          "text": "Your training with weapons allows you to use the mastery properties of two kinds of weapons of your choice with which you have proficiency. Whenever you finish a Long Rest, you can change the kinds of weapons you chose."
         }
       ],
       "2": [
