@@ -910,6 +910,71 @@
     return feat;
   }
 
+  const PT_ITEM_RARITIES = {
+    none: "Não mágico",
+    common: "Comum",
+    uncommon: "Incomum",
+    rare: "Raro",
+    "very rare": "Muito Raro",
+    legendary: "Lendário",
+    artifact: "Artefato",
+    varies: "Variável",
+    "unknown (magic)": "Mágico (Desconhecida)",
+    unknown: "Desconhecida",
+  };
+
+  function tItemRarity(rarity) {
+    const key = (rarity || "none").toLowerCase();
+    if (!isPt()) return rarity || "none";
+    return PT_ITEM_RARITIES[key] || rarity || "Não mágico";
+  }
+
+  const PT_ITEM_TYPES = {
+    "Melee Weapon": "Arma Corpo a Corpo",
+    "Ranged Weapon": "Arma à Distância",
+    "Light Armor": "Armadura Leve",
+    "Medium Armor": "Armadura Média",
+    "Heavy Armor": "Armadura Pesada",
+    "Shield": "Escudo",
+    "Ammunition": "Munição",
+    "Ammunition (Firearm)": "Munição (Arma de Fogo)",
+    "Artisan's Tools": "Ferramentas de Artesão",
+    "Adventuring Gear": "Equipamento de Aventura",
+    "Gaming Set": "Jogo",
+    "Musical Instrument": "Instrumento Musical",
+    "Spellcasting Focus": "Foco de Conjuração",
+    "Tools": "Ferramentas",
+    "Potion": "Poção",
+    "Food & Drink": "Comida e Bebida",
+    "Mount": "Montaria",
+    "Vehicle": "Veículo",
+    "Vehicle (Water)": "Veículo (Aquático)",
+    "Vehicle (Air)": "Veículo (Aéreo)",
+    "Vehicle (Space)": "Veículo (Espacial)",
+    "Trade Good": "Bem Comercial",
+    "Ring": "Anel",
+    "Rod": "Bastão",
+    "Wand": "Varinha",
+    "Scroll": "Pergaminho",
+    "Staff": "Cajado",
+    "Wondrous Item": "Item Maravilhoso",
+    "Wondrous Item (Tattoo)": "Item Maravilhoso (Tatuagem)",
+    "Gemstone": "Gema",
+    "Art Object": "Objeto de Arte",
+    "Coinage": "Moeda",
+    "Tack and Harness": "Arreios e Selas",
+    "Explosive": "Explosivo",
+    "Poison": "Veneno",
+    "Other": "Outro",
+    "Gear": "Equipamento",
+    "Generic Variant": "Variante Genérica",
+  };
+
+  function tItemType(type) {
+    if (!type || !isPt()) return type || "";
+    return PT_ITEM_TYPES[type] || type;
+  }
+
   function tItem(item) {
     if (!item || !isPt() || item.source === "Xyleff") return item;
     const hit = global.DND_I18N_ITEMS && global.DND_I18N_ITEMS[item.id];
@@ -990,6 +1055,8 @@
     tClassFeature,
     tFeat,
     tItem,
+    tItemRarity,
+    tItemType,
     tSpellSchool,
     tSpell,
   };

@@ -236,6 +236,7 @@
     bgSource: "ALL",
     itemSearch: "",
     itemCat: "ALL",
+    itemRarity: "ALL",
     customItemName: "",
     customItemCat: "gear",
     spellSearch: "",
@@ -1958,6 +1959,8 @@
     const itemSearchNorm = normSearch(uiState.itemSearch);
     const filtered = items.filter((it) => {
       if (uiState.itemCat !== "ALL" && it.category !== uiState.itemCat) return false;
+      const itRarity = it.rarity || "none";
+      if (uiState.itemRarity !== "ALL" && itRarity !== uiState.itemRarity) return false;
       if (itemSearchNorm) {
         const itOut = I.tItem(it);
         if (!normSearch(it.name).includes(itemSearchNorm) && !normSearch(itOut.name).includes(itemSearchNorm)) return false;
@@ -2086,23 +2089,32 @@
                   return `
                     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                       <span class="badge badge-gold" style="min-width:120px;text-align:center;">${esc(slot.label)}</span>
-                      <span class="badge badge-green">✓ ${esc(addedItem.name)}</span>
+                      <span class="badge badge-green">✓ ${esc(I.tItem(addedItem).name)}</span>
                       <span class="muted" style="font-size:11.5px;">(remova do inventário para alterar)</span>
                     </div>
                   `;
                 }
-                const draftVal = uiState.dmgMagicDrafts[slot.key] || "";
+                const rarityKeyMap = { Comum: "common", Incomum: "uncommon", Raro: "rare", "Muito Raro": "very rare", "Lendário": "legendary" };
+                const rarityKey = rarityKeyMap[slot.rarity] || "uncommon";
+                const pool = items
+                  .filter((it) => (it.rarity || "none") === rarityKey)
+                  .slice()
+                  .sort((a, b) => I.tItem(a).name.localeCompare(I.tItem(b).name, "pt-BR"));
+                const selectedId = uiState.dmgMagicDrafts[slot.key] || "";
                 return `
                   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                     <span class="badge badge-gold" style="min-width:120px;text-align:center;">${esc(slot.label)}</span>
-                    <input type="text" data-dmg-slot-input="${esc(slot.key)}" value="${esc(draftVal)}" placeholder="Nome do ${esc(slot.label.toLowerCase())} (ex.: Bag of Holding, +1 Longsword)..." style="flex:1;min-width:180px;" />
+                    <select data-dmg-slot-select="${esc(slot.key)}" aria-label="${esc(slot.label)}" style="flex:1;min-width:200px;">
+                      <option value="">-- Selecione um item (${esc(slot.rarity)}) --</option>
+                      ${pool.map((it) => `<option value="${esc(it.id)}" ${selectedId === it.id ? "selected" : ""}>${esc(I.tItem(it).name)} (${esc(it.source)})</option>`).join("")}
+                    </select>
                     <button type="button" class="btn btn-sm btn-secondary" data-dmg-slot-add="${esc(slot.key)}" data-dmg-slot-rarity="${esc(slot.rarity)}">+ Adicionar</button>
                   </div>
                 `;
               }).join("")}
             </div>
             ${openSlotsCount > 1
-              ? `<div style="margin-top:10px;"><button type="button" class="btn btn-sm btn-primary" id="btn-add-all-dmg-magic-items">Adicionar Todos Preenchidos</button></div>`
+              ? `<div style="margin-top:10px;"><button type="button" class="btn btn-sm btn-primary" id="btn-add-all-dmg-magic-items">Adicionar Todos Selecionados</button></div>`
               : ""}
           </div>
         </div>
@@ -2127,6 +2139,19 @@
               <option value="armor" ${uiState.itemCat === "armor" ? "selected" : ""}>Armaduras &amp; Escudos</option>
               <option value="gear" ${uiState.itemCat === "gear" ? "selected" : ""}>Itens &amp; Ferramentas</option>
             </select>
+            <select id="item-rarity-filter" aria-label="Filtrar raridade do item">
+              <option value="ALL" ${uiState.itemRarity === "ALL" ? "selected" : ""}>Todas raridades</option>
+              <option value="none" ${uiState.itemRarity === "none" ? "selected" : ""}>Não mágico</option>
+              <option value="common" ${uiState.itemRarity === "common" ? "selected" : ""}>Comum</option>
+              <option value="uncommon" ${uiState.itemRarity === "uncommon" ? "selected" : ""}>Incomum</option>
+              <option value="rare" ${uiState.itemRarity === "rare" ? "selected" : ""}>Raro</option>
+              <option value="very rare" ${uiState.itemRarity === "very rare" ? "selected" : ""}>Muito Raro</option>
+              <option value="legendary" ${uiState.itemRarity === "legendary" ? "selected" : ""}>Lendário</option>
+              <option value="artifact" ${uiState.itemRarity === "artifact" ? "selected" : ""}>Artefato</option>
+              <option value="varies" ${uiState.itemRarity === "varies" ? "selected" : ""}>Variável</option>
+              <option value="unknown (magic)" ${uiState.itemRarity === "unknown (magic)" ? "selected" : ""}>Mágico (Desconhecida)</option>
+              <option value="unknown" ${uiState.itemRarity === "unknown" ? "selected" : ""}>Desconhecida</option>
+            </select>
           </search>
           ${uiState.catalogAlert ? `
             <div class="catalog-alert" role="alert">
@@ -2147,13 +2172,15 @@
                   const detail = it.category === "weapon"
                     ? `${it.dmg1 || "-"} ${it.dmgType || ""} (${(it.properties || []).join(", ") || "Normal"})`
                     : it.category === "armor"
-                      ? `CA ${it.ac}${it.armorType === "S" ? " (+2 Escudo)" : ` (${it.type})`}`
-                      : it.type;
+                      ? `CA ${it.ac}${it.armorType === "S" ? " (+2 Escudo)" : ` (${I.tItemType(it.type)})`}`
+                      : I.tItemType(it.type);
+                  const rarityTag = it.rarity && it.rarity !== "none" ? ` · ${I.tItemRarity(it.rarity)}` : "";
+                  const attuneTag = it.attunement ? " · Sintonização" : "";
                   const costCp = R.parseItemCostCp(it.value);
                   const canAfford = costCp !== null && totalCp >= costCp;
                   return `
                     <tr>
-                      <td><strong>${esc(itOut.name)}</strong><div class="muted" style="font-size:11px;">${renderBookTag(it.source)}</div></td>
+                      <td><strong>${esc(itOut.name)}</strong><div class="muted" style="font-size:11px;">${renderBookTag(it.source)}${esc(rarityTag)}${esc(attuneTag)}</div></td>
                       <td class="text-secondary">${esc(detail)}</td>
                       <td class="${costCp !== null ? "item-price" : "muted"}">${esc(it.value)}</td>
                       <td>
@@ -2350,42 +2377,39 @@
       actions.commit();
     });
 
-    container.querySelectorAll("[data-dmg-slot-input]").forEach((inp) => {
-      inp.addEventListener("input", (e) => {
-        const key = inp.getAttribute("data-dmg-slot-input");
+    container.querySelectorAll("[data-dmg-slot-select]").forEach((sel) => {
+      sel.addEventListener("change", (e) => {
+        const key = sel.getAttribute("data-dmg-slot-select");
         uiState.dmgMagicDrafts[key] = e.target.value;
       });
     });
 
-    const addDmgMagicSlot = (slotKey, rarity, name) => {
-      const cleanName = (name || "").trim();
-      if (!cleanName) return false;
-      if (char.equipment.some((e) => e.dmgSlotKey === slotKey)) return false;
+    const addDmgMagicSlot = (slotKey, itemId) => {
+      const it = R.getData().items.find((x) => x.id === itemId);
+      if (!it) return null;
+      if (char.equipment.some((e) => e.dmgSlotKey === slotKey)) return null;
       char.equipment.push({
+        ...it,
         uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-        id: "magic_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
-        name: cleanName,
-        category: "gear",
         magic: true,
-        rarity,
         dmgSlotKey: slotKey,
         qty: 1,
-        equipped: false,
-        custom: true,
+        equipped: it.category === "weapon" || it.category === "armor",
       });
       delete uiState.dmgMagicDrafts[slotKey];
-      return true;
+      return it;
     };
 
     container.querySelectorAll("[data-dmg-slot-add]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const slotKey = btn.getAttribute("data-dmg-slot-add");
         const rarity = btn.getAttribute("data-dmg-slot-rarity") || "Incomum";
-        const inp = container.querySelector(`[data-dmg-slot-input="${slotKey}"]`);
-        const name = (inp?.value || uiState.dmgMagicDrafts[slotKey] || "").trim();
-        if (!name) return;
-        if (addDmgMagicSlot(slotKey, rarity, name)) {
-          actions.toast(`Item mágico "${name}" (${rarity}) adicionado ao inventário!`);
+        const sel = container.querySelector(`[data-dmg-slot-select="${slotKey}"]`);
+        const itemId = (sel?.value || uiState.dmgMagicDrafts[slotKey] || "").trim();
+        if (!itemId) return;
+        const added = addDmgMagicSlot(slotKey, itemId);
+        if (added) {
+          actions.toast(`Item mágico "${I.tItem(added).name}" (${rarity}) adicionado ao inventário!`);
           actions.commit();
         }
       });
@@ -2395,10 +2419,9 @@
       let addedCount = 0;
       container.querySelectorAll("[data-dmg-slot-add]").forEach((btn) => {
         const slotKey = btn.getAttribute("data-dmg-slot-add");
-        const rarity = btn.getAttribute("data-dmg-slot-rarity") || "Incomum";
-        const inp = container.querySelector(`[data-dmg-slot-input="${slotKey}"]`);
-        const name = (inp?.value || uiState.dmgMagicDrafts[slotKey] || "").trim();
-        if (name && addDmgMagicSlot(slotKey, rarity, name)) {
+        const sel = container.querySelector(`[data-dmg-slot-select="${slotKey}"]`);
+        const itemId = (sel?.value || uiState.dmgMagicDrafts[slotKey] || "").trim();
+        if (itemId && addDmgMagicSlot(slotKey, itemId)) {
           addedCount++;
         }
       });
@@ -2414,6 +2437,10 @@
     });
     container.querySelector("#item-cat-filter")?.addEventListener("change", (e) => {
       uiState.itemCat = e.target.value;
+      actions.renderStepOnly();
+    });
+    container.querySelector("#item-rarity-filter")?.addEventListener("change", (e) => {
+      uiState.itemRarity = e.target.value;
       actions.renderStepOnly();
     });
 
