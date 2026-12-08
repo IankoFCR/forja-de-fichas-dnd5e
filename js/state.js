@@ -35,6 +35,7 @@
       rolledAssignments: { str: null, dex: null, con: null, int: null, wis: null, cha: null },
       skillProficiencies: [], // class picks
       skillExpertise: [],
+      weaponMasteries: [], // weapon IDs chosen for Weapon Mastery
       languages: [], // granted language picks (by slot index)
       extraLanguages: [], // optional user-added languages
       toolProficiencies: [], // granted tool choice picks (by slot index)
@@ -81,6 +82,7 @@
     if (!Array.isArray(merged.spells)) merged.spells = [];
     if (!Array.isArray(merged.skillProficiencies)) merged.skillProficiencies = [];
     if (!Array.isArray(merged.skillExpertise)) merged.skillExpertise = [];
+    if (!Array.isArray(merged.weaponMasteries)) merged.weaponMasteries = [];
     if (!Array.isArray(merged.languages)) merged.languages = [];
     if (!Array.isArray(merged.extraLanguages)) merged.extraLanguages = [];
     if (!Array.isArray(merged.toolProficiencies)) merged.toolProficiencies = [];

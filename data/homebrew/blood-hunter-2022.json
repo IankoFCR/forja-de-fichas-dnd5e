@@ -478,6 +478,7 @@
 				"Hunter's Bane|Blood Hunter|BH2022|1",
 				"Blood Maledict|Blood Hunter|BH2022|1",
 				"Fighting Style|Blood Hunter|BH2022|2",
+				"Weapon Mastery|Blood Hunter|BH2022|2",
 				"Crimson Rite|Blood Hunter|BH2022|2",
 				{
 					"classFeature": "Blood Hunter Order|Blood Hunter|BH2022|3",
@@ -1043,6 +1044,16 @@
 						}
 					]
 				}
+			]
+		},
+		{
+			"name": "Weapon Mastery",
+			"source": "BH2022",
+			"className": "Blood Hunter",
+			"classSource": "BH2022",
+			"level": 2,
+			"entries": [
+				"Your training with weapons allows you to use the mastery properties of two kinds of weapons of your choice with which you have proficiency. Whenever you finish a Long Rest, you can change the kinds of weapons you chose."
 			]
 		},
 		{

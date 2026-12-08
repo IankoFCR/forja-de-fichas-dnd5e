@@ -161,15 +161,24 @@
                   <div class="table-scroll">
                   <table class="list-table">
                     <caption class="visually-hidden">Ataques e Conjuração</caption>
-                    <thead><tr><th scope="col">Arma</th><th scope="col">Acerto</th><th scope="col">Dano</th></tr></thead>
+                    <thead><tr><th scope="col">Arma</th><th scope="col">Acerto</th><th scope="col">Dano</th><th scope="col">Maestria</th></tr></thead>
                     <tbody>
-                      ${derived.weapons.map((w) => `
+                      ${derived.weapons.map((w) => {
+                        const masteryDesc = w.masteryName ? (R.WEAPON_MASTERY_DESCRIPTIONS[w.masteryName] || "") : "";
+                        const masteryCell = w.masteryActive && w.masteryName
+                          ? `<span class="badge badge-gold" style="font-size:10.5px;" title="${esc(masteryDesc)}">${esc(w.masteryName)}</span>`
+                          : w.masteryName
+                            ? `<span class="muted" style="font-size:11px;" title="${esc(masteryDesc)}">${esc(w.masteryName)}</span>`
+                            : `<span class="muted">-</span>`;
+                        return `
                         <tr>
                           <td><strong>${esc(w.name)}</strong>${w.equipped ? "" : ' <span class="muted">(guardada)</span>'}</td>
                           <td><strong>${R.formatMod(w.attack.hitBonus)}</strong></td>
                           <td>${esc(w.attack.dmgStr)}</td>
+                          <td>${masteryCell}</td>
                         </tr>
-                      `).join("")}
+                      `;
+                      }).join("")}
                     </tbody>
                   </table>
                   </div>
@@ -198,6 +207,11 @@
                 <div><strong>Armas:</strong> ${esc(I.tProfList(derived.cls?.weaponProficiencies).join(", ") || "-")}</div>
                 <div><strong>Ferramentas:</strong> ${esc(uniqueTools.join(", ") || "-")}</div>
                 <div><strong>Idiomas:</strong> ${esc(uniqueLangs.join(", "))}</div>
+                ${derived.weaponMastery?.weapons?.length ? `
+                  <div style="margin-top:4px;"><strong>Maestrias de Armas (${derived.weaponMastery.weapons.length}/${derived.weaponMastery.maxCount}):</strong>
+                    ${derived.weaponMastery.weapons.map((w) => `<span title="${esc(R.WEAPON_MASTERY_DESCRIPTIONS[w.mastery] || "")}">${esc(w.name)} (<em>${esc(w.mastery)}</em>)</span>`).join(", ")}
+                  </div>
+                ` : ""}
               </div>
             </div>
           </div>
@@ -369,7 +383,8 @@
     const weaponLines = derived.weapons.map((w, idx) => {
       const hit = R.formatMod(w.attack.hitBonus);
       const rng = w.range ? `${w.range} ft.` : "corpo a corpo (1,5 m)";
-      return `- **Ataque ${idx + 1} (${w.name}):** ${hit} para acertar, alcance ${rng}, ${w.attack.dmgStr}`;
+      const masteryTag = w.masteryActive && w.masteryName ? ` | Maestria: ${w.masteryName}` : "";
+      return `- **Ataque ${idx + 1} (${w.name}):** ${hit} para acertar, alcance ${rng}, ${w.attack.dmgStr}${masteryTag}`;
     });
     if (weaponLines.length === 0) {
       weaponLines.push("- **Ataque 1:** +_ para acertar, alcance _, _d_ + _ de dano _");

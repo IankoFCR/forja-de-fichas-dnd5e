@@ -1262,6 +1262,7 @@ def normalize_item_obj(it, is_homebrew=False):
             "dmgType": DMG_TYPE_MAP.get(it.get("dmgType", ""), it.get("dmgType", "")),
             "properties": props,
             "range": it.get("range", ""),
+            "mastery": it.get("mastery", ""),
         })
     elif cat == "armor":
         entry.update({
