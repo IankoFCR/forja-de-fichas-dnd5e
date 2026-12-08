@@ -191,7 +191,7 @@
               <div style="font-size:12px;margin-bottom:8px;">
                 ${char.equipment.length === 0
                   ? `<span class="muted">Inventário vazio.</span>`
-                  : char.equipment.map((e) => `${e.qty > 1 ? `${e.qty}x ` : ""}${esc(e.name)}${e.equipped ? " (Eq)" : ""}`).join(", ")
+                  : char.equipment.map((e) => `${e.qty > 1 ? `${e.qty}x ` : ""}${esc(I.tItem(e).name)}${e.equipped ? " (Eq)" : ""}`).join(", ")
                 }
               </div>
               <div style="font-size:12px;border-top:1px solid var(--border-subtle);padding-top:6px;">
@@ -352,7 +352,10 @@
 
     const equippedGear = (char.equipment || [])
       .filter((e) => e.equipped)
-      .map((e) => (e.qty > 1 ? `${e.qty}x ${e.name}` : e.name));
+      .map((e) => {
+        const name = I.tItem(e).name;
+        return e.qty > 1 ? `${e.qty}x ${name}` : name;
+      });
 
     const summaryLine = [
       raceDisplay || "Aventureiro",
@@ -425,7 +428,7 @@
     }
 
     const equipLines = (char.equipment || []).length > 0
-      ? char.equipment.map((e) => `- ${e.qty > 1 ? `${e.qty}x ` : ""}${e.name}${e.equipped ? " *(Equipado)*" : ""}`)
+      ? char.equipment.map((e) => `- ${e.qty > 1 ? `${e.qty}x ` : ""}${I.tItem(e).name}${e.equipped ? " *(Equipado)*" : ""}`)
       : ["- "];
 
     const cur = char.currency || {};

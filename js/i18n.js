@@ -910,6 +910,19 @@
     return feat;
   }
 
+  function tItem(item) {
+    if (!item || !isPt()) return item;
+    const hit = global.DND_I18N_ITEMS && global.DND_I18N_ITEMS[item.id];
+    if (hit) {
+      return {
+        ...item,
+        name: hit.name || item.name,
+        description: hit.description || item.description,
+      };
+    }
+    return item;
+  }
+
   global.DND_I18N = {
     getLang,
     setLang,
@@ -937,5 +950,6 @@
     tBgFeature,
     tClassFeature,
     tFeat,
+    tItem,
   };
 })(window);
