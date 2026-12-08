@@ -152,6 +152,7 @@
     spellSchool: "ALL",
     spellClassOnly: true,
     expandedSpells: new Set(),
+    expandedSelectedSpells: new Set(),
     expandedCatalogItems: new Set(),
     expandedInventoryItems: new Set(),
     featSearchByLevel: {},
@@ -2626,12 +2627,28 @@
                 return `
                   <div class="trait-item">
                     <h4>${lvl === 0 ? "Truques (Cantrips)" : `${lvl}º Círculo`} (${grp.length})</h4>
-                    ${grp.map((s) => `
-                      <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:12.5px;">
-                        <span>${esc(I.tSpell(s).name)} ${s.concentration ? '<span class="muted">(C)</span>' : ""}</span>
-                        <button type="button" class="btn btn-sm btn-danger" style="padding:2px 7px;" data-toggle-spell="${esc(s.id)}">✕</button>
-                      </div>
-                    `).join("")}
+                    ${grp.map((s) => {
+                      const spOut = I.tSpell(s);
+                      const expanded = uiState.expandedSelectedSpells.has(s.id);
+                      return `
+                        <div class="selected-spell-item" style="padding:4px 0;font-size:12.5px;">
+                          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                            <span>${esc(spOut.name)} ${s.concentration ? '<span class="muted">(C)</span>' : ""}${s.ritual ? '<span class="muted">(R)</span>' : ""}</span>
+                            <div style="display:flex;gap:4px;flex-shrink:0;">
+                              <button type="button" class="btn btn-sm btn-secondary" style="padding:2px 7px;" data-toggle-selected-spell-desc="${esc(s.id)}">${expanded ? "Ocultar" : "Detalhes"}</button>
+                              <button type="button" class="btn btn-sm btn-danger" style="padding:2px 7px;" data-toggle-spell="${esc(s.id)}">✕</button>
+                            </div>
+                          </div>
+                          ${expanded ? `
+                            <div class="spell-desc" style="margin-top:4px;">
+                              <div class="muted" style="font-size:11px;">${esc(spOut.school)} • ${esc(spOut.time)} • ${esc(spOut.range)}</div>
+                              <div><strong>Componentes:</strong> ${esc(spOut.components || "-")} | <strong>Duração:</strong> ${esc(spOut.duration)}</div>
+                              <div style="margin-top:4px;">${esc(spOut.description)}</div>
+                            </div>
+                          ` : ""}
+                        </div>
+                      `;
+                    }).join("")}
                   </div>
                 `;
               }).join("")
@@ -2658,30 +2675,39 @@
       uiState.spellClassOnly = e.target.checked;
       actions.renderStepOnly();
     });
+    function toggleSpellDescInPlace(btn, containerSelector, expandedSet, id, showMeta) {
+      const card = btn.closest(containerSelector);
+      if (!card) return;
+      if (expandedSet.has(id)) {
+        expandedSet.delete(id);
+        btn.textContent = "Detalhes";
+        card.querySelector(".spell-desc")?.remove();
+        return;
+      }
+      const sp = R.getData().spells.find((x) => x.id === id);
+      if (!sp) return;
+      const spOut = I.tSpell(sp);
+      expandedSet.add(id);
+      btn.textContent = "Ocultar";
+      const descEl = document.createElement("div");
+      descEl.className = "spell-desc";
+      if (showMeta) descEl.style.marginTop = "4px";
+      descEl.innerHTML = `
+        ${showMeta ? `<div class="muted" style="font-size:11px;">${esc(spOut.school)} • ${esc(spOut.time)} • ${esc(spOut.range)}</div>` : ""}
+        <div><strong>Componentes:</strong> ${esc(spOut.components || "-")} | <strong>Duração:</strong> ${esc(spOut.duration)}</div>
+        <div style="margin-top:${showMeta ? "4px" : "6px"};">${esc(spOut.description)}</div>
+      `;
+      card.appendChild(descEl);
+    }
+
     container.querySelectorAll("[data-toggle-spell-desc]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const id = btn.getAttribute("data-toggle-spell-desc");
-        const card = btn.closest(".spell-card");
-        if (!card) return;
-        const isExpanded = uiState.expandedSpells.has(id);
-        if (isExpanded) {
-          uiState.expandedSpells.delete(id);
-          btn.textContent = "Detalhes";
-          card.querySelector(".spell-desc")?.remove();
-        } else {
-          const sp = R.getData().spells.find((x) => x.id === id);
-          if (!sp) return;
-          const spOut = I.tSpell(sp);
-          uiState.expandedSpells.add(id);
-          btn.textContent = "Ocultar";
-          const descEl = document.createElement("div");
-          descEl.className = "spell-desc";
-          descEl.innerHTML = `
-            <div><strong>Componentes:</strong> ${esc(spOut.components || "-")} | <strong>Duração:</strong> ${esc(spOut.duration)}</div>
-            <div style="margin-top:6px;">${esc(spOut.description)}</div>
-          `;
-          card.appendChild(descEl);
-        }
+        toggleSpellDescInPlace(btn, ".spell-card", uiState.expandedSpells, btn.getAttribute("data-toggle-spell-desc"), false);
+      });
+    });
+    container.querySelectorAll("[data-toggle-selected-spell-desc]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        toggleSpellDescInPlace(btn, ".selected-spell-item", uiState.expandedSelectedSpells, btn.getAttribute("data-toggle-selected-spell-desc"), true);
       });
     });
     container.querySelectorAll("[data-toggle-spell]").forEach((btn) => {
