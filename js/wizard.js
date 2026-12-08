@@ -862,7 +862,10 @@
         <div class="panel" style="margin-top:16px;">
           <div class="panel-title">
             <span>${esc(I.tClassName(selectedCls))} — Progressão até Nível ${char.level}</span>
-            <span class="badge badge-gold">Dado de Vida: d${selectedCls.hd}</span>
+            <div style="display:flex;gap:6px;align-items:center;">
+              ${renderBookBadge(selectedCls.source, "badge-gold")}
+              <span class="badge badge-gold">Dado de Vida: d${selectedCls.hd}</span>
+            </div>
           </div>
           <div class="form-grid" style="margin-bottom:14px;">
             <div>
@@ -882,6 +885,7 @@
             <label class="field-label" for="subclass-select">
               ${esc(I.tSubclassTitle(selectedCls.subclassTitle))}
               ${scUnlocked ? `<span class="badge badge-green" style="margin-left:6px;">Desbloqueada no nível ${selectedCls.subclassLevel}</span>` : `<span class="badge badge-red" style="margin-left:6px;">Desbloqueia no nível ${selectedCls.subclassLevel}</span>`}
+              ${derived.subclass ? `<span style="margin-left:6px;">${renderBookBadge(derived.subclass.source)}</span>` : ""}
             </label>
             <select id="subclass-select" ${scUnlocked ? "" : "disabled"}>
               <option value="">-- Selecione a Subclasse (${validSubclasses.length} disponíveis) --</option>
@@ -1053,7 +1057,10 @@
           <button type="button" class="select-card ${char.classId === c.id ? "selected" : ""}" aria-pressed="${char.classId === c.id ? "true" : "false"}" data-select-class="${esc(c.id)}">
             <div class="card-top">
               <div class="card-title">${esc(I.tClassName(c))} ${c.homebrew ? `<span class="badge badge-blue" style="margin-left:4px;">HB</span>` : ""}</div>
-              <span class="badge">d${c.hd}</span>
+              <div style="display:flex;gap:4px;align-items:center;">
+                ${renderBookBadge(c.source)}
+                <span class="badge">d${c.hd}</span>
+              </div>
             </div>
             <div class="card-meta">
               <div><strong>Saves:</strong> ${(c.savingThrows || []).map((s) => R.ABILITY_LABELS[s]?.short || s.toUpperCase()).join(", ")}</div>
