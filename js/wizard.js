@@ -1953,7 +1953,7 @@
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
               <input type="text" id="dmg-magic-item-name" placeholder="Nome do item mágico (ex.: Bag of Holding, +1 Longsword)..." style="flex:2;min-width:200px;" />
               <select id="dmg-magic-item-rarity" aria-label="Raridade do item mágico" style="flex:1;min-width:130px;">
-                ${["Comum", "Incomum", "Raro", "Muito Raro", "Lendário"].map((r) => `<option value="${r}" ${r === dmgTier.defaultRarity ? "selected" : ""}>${r}</option>`).join("")}
+                ${dmgTier.magicItems.map((m) => m.rarity).map((r) => `<option value="${esc(r)}" ${r === dmgTier.defaultRarity ? "selected" : ""}>${esc(r)}</option>`).join("")}
               </select>
               <button type="button" class="btn btn-sm btn-primary" id="btn-add-dmg-magic-item">+ Adicionar Item Mágico</button>
             </div>
@@ -2153,11 +2153,15 @@
     });
 
     container.querySelector("#btn-add-dmg-magic-item")?.addEventListener("click", () => {
+      const tier = R.getHigherLevelWealthTier(char.level);
+      if (!tier) return;
       const nameInp = container.querySelector("#dmg-magic-item-name");
       const raritySel = container.querySelector("#dmg-magic-item-rarity");
       const name = (nameInp?.value || "").trim();
       if (!name) return;
-      const rarity = raritySel?.value || "Incomum";
+      const allowedRarities = tier.magicItems.map((m) => m.rarity);
+      const selectedRarity = raritySel?.value || tier.defaultRarity;
+      const rarity = allowedRarities.includes(selectedRarity) ? selectedRarity : tier.defaultRarity;
       char.equipment.push({
         uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
         id: "magic_" + Date.now(),
