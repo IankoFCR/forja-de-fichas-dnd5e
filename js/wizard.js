@@ -152,6 +152,8 @@
     spellSchool: "ALL",
     spellClassOnly: true,
     expandedSpells: new Set(),
+    expandedCatalogItems: new Set(),
+    expandedInventoryItems: new Set(),
     featSearchByLevel: {},
     dmgMagicDrafts: {},
     catalogAlert: "",
@@ -1842,7 +1844,7 @@
               <label class="field-label" style="font-size:10.5px;">${esc(pk.label)}</label>
               <select data-gear-subpick="${esc(pickKey)}">
                 <option value="">-- Escolher ${esc(pk.label)} --</option>
-                ${list.map((it) => `<option value="${esc(it.id)}" ${cur === it.id ? "selected" : ""}>${esc(it.name)}</option>`).join("")}
+                ${list.map((it) => `<option value="${esc(it.id)}" ${cur === it.id ? "selected" : ""}>${esc(I.tItem(it).name)}</option>`).join("")}
               </select>
             </div>
           `;
@@ -1853,9 +1855,13 @@
 
   function renderStep7(char, derived) {
     const items = R.getData().items;
+    const itemSearchNorm = normSearch(uiState.itemSearch);
     const filtered = items.filter((it) => {
       if (uiState.itemCat !== "ALL" && it.category !== uiState.itemCat) return false;
-      if (uiState.itemSearch && !normSearch(it.name).includes(normSearch(uiState.itemSearch))) return false;
+      if (itemSearchNorm) {
+        const itOut = I.tItem(it);
+        if (!normSearch(it.name).includes(itemSearchNorm) && !normSearch(itOut.name).includes(itemSearchNorm)) return false;
+      }
       return true;
     }).slice(0, 80);
 
@@ -2036,6 +2042,8 @@
               </thead>
               <tbody>
                 ${filtered.map((it) => {
+                  const itOut = I.tItem(it);
+                  const expanded = uiState.expandedCatalogItems.has(it.id);
                   const detail = it.category === "weapon"
                     ? `${it.dmg1 || "-"} ${it.dmgType || ""} (${(it.properties || []).join(", ") || "Normal"})`
                     : it.category === "armor"
@@ -2045,11 +2053,14 @@
                   const canAfford = costCp !== null && totalCp >= costCp;
                   return `
                     <tr>
-                      <td><strong>${esc(it.name)}</strong><div class="muted" style="font-size:11px;">${esc(it.source)}</div></td>
+                      <td><strong>${esc(itOut.name)}</strong><div class="muted" style="font-size:11px;">${esc(it.source)}</div></td>
                       <td class="text-secondary">${esc(detail)}</td>
                       <td class="${costCp !== null ? "item-price" : "muted"}">${esc(it.value)}</td>
                       <td>
                         <div class="catalog-actions">
+                          ${itOut.description
+                            ? `<button type="button" class="btn btn-sm btn-secondary" data-toggle-catalog-item="${esc(it.id)}">${expanded ? "Ocultar" : "Detalhes"}</button>`
+                            : ""}
                           ${costCp !== null
                             ? `<button type="button" class="btn btn-sm ${canAfford ? "btn-primary" : "btn-secondary btn-insufficient"}" data-buy-item="${esc(it.id)}" title="${esc(canAfford ? `Comprar por ${it.value}` : `Saldo insuficiente (${it.value})`)}">Comprar</button>`
                             : ""}
@@ -2057,6 +2068,13 @@
                         </div>
                       </td>
                     </tr>
+                    ${expanded && itOut.description ? `
+                      <tr class="item-desc-row">
+                        <td colspan="4" style="padding-top:6px;padding-bottom:10px;">
+                          <div class="trait-text">${esc(itOut.description)}</div>
+                        </td>
+                      </tr>
+                    ` : ""}
                   `;
                 }).join("")}
               </tbody>
@@ -2089,16 +2107,21 @@
                   <tr><th scope="col">Item</th><th scope="col">Qtd</th><th scope="col">Equipar</th><th scope="col"><span class="visually-hidden">Remover</span></th></tr>
                 </thead>
                 <tbody>
-                  ${char.equipment.map((eq, idx) => `
+                  ${char.equipment.map((eq, idx) => {
+                    const eqOut = I.tItem(eq);
+                    const invKey = String(eq.uid || eq.id || idx);
+                    const expanded = uiState.expandedInventoryItems.has(invKey);
+                    return `
                     <tr>
                       <td>
-                        <strong>${esc(eq.name)}</strong>
+                        <strong>${esc(eqOut.name)}</strong>
                         ${eq.rarity ? `<span class="badge badge-gold" style="font-size:10px;margin-left:6px;">${esc(eq.rarity)}</span>` : ""}
                         ${eq.purchasedQty > 0
                           ? `<span class="badge badge-green" style="font-size:10px;margin-left:6px;" title="Item comprado — ao remover, o valor será estornado automaticamente">Comprado${eq.purchasedQty > 1 ? ` ×${eq.purchasedQty}` : ""}</span>`
                           : ""}
                         ${eq.category === "weapon" ? `<div class="muted" style="font-size:11px;">${esc(eq.dmg1 || "")} ${esc(eq.dmgType || "")}</div>` : ""}
                         ${eq.category === "armor" ? `<div class="muted" style="font-size:11px;">CA ${eq.ac} (${eq.armorType})</div>` : ""}
+                        ${eqOut.description ? `<div style="margin-top:4px;"><button type="button" class="btn btn-sm btn-secondary" data-toggle-inventory-item="${esc(invKey)}">${expanded ? "Ocultar" : "Detalhes"}</button></div>` : ""}
                       </td>
                       <td>
                         <input type="number" min="1" value="${eq.qty || 1}" data-eq-qty="${idx}" style="width:58px;padding:4px 6px;" />
@@ -2111,7 +2134,15 @@
                       </td>
                       <td><button type="button" class="btn btn-sm btn-danger" data-eq-del="${idx}">✕</button></td>
                     </tr>
-                  `).join("")}
+                    ${expanded && eqOut.description ? `
+                      <tr class="item-desc-row">
+                        <td colspan="4" style="padding-top:6px;padding-bottom:10px;">
+                          <div class="trait-text">${esc(eqOut.description)}</div>
+                        </td>
+                      </tr>
+                    ` : ""}
+                  `;
+                  }).join("")}
                 </tbody>
               </table>
               </div>
@@ -2300,7 +2331,7 @@
         if (costCp === null) return;
         const res = R.deductCurrencyCp(char.currency, costCp);
         if (!res.ok) {
-          uiState.catalogAlert = `Saldo insuficiente para comprar "${it.name}" (${it.value}). Faltam ${R.formatCpAsCoins(res.missingCp)}.`;
+          uiState.catalogAlert = `Saldo insuficiente para comprar "${I.tItem(it).name}" (${it.value}). Faltam ${R.formatCpAsCoins(res.missingCp)}.`;
           actions.toast(uiState.catalogAlert);
           actions.renderStepOnly();
           return;
@@ -2322,7 +2353,7 @@
             equipped: it.category === "weapon" || it.category === "armor",
           });
         }
-        actions.toast(`Comprado: ${it.name} (-${R.formatCpAsCoins(costCp)})`);
+        actions.toast(`Comprado: ${I.tItem(it).name} (-${R.formatCpAsCoins(costCp)})`);
         actions.commit();
       });
     });
@@ -2378,7 +2409,7 @@
             char.currency = R.addCurrencyCp(char.currency, refundCp);
             eq.purchasedQty = newQty;
             uiState.catalogAlert = "";
-            actions.toast(`Estornado ${R.formatCpAsCoins(refundCp)} (${diff}× ${eq.name}).`);
+            actions.toast(`Estornado ${R.formatCpAsCoins(refundCp)} (${diff}× ${I.tItem(eq).name}).`);
           }
           eq.qty = newQty;
           actions.commit();
@@ -2403,10 +2434,47 @@
           const refundCp = refundable * eq.unitCostCp;
           char.currency = R.addCurrencyCp(char.currency, refundCp);
           uiState.catalogAlert = "";
-          actions.toast(`Removido: ${eq.name} (+${R.formatCpAsCoins(refundCp)} estornados).`);
+          actions.toast(`Removido: ${I.tItem(eq).name} (+${R.formatCpAsCoins(refundCp)} estornados).`);
         }
         char.equipment.splice(idx, 1);
         actions.commit();
+      });
+    });
+    function toggleItemDescRow(btn, expandedSet, key, description) {
+      const tr = btn.closest("tr");
+      if (!tr) return;
+      const isExpanded = expandedSet.has(key);
+      if (isExpanded) {
+        expandedSet.delete(key);
+        btn.textContent = "Detalhes";
+        const next = tr.nextElementSibling;
+        if (next && next.classList.contains("item-desc-row")) next.remove();
+      } else {
+        expandedSet.add(key);
+        btn.textContent = "Ocultar";
+        const descTr = document.createElement("tr");
+        descTr.className = "item-desc-row";
+        descTr.innerHTML = `<td colspan="4" style="padding-top:6px;padding-bottom:10px;"><div class="trait-text">${esc(description)}</div></td>`;
+        tr.insertAdjacentElement("afterend", descTr);
+      }
+    }
+
+    container.querySelectorAll("[data-toggle-catalog-item]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-toggle-catalog-item");
+        const it = R.getData().items.find((x) => x.id === id);
+        const desc = it ? I.tItem(it).description : "";
+        if (!desc) return;
+        toggleItemDescRow(btn, uiState.expandedCatalogItems, id, desc);
+      });
+    });
+    container.querySelectorAll("[data-toggle-inventory-item]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.getAttribute("data-toggle-inventory-item");
+        const eq = (char.equipment || []).find((e, idx) => String(e.uid || e.id || idx) === key);
+        const desc = eq ? I.tItem(eq).description : "";
+        if (!desc) return;
+        toggleItemDescRow(btn, uiState.expandedInventoryItems, key, desc);
       });
     });
     container.querySelectorAll("[data-coin]").forEach((inp) => {
