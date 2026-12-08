@@ -342,7 +342,7 @@
                         <input type="number" min="1" value="${eq.qty || 1}" data-eq-qty="${idx}" style="width:58px;padding:4px 6px;" />
                       </td>
                       <td>
-                        ${(eq.category === "weapon" || eq.category === "armor")
+                        ${(eq.category === "weapon" || eq.category === "armor" || eq.category === "gear")
                           ? `<input type="checkbox" data-eq-equipped="${idx}" ${eq.equipped ? "checked" : ""} style="width:auto;" />`
                           : `<span class="muted">-</span>`
                         }

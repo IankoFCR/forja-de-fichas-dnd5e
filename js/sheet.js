@@ -596,13 +596,19 @@
     return lines.join("\n") + "\n";
   }
 
+  function parseNumericOverride(rawValue) {
+    if (rawValue === "" || rawValue === null || rawValue === undefined) return null;
+    const parsed = Number.parseInt(String(rawValue).trim(), 10);
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+  }
+
   function bindFinalSheet(container, char, actions) {
     container.querySelector("#sheet-hp-override")?.addEventListener("change", (e) => {
-      char.hpOverride = e.target.value === "" ? null : parseInt(e.target.value, 10);
+      char.hpOverride = parseNumericOverride(e.target.value);
       actions.commit();
     });
     container.querySelector("#sheet-ac-override")?.addEventListener("change", (e) => {
-      char.acOverride = e.target.value === "" ? null : parseInt(e.target.value, 10);
+      char.acOverride = parseNumericOverride(e.target.value);
       actions.commit();
     });
     container.querySelector("#btn-sheet-export-md")?.addEventListener("click", () => {
