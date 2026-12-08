@@ -33,6 +33,24 @@
     { key: "survival", en: "Survival", pt: "Sobrevivência", ability: "wis" },
   ];
 
+  const WEAPON_MASTERY_DESCRIPTIONS = {
+    "Trespassar": "1x/turno ao acertar, faz um ataque extra (sem modificador positivo no dano) contra outra criatura a até 1,5m do alvo (ou 6m atrás dele com armas à distância colossais).",
+    "Garantido": "Ao errar um ataque, causa dano igual ao modificador do atributo usado no ataque (multiplica pelo nº de ataques perdidos em armas colossais).",
+    "Ágil": "Faz o ataque extra de arma Leve como parte da ação Atacar (1x/turno), liberando a ação bônus.",
+    "Empurrar": "Empurra alvos Grandes ou menores até 3 metros para longe (4,5m se colossal).",
+    "Desarmar": "Concede +3 na CD para desarmar. Quando errarem um ataque corpo a corpo em você, usa reação para tentar desarmar o atacante.",
+    "Drenar": "Impõe desvantagem no próximo ataque do alvo antes do início do seu próximo turno.",
+    "Sangramento": "Alvo faz TR de Constituição (8 + Atributo + Proficiência) ou sofre Hemorragia (não acumula via esta maestria).",
+    "Lentidão": "Reduz o deslocamento do alvo em 3 metros até o início do seu próximo turno (não acumulável).",
+    "Derrubar": "Alvo faz TR de Constituição (8 + Atributo + Proficiência) ou fica Caído.",
+    "Forma": "Em um acerto crítico, o dado base da arma torna-se 1d12 no cálculo do crítico.",
+    "Afligir": "Concede vantagem na sua próxima jogada de ataque contra o alvo antes do fim do seu próximo turno.",
+    "Defletir": "Usa reação contra ataque à distância para somar seu Bônus de Proficiência à CA.",
+    "Aparar": "Usa reação ao ser atingido corpo a corpo para reduzir o dano em 2 × Bônus de Proficiência.",
+    "Crítico": "Expande a margem de acerto crítico para 19–20 (cumulativo com outras expansões: 18–20, 17–20, 16–20).",
+    "Estender": "Aumenta alcance corpo a corpo em +1,5m; em armas à distância, transforma o alcance longo em alcance normal.",
+  };
+
   const LANGUAGES = {
     standard: [
       "Common", "Dwarvish", "Elvish", "Giant", "Gnomish", "Goblin", "Halfling", "Orc",
@@ -725,9 +743,113 @@
     const profs = (cls.weaponProficiencies || []).map((p) => p.toLowerCase());
     const cat = (weapon.weaponCategory || "simple").toLowerCase();
     const name = (weapon.name || "").toLowerCase();
+    const props = (weapon.properties || []).map((p) => p.toLowerCase());
     if (profs.some((p) => p.includes(cat))) return true;
+    if (cat === "simple" && profs.some((p) => p.includes("simples"))) return true;
+    if (cat === "martial" && profs.some((p) => p.includes("marcia"))) return true;
+    if (props.includes("corporal") && profs.some((p) => p.includes("corporal"))) return true;
     if (profs.some((p) => p.includes(name))) return true;
     return false;
+  }
+
+  function isCorporalWeapon(weapon) {
+    return (weapon.properties || []).some((p) => p.toLowerCase() === "corporal");
+  }
+
+  function isMonkWeapon(weapon) {
+    if (isCorporalWeapon(weapon)) return true;
+    const name = (weapon.name || "").toLowerCase();
+    if (name === "shortsword" || name === "espada curta") return true;
+    const isSimple = (weapon.weaponCategory || "simple").toLowerCase() === "simple";
+    const isMelee = (weapon.type || "").toLowerCase().includes("melee");
+    const props = (weapon.properties || []).map((p) => p.toLowerCase());
+    return isSimple && isMelee && !props.includes("heavy") && !props.includes("two-handed");
+  }
+
+  function getWeaponMasteryConfig(char, cls, subclass, abilities) {
+    if (!cls) return { maxCount: 0, ruleLabel: "", isEligible: () => false };
+    const lvl = char.level || 1;
+    const name = cls.name;
+    const scName = (subclass?.shortName || subclass?.name || "").toLowerCase();
+    const dexMod = abilities?.dex?.mod ?? 0;
+    const strMod = abilities?.str?.mod ?? 0;
+
+    if (name === "Artificer") {
+      if (lvl < 2) return { maxCount: 0, ruleLabel: "Desbloqueia no 2º nível (2 armas)", isEligible: () => false };
+      return { maxCount: 2, ruleLabel: "2 armas proficientes", isEligible: (w) => isWeaponProficient(w, cls) };
+    }
+    if (name === "Barbarian") {
+      const maxCount = lvl >= 10 ? 4 : lvl >= 4 ? 3 : 2;
+      return {
+        maxCount,
+        ruleLabel: `${maxCount} armas corpo a corpo proficientes (2 no 1º, 3 no 4º, 4 no 10º)`,
+        isEligible: (w) => isWeaponProficient(w, cls) && (w.type || "").toLowerCase().includes("melee"),
+      };
+    }
+    if (name === "Fighter") {
+      const maxCount = lvl >= 16 ? 6 : lvl >= 10 ? 5 : lvl >= 4 ? 4 : 3;
+      return {
+        maxCount,
+        ruleLabel: `${maxCount} armas proficientes (3 no 1º, 4 no 4º, 5 no 10º, 6 no 16º)`,
+        isEligible: (w) => isWeaponProficient(w, cls),
+      };
+    }
+    if (name === "Monk") {
+      const maxCount = Math.max(1, dexMod);
+      return {
+        maxCount,
+        ruleLabel: `${maxCount} armas de monge ou Corporais (mod. DES, mín. 1)`,
+        isEligible: (w) => isMonkWeapon(w),
+      };
+    }
+    if (name === "Paladin" || name === "Ranger" || name === "Rogue") {
+      return { maxCount: 2, ruleLabel: "2 armas proficientes", isEligible: (w) => isWeaponProficient(w, cls) };
+    }
+    if (name === "Blood Hunter") {
+      if (lvl < 2) return { maxCount: 0, ruleLabel: "Desbloqueia no 2º nível (2 armas)", isEligible: () => false };
+      return { maxCount: 2, ruleLabel: "2 armas proficientes", isEligible: (w) => isWeaponProficient(w, cls) };
+    }
+    if (name === "Cozinheiro") {
+      if (scName.includes("ougueiro") && lvl >= 3) {
+        return { maxCount: 2, ruleLabel: "2 armas proficientes (Açougueiro 3º nível)", isEligible: () => true };
+      }
+      return { maxCount: 0, ruleLabel: "", isEligible: () => false };
+    }
+    if (name === "Forjador") {
+      return { maxCount: 3, ruleLabel: "Até 3 armas forjadas", isEligible: () => true };
+    }
+    if (name === "Infiltrador") {
+      return {
+        maxCount: 2,
+        ruleLabel: lvl >= 5 ? "2 armas proficientes + Improvisar Maestria (5º nível)" : "2 armas proficientes",
+        isEligible: (w) => isWeaponProficient(w, cls),
+      };
+    }
+    if (name === "Lutador") {
+      const maxCount = Math.max(1, strMod);
+      return {
+        maxCount,
+        ruleLabel: `${maxCount} armas Corporais (mod. FOR, mín. 1)`,
+        isEligible: (w) => isCorporalWeapon(w),
+      };
+    }
+    if (name === "Mártir" || name === "Shinobi") {
+      return { maxCount: 2, ruleLabel: "2 armas proficientes", isEligible: (w) => isWeaponProficient(w, cls) };
+    }
+    return { maxCount: 0, ruleLabel: "", isEligible: () => false };
+  }
+
+  function getEligibleMasteryWeapons(char, cls, subclass, abilities) {
+    const config = getWeaponMasteryConfig(char, cls, subclass, abilities);
+    if (config.maxCount <= 0) return [];
+    const items = getData().items || [];
+    return items
+      .filter((it) => {
+        if (it.category !== "weapon" || !it.mastery) return false;
+        const allowSource = matchesSourceFilter(it.source, char.sourceFilter) || (it.source === "Xyleff" && isCorporalWeapon(it));
+        return allowSource && config.isEligible(it);
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
   }
 
   function computeWeaponAttack(weapon, cls, abilities, profBonus) {
@@ -1007,12 +1129,30 @@
     const spellcasting = computeSpellcasting(char, cls, subclass, abilities, profBonus);
     const features = getUnlockedFeatures(char, cls, subclass);
 
+    const allItems = getData().items || [];
+    const masteryConfig = getWeaponMasteryConfig(char, cls, subclass, abilities);
+    const masterySelectedIds = masteryConfig.maxCount > 0
+      ? (char.weaponMasteries || []).slice(0, masteryConfig.maxCount)
+      : [];
+    const masterySet = new Set(masterySelectedIds);
+    const masteryWeapons = masterySelectedIds
+      .map((id) => allItems.find((i) => i.id === id))
+      .filter(Boolean);
+    const masteryNameSet = new Set(masteryWeapons.map((w) => w.name.toLowerCase()));
+
     const weapons = (char.equipment || [])
       .filter((e) => e.category === "weapon")
-      .map((w) => ({
-        ...w,
-        attack: computeWeaponAttack(w, cls, abilities, profBonus),
-      }));
+      .map((w) => {
+        const catalogItem = allItems.find((i) => i.id === w.id || i.name.toLowerCase() === (w.name || "").toLowerCase());
+        const masteryName = w.mastery || catalogItem?.mastery || "";
+        const masteryActive = masterySet.has(w.id) || masteryNameSet.has((w.name || "").toLowerCase());
+        return {
+          ...w,
+          masteryName,
+          masteryActive,
+          attack: computeWeaponAttack(w, cls, abilities, profBonus),
+        };
+      });
 
     return {
       race,
@@ -1032,6 +1172,12 @@
       spellcasting,
       features,
       weapons,
+      weaponMastery: {
+        maxCount: masteryConfig.maxCount,
+        ruleLabel: masteryConfig.ruleLabel,
+        selectedIds: masterySelectedIds,
+        weapons: masteryWeapons,
+      },
     };
   }
 
@@ -1041,6 +1187,7 @@
     SKILLS,
     LANGUAGES,
     TOOLS,
+    WEAPON_MASTERY_DESCRIPTIONS,
     STARTING_WEALTH,
     POINT_BUY_COSTS,
     STANDARD_ARRAY,
@@ -1065,6 +1212,8 @@
     parseStartingEquipment,
     rollStartingWealth,
     getItemsForPickerKind,
+    getWeaponMasteryConfig,
+    getEligibleMasteryWeapons,
     resolveEquipmentEntries,
     computeDerived,
   };
