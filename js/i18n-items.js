@@ -1253,15 +1253,7 @@
     },
     "acid-absorbing-tattoo__tce": {
       name: "Tatuagem Absorvedora de Ácido",
-      description: "Produzida por uma agulha especial, esta tatuagem mágica apresenta desenhos que enfatizam uma cor (verde).
-
-Sintonização da Tatuagem. Para se sintonizar com este item, você segura a agulha contra a sua pele onde deseja que a tatuagem apareça, pressionando-a ali durante todo o processo de sintonização. Quando a sintonização estiver completa, a agulha se transforma na tinta que forma a tatuagem, a qual aparece na pele.
-
-Se a sua sintonização com a tatuagem terminar, a tatuagem desaparece e a agulha reaparece no seu espaço.
-
-Resistência a Dano. Enquanto a tatuagem estiver na sua pele, você tem resistência a dano de ácido.
-
-Absorção de Dano. Quando você sofrer dano de ácido, pode usar sua reação para ganhar imunidade contra essa instância de dano e recuperar um número de pontos de vida igual à metade do dano que teria sofrido. Depois que essa reação for usada, ela não pode ser usada novamente até o próximo amanhecer."
+      description: "Produzida por uma agulha especial, esta tatuagem mágica apresenta desenhos que enfatizam uma cor (verde).\n\nSintonização da Tatuagem. Para se sintonizar com este item, você segura a agulha contra a sua pele onde deseja que a tatuagem apareça, pressionando-a ali durante todo o processo de sintonização. Quando a sintonização estiver completa, a agulha se transforma na tinta que forma a tatuagem, a qual aparece na pele.\n\nSe a sua sintonização com a tatuagem terminar, a tatuagem desaparece e a agulha reaparece no seu espaço.\n\nResistência a Dano. Enquanto a tatuagem estiver na sua pele, você tem resistência a dano de ácido.\n\nAbsorção de Dano. Quando você sofrer dano de ácido, pode usar sua reação para ganhar imunidade contra essa instância de dano e recuperar um número de pontos de vida igual à metade do dano que teria sofrido. Depois que essa reação for usada, ela não pode ser usada novamente até o próximo amanhecer."
     },
     "adamantine-bar__wdh": { name: "Barra de Adamante" },
     "adjustable-stilts__wdh": {
@@ -1531,11 +1523,7 @@ Absorção de Dano. Quando você sofrer dano de ácido, pode usar sua reação p
     },
     "black-chromatic-rose__wbtw": {
       name: "Rosa Cromática Negra",
-      description: "Enquanto esta rosa for segurada, ela goteja ácido como um efeito visual inofensivo.
-
-Enquanto segurar a rosa pelo caule, você ganha resistência a dano de ácido. Se você fosse sofrer mais de 10 de dano de ácido de uma única fonte (após aplicar a resistência), a rosa se desintegra e, em vez disso, você não sofre nenhum dano.
-
-Como uma ação, você pode soprar as pétalas da rosa para produzir um cone de ácido de 6 metros (20 pés). Cada criatura no cone deve fazer uma salvaguarda de Constituição CD 15, sofrendo 3d10 de dano de ácido se falhar na salvaguarda, ou metade desse dano se tiver sucesso. Usar esta propriedade destrói a rosa."
+      description: "Enquanto esta rosa for segurada, ela goteja ácido como um efeito visual inofensivo.\n\nEnquanto segurar a rosa pelo caule, você ganha resistência a dano de ácido. Se você fosse sofrer mais de 10 de dano de ácido de uma única fonte (após aplicar a resistência), a rosa se desintegra e, em vez disso, você não sofre nenhum dano.\n\nComo uma ação, você pode soprar as pétalas da rosa para produzir um cone de ácido de 6 metros (20 pés). Cada criatura no cone deve fazer uma salvaguarda de Constituição CD 15, sofrendo 3d10 de dano de ácido se falhar na salvaguarda, ou metade desse dano se tiver sucesso. Usar esta propriedade destrói a rosa."
     },
     "black-crystal-tablet__wdmm": {
       name: "Tabuleta de Cristal Negro",
@@ -1608,11 +1596,7 @@ Como uma ação, você pode soprar as pétalas da rosa para produzir um cone de 
     },
     "blue-chromatic-rose__wbtw": {
       name: "Rosa Cromática Azul",
-      description: "Enquanto esta rosa for segurada, ela crepita com relâmpagos como um efeito visual inofensivo.
-
-Enquanto segurar a rosa pelo caule, você ganha resistência a dano elétrico. Se você fosse sofrer mais de 10 de dano elétrico de uma única fonte (após aplicar a resistência), a rosa se desintegra e, em vez disso, você não sofre nenhum dano.
-
-Como uma ação, você pode soprar as pétalas da rosa para produzir um cone elétrico de 6 metros (20 pés). Cada criatura no cone deve fazer uma salvaguarda de Constituição CD 15, sofrendo 3d10 de dano elétrico se falhar na salvaguarda, ou metade desse dano se tiver sucesso. Usar esta propriedade destrói a rosa."
+      description: "Enquanto esta rosa for segurada, ela crepita com relâmpagos como um efeito visual inofensivo.\n\nEnquanto segurar a rosa pelo caule, você ganha resistência a dano elétrico. Se você fosse sofrer mais de 10 de dano elétrico de uma única fonte (após aplicar a resistência), a rosa se desintegra e, em vez disso, você não sofre nenhum dano.\n\nComo uma ação, você pode soprar as pétalas da rosa para produzir um cone elétrico de 6 metros (20 pés). Cada criatura no cone deve fazer uma salvaguarda de Constituição CD 15, sofrendo 3d10 de dano elétrico se falhar na salvaguarda, ou metade desse dano se tiver sucesso. Usar esta propriedade destrói a rosa."
     },
     "blue-quartz__dmg": {
       name: "Quartzo Azul",
@@ -1950,15 +1934,7 @@ Como uma ação, você pode soprar as pétalas da rosa para produzir um cone el�
     },
     "cold-absorbing-tattoo__tce": {
       name: "Tatuagem Absorvedora de Frio",
-      description: "Produzida por uma agulha especial, esta tatuagem mágica apresenta desenhos que enfatizam uma cor (azul).
-
-Sintonização da Tatuagem. Para se sintonizar com este item, você segura a agulha contra a sua pele onde deseja que a tatuagem apareça, pressionando-a ali durante todo o processo de sintonização. Quando a sintonização estiver completa, a agulha se transforma na tinta que forma a tatuagem, a qual aparece na pele.
-
-Se a sua sintonização com a tatuagem terminar, a tatuagem desaparece e a agulha reaparece no seu espaço.
-
-Resistência a Dano. Enquanto a tatuagem estiver na sua pele, você tem resistência a dano de frio.
-
-Absorção de Dano. Quando você sofrer dano de frio, pode usar sua reação para ganhar imunidade contra essa instância de dano e recuperar um número de pontos de vida igual à metade do dano que teria sofrido. Depois que essa reação for usada, ela não pode ser usada novamente até o próximo amanhecer."
+      description: "Produzida por uma agulha especial, esta tatuagem mágica apresenta desenhos que enfatizam uma cor (azul).\n\nSintonização da Tatuagem. Para se sintonizar com este item, você segura a agulha contra a sua pele onde deseja que a tatuagem apareça, pressionando-a ali durante todo o processo de sintonização. Quando a sintonização estiver completa, a agulha se transforma na tinta que forma a tatuagem, a qual aparece na pele.\n\nSe a sua sintonização com a tatuagem terminar, a tatuagem desaparece e a agulha reaparece no seu espaço.\n\nResistência a Dano. Enquanto a tatuagem estiver na sua pele, você tem resistência a dano de frio.\n\nAbsorção de Dano. Quando você sofrer dano de frio, pode usar sua reação para ganhar imunidade contra essa instância de dano e recuperar um número de pontos de vida igual à metade do dano que teria sofrido. Depois que essa reação for usada, ela não pode ser usada novamente até o próximo amanhecer."
     },
     "comet-card__bmt": {
       name: "Carta do Cometa",
@@ -1983,9 +1959,7 @@ Absorção de Dano. Quando você sofrer dano de frio, pode usar sua reação par
     },
     "concussion-grenade__qftis": {
       name: "Granada de Concussão",
-      description: "Como uma ação, um personagem pode arremessar uma granada em um ponto a até 18 metros (60 pés) de distância. Com um lançador de granadas, o personagem pode propelir a granada a até 36 metros (120 pés) de distância.
-
-Esta granada explode em uma onda de concussão que preenche uma esfera de 6 metros (20 pés) de raio. Cada criatura nessa área deve fazer uma salvaguarda de Destreza CD 15, sofrendo (6d6) de dano de energia se falhar na salvaguarda, ou metade desse dano se tiver sucesso."
+      description: "Como uma ação, um personagem pode arremessar uma granada em um ponto a até 18 metros (60 pés) de distância. Com um lançador de granadas, o personagem pode propelir a granada a até 36 metros (120 pés) de distância.\n\nEsta granada explode em uma onda de concussão que preenche uma esfera de 6 metros (20 pés) de raio. Cada criatura nessa área deve fazer uma salvaguarda de Destreza CD 15, sofrendo (6d6) de dano de energia se falhar na salvaguarda, ou metade desse dano se tiver sucesso."
     },
     "constantori-s-portrait__kftgv": {
       name: "Retrato de Constantori",
@@ -2516,15 +2490,7 @@ Esta granada explode em uma onda de concussão que preenche uma esfera de 6 metr
     "fine-gold-chain-set-with-a-fire-opal__dmg": { name: "Corrente de ouro fina cravejada com uma opala de fogo" },
     "fire-absorbing-tattoo__tce": {
       name: "Tatuagem Absorvedora de Fogo",
-      description: "Produzida por uma agulha especial, esta tatuagem mágica apresenta desenhos que enfatizam uma cor (vermelha).
-
-Sintonização da Tatuagem. Para se sintonizar com este item, você segura a agulha contra a sua pele onde deseja que a tatuagem apareça, pressionando-a ali durante todo o processo de sintonização. Quando a sintonização estiver completa, a agulha se transforma na tinta que forma a tatuagem, a qual aparece na pele.
-
-Se a sua sintonização com a tatuagem terminar, a tatuagem desaparece e a agulha reaparece no seu espaço.
-
-Resistência a Dano. Enquanto a tatuagem estiver na sua pele, você tem resistência a dano de fogo.
-
-Absorção de Dano. Quando você sofrer dano de fogo, pode usar sua reação para ganhar imunidade contra essa instância de dano e recuperar um número de pontos de vida igual à metade do dano que teria sofrido. Depois que essa reação for usada, ela não pode ser usada novamente até o próximo amanhecer."
+      description: "Produzida por uma agulha especial, esta tatuagem mágica apresenta desenhos que enfatizam uma cor (vermelha).\n\nSintonização da Tatuagem. Para se sintonizar com este item, você segura a agulha contra a sua pele onde deseja que a tatuagem apareça, pressionando-a ali durante todo o processo de sintonização. Quando a sintonização estiver completa, a agulha se transforma na tinta que forma a tatuagem, a qual aparece na pele.\n\nSe a sua sintonização com a tatuagem terminar, a tatuagem desaparece e a agulha reaparece no seu espaço.\n\nResistência a Dano. Enquanto a tatuagem estiver na sua pele, você tem resistência a dano de fogo.\n\nAbsorção de Dano. Quando você sofrer dano de fogo, pode usar sua reação para ganhar imunidade contra essa instância de dano e recuperar um número de pontos de vida igual à metade do dano que teria sofrido. Depois que essa reação for usada, ela não pode ser usada novamente até o próximo amanhecer."
     },
     "fire-opal__dmg": {
       name: "Opala de Fogo",
@@ -2577,21 +2543,11 @@ Absorção de Dano. Quando você sofrer dano de fogo, pode usar sua reação par
     },
     "force-absorbing-tattoo__tce": {
       name: "Tatuagem Absorvedora de Energia",
-      description: "Produzida por uma agulha especial, esta tatuagem mágica apresenta desenhos que enfatizam uma cor (branca).
-
-Sintonização da Tatuagem. Para se sintonizar com este item, você segura a agulha contra a sua pele onde deseja que a tatuagem apareça, pressionando-a ali durante todo o processo de sintonização. Quando a sintonização estiver completa, a agulha se transforma na tinta que forma a tatuagem, a qual aparece na pele.
-
-Se a sua sintonização com a tatuagem terminar, a tatuagem desaparece e a agulha reaparece no seu espaço.
-
-Resistência a Dano. Enquanto a tatuagem estiver na sua pele, você tem resistência a dano de energia.
-
-Absorção de Dano. Quando você sofrer dano de energia, pode usar sua reação para ganhar imunidade contra essa instância de dano e recuperar um número de pontos de vida igual à metade do dano que teria sofrido. Depois que essa reação for usada, ela não pode ser usada novamente até o próximo amanhecer."
+      description: "Produzida por uma agulha especial, esta tatuagem mágica apresenta desenhos que enfatizam uma cor (branca).\n\nSintonização da Tatuagem. Para se sintonizar com este item, você segura a agulha contra a sua pele onde deseja que a tatuagem apareça, pressionando-a ali durante todo o processo de sintonização. Quando a sintonização estiver completa, a agulha se transforma na tinta que forma a tatuagem, a qual aparece na pele.\n\nSe a sua sintonização com a tatuagem terminar, a tatuagem desaparece e a agulha reaparece no seu espaço.\n\nResistência a Dano. Enquanto a tatuagem estiver na sua pele, você tem resistência a dano de energia.\n\nAbsorção de Dano. Quando você sofrer dano de energia, pode usar sua reação para ganhar imunidade contra essa instância de dano e recuperar um número de pontos de vida igual à metade do dano que teria sofrido. Depois que essa reação for usada, ela não pode ser usada novamente até o próximo amanhecer."
     },
     "fragmentation-grenade__dmg": {
       name: "Granada de Fragmentação",
-      description: "Como uma ação, um personagem pode arremessar uma granada em um ponto a até 18 metros (60 pés) de distância. Com um lançador de granadas, o personagem pode propelir a granada a até 36 metros (120 pés) de distância.
-
-Cada criatura a até 6 metros (20 pés) de uma granada de fragmentação que explodir deve fazer uma salvaguarda de Destreza CD 15, sofrendo 5d6 de dano perfurante se falhar na salvaguarda, ou metade desse dano se tiver sucesso."
+      description: "Como uma ação, um personagem pode arremessar uma granada em um ponto a até 18 metros (60 pés) de distância. Com um lançador de granadas, o personagem pode propelir a granada a até 36 metros (120 pés) de distância.\n\nCada criatura a até 6 metros (20 pés) de uma granada de fragmentação que explodir deve fazer uma salvaguarda de Destreza CD 15, sofrendo 5d6 de dano perfurante se falhar na salvaguarda, ou metade desse dano se tiver sucesso."
     },
     "fulminating-treatise__tce": {
       name: "Tratado Fulminante",
@@ -2717,11 +2673,7 @@ Cada criatura a até 6 metros (20 pés) de uma granada de fragmentação que exp
     },
     "green-chromatic-rose__wbtw": {
       name: "Rosa Cromática Verde",
-      description: "Enquanto esta rosa for segurada, ela exala gás verde como um efeito visual inofensivo.
-
-Enquanto segurar a rosa pelo caule, você ganha resistência a dano de veneno. Se você fosse sofrer mais de 10 de dano de veneno de uma única fonte (após aplicar a resistência), a rosa se desintegra e, em vez disso, você não sofre nenhum dano.
-
-Como uma ação, você pode soprar as pétalas da rosa para produzir um cone de veneno de 6 metros (20 pés). Cada criatura no cone deve fazer uma salvaguarda de Constituição CD 15, sofrendo 3d10 de dano de veneno se falhar na salvaguarda, ou metade desse dano se tiver sucesso. Usar esta propriedade destrói a rosa."
+      description: "Enquanto esta rosa for segurada, ela exala gás verde como um efeito visual inofensivo.\n\nEnquanto segurar a rosa pelo caule, você ganha resistência a dano de veneno. Se você fosse sofrer mais de 10 de dano de veneno de uma única fonte (após aplicar a resistência), a rosa se desintegra e, em vez disso, você não sofre nenhum dano.\n\nComo uma ação, você pode soprar as pétalas da rosa para produzir um cone de veneno de 6 metros (20 pés). Cada criatura no cone deve fazer uma salvaguarda de Constituição CD 15, sofrendo 3d10 de dano de veneno se falhar na salvaguarda, ou metade desse dano se tiver sucesso. Usar esta propriedade destrói a rosa."
     },
     "green-copper-ewer__cos": {
       name: "Jarro de Cobre Verde",
@@ -3277,15 +3229,7 @@ Como uma ação, você pode soprar as pétalas da rosa para produzir um cone de 
     },
     "lightning-absorbing-tattoo__tce": {
       name: "Tatuagem Absorvedora de Eletricidade",
-      description: "Produzida por uma agulha especial, esta tatuagem mágica apresenta desenhos que enfatizam uma cor (amarela).
-
-Sintonização da Tatuagem. Para se sintonizar com este item, você segura a agulha contra a sua pele onde deseja que a tatuagem apareça, pressionando-a ali durante todo o processo de sintonização. Quando a sintonização estiver completa, a agulha se transforma na tinta que forma a tatuagem, a qual aparece na pele.
-
-Se a sua sintonização com a tatuagem terminar, a tatuagem desaparece e a agulha reaparece no seu espaço.
-
-Resistência a Dano. Enquanto a tatuagem estiver na sua pele, você tem resistência a dano elétrico.
-
-Absorção de Dano. Quando você sofrer dano elétrico, pode usar sua reação para ganhar imunidade contra essa instância de dano e recuperar um número de pontos de vida igual à metade do dano que teria sofrido. Depois que essa reação for usada, ela não pode ser usada novamente até o próximo amanhecer."
+      description: "Produzida por uma agulha especial, esta tatuagem mágica apresenta desenhos que enfatizam uma cor (amarela).\n\nSintonização da Tatuagem. Para se sintonizar com este item, você segura a agulha contra a sua pele onde deseja que a tatuagem apareça, pressionando-a ali durante todo o processo de sintonização. Quando a sintonização estiver completa, a agulha se transforma na tinta que forma a tatuagem, a qual aparece na pele.\n\nSe a sua sintonização com a tatuagem terminar, a tatuagem desaparece e a agulha reaparece no seu espaço.\n\nResistência a Dano. Enquanto a tatuagem estiver na sua pele, você tem resistência a dano elétrico.\n\nAbsorção de Dano. Quando você sofrer dano elétrico, pode usar sua reação para ganhar imunidade contra essa instância de dano e recuperar um número de pontos de vida igual à metade do dano que teria sofrido. Depois que essa reação for usada, ela não pode ser usada novamente até o próximo amanhecer."
     },
     "linen-1-sq-yd__phb": { name: "Linho (1 jarda quadrada)" },
     "living-gloves__erlw": {
@@ -3586,15 +3530,7 @@ Absorção de Dano. Quando você sofrer dano elétrico, pode usar sua reação p
     "necklace-string-of-small-pink-pearls__dmg": { name: "Colar de pequenas pérolas rosadas" },
     "necrotic-absorbing-tattoo__tce": {
       name: "Tatuagem Absorvedora Necrótica",
-      description: "Produzida por uma agulha especial, esta tatuagem mágica apresenta desenhos que enfatizam uma cor (preta).
-
-Sintonização da Tatuagem. Para se sintonizar com este item, você segura a agulha contra a sua pele onde deseja que a tatuagem apareça, pressionando-a ali durante todo o processo de sintonização. Quando a sintonização estiver completa, a agulha se transforma na tinta que forma a tatuagem, a qual aparece na pele.
-
-Se a sua sintonização com a tatuagem terminar, a tatuagem desaparece e a agulha reaparece no seu espaço.
-
-Resistência a Dano. Enquanto a tatuagem estiver na sua pele, você tem resistência a dano necrótico.
-
-Absorção de Dano. Quando você sofrer dano necrótico, pode usar sua reação para ganhar imunidade contra essa instância de dano e recuperar um número de pontos de vida igual à metade do dano que teria sofrido. Depois que essa reação for usada, ela não pode ser usada novamente até o próximo amanhecer."
+      description: "Produzida por uma agulha especial, esta tatuagem mágica apresenta desenhos que enfatizam uma cor (preta).\n\nSintonização da Tatuagem. Para se sintonizar com este item, você segura a agulha contra a sua pele onde deseja que a tatuagem apareça, pressionando-a ali durante todo o processo de sintonização. Quando a sintonização estiver completa, a agulha se transforma na tinta que forma a tatuagem, a qual aparece na pele.\n\nSe a sua sintonização com a tatuagem terminar, a tatuagem desaparece e a agulha reaparece no seu espaço.\n\nResistência a Dano. Enquanto a tatuagem estiver na sua pele, você tem resistência a dano necrótico.\n\nAbsorção de Dano. Quando você sofrer dano necrótico, pode usar sua reação para ganhar imunidade contra essa instância de dano e recuperar um número de pontos de vida igual à metade do dano que teria sofrido. Depois que essa reação for usada, ela não pode ser usada novamente até o próximo amanhecer."
     },
     "needler-pistol__qftis": {
       name: "Pistola de Agulhas",
@@ -3859,15 +3795,7 @@ Absorção de Dano. Quando você sofrer dano necrótico, pode usar sua reação 
     "platinum-bracelet-set-with-a-sapphire__dmg": { name: "Bracelete de platina cravejado com uma safira" },
     "poison-absorbing-tattoo__tce": {
       name: "Tatuagem Absorvedora de Veneno",
-      description: "Produzida por uma agulha especial, esta tatuagem mágica apresenta desenhos que enfatizam uma cor (violeta).
-
-Sintonização da Tatuagem. Para se sintonizar com este item, você segura a agulha contra a sua pele onde deseja que a tatuagem apareça, pressionando-a ali durante todo o processo de sintonização. Quando a sintonização estiver completa, a agulha se transforma na tinta que forma a tatuagem, a qual aparece na pele.
-
-Se a sua sintonização com a tatuagem terminar, a tatuagem desaparece e a agulha reaparece no seu espaço.
-
-Resistência a Dano. Enquanto a tatuagem estiver na sua pele, você tem resistência a dano de veneno.
-
-Absorção de Dano. Quando você sofrer dano de veneno, pode usar sua reação para ganhar imunidade contra essa instância de dano e recuperar um número de pontos de vida igual à metade do dano que teria sofrido. Depois que essa reação for usada, ela não pode ser usada novamente até o próximo amanhecer."
+      description: "Produzida por uma agulha especial, esta tatuagem mágica apresenta desenhos que enfatizam uma cor (violeta).\n\nSintonização da Tatuagem. Para se sintonizar com este item, você segura a agulha contra a sua pele onde deseja que a tatuagem apareça, pressionando-a ali durante todo o processo de sintonização. Quando a sintonização estiver completa, a agulha se transforma na tinta que forma a tatuagem, a qual aparece na pele.\n\nSe a sua sintonização com a tatuagem terminar, a tatuagem desaparece e a agulha reaparece no seu espaço.\n\nResistência a Dano. Enquanto a tatuagem estiver na sua pele, você tem resistência a dano de veneno.\n\nAbsorção de Dano. Quando você sofrer dano de veneno, pode usar sua reação para ganhar imunidade contra essa instância de dano e recuperar um número de pontos de vida igual à metade do dano que teria sofrido. Depois que essa reação for usada, ela não pode ser usada novamente até o próximo amanhecer."
     },
     "pole-of-angling__xge": {
       name: "Vara de Pesca",
@@ -4139,15 +4067,7 @@ Absorção de Dano. Quando você sofrer dano de veneno, pode usar sua reação p
     },
     "psychic-absorbing-tattoo__tce": {
       name: "Tatuagem de Absorção Psíquica",
-      description: "Produzida por uma agulha especial, esta tatuagem mágica apresenta desenhos que enfatizam uma cor (prateada).
-
-Sintonização da Tatuagem. Para se sintonizar com este item, você segura a agulha contra a sua pele onde deseja que a tatuagem apareça, pressionando a agulha ali durante todo o processo de sintonização. Quando a sintonização é concluída, a agulha se transforma na tinta que forma a tatuagem, que aparece na pele.
-
-Se a sua sintonização com a tatuagem terminar, a tatuagem desaparece e a agulha reaparece no seu espaço.
-
-Resistência a Dano. Enquanto a tatuagem estiver na sua pele, você tem resistência a dano psíquico.
-
-Absorção de Dano. Quando você sofre dano psíquico, você pode usar sua reação para ganhar imunidade contra essa instância de dano, e você recupera uma quantidade de PV igual à metade do dano que teria sofrido. Uma vez usada, esta reação não pode ser usada novamente até o próximo amanhecer."
+      description: "Produzida por uma agulha especial, esta tatuagem mágica apresenta desenhos que enfatizam uma cor (prateada).\n\nSintonização da Tatuagem. Para se sintonizar com este item, você segura a agulha contra a sua pele onde deseja que a tatuagem apareça, pressionando a agulha ali durante todo o processo de sintonização. Quando a sintonização é concluída, a agulha se transforma na tinta que forma a tatuagem, que aparece na pele.\n\nSe a sua sintonização com a tatuagem terminar, a tatuagem desaparece e a agulha reaparece no seu espaço.\n\nResistência a Dano. Enquanto a tatuagem estiver na sua pele, você tem resistência a dano psíquico.\n\nAbsorção de Dano. Quando você sofre dano psíquico, você pode usar sua reação para ganhar imunidade contra essa instância de dano, e você recupera uma quantidade de PV igual à metade do dano que teria sofrido. Uma vez usada, esta reação não pode ser usada novamente até o próximo amanhecer."
     },
     "puzzle-card__bmt": {
       name: "Carta Quebra-Cabeça",
@@ -4207,15 +4127,7 @@ Absorção de Dano. Quando você sofre dano psíquico, você pode usar sua reaç
     },
     "radiant-absorbing-tattoo__tce": {
       name: "Tatuagem de Absorção Radiante",
-      description: "Produzida por uma agulha especial, esta tatuagem mágica apresenta desenhos que enfatizam uma cor (dourada).
-
-Sintonização da Tatuagem. Para se sintonizar com este item, você segura a agulha contra a sua pele onde deseja que a tatuagem apareça, pressionando a agulha ali durante todo o processo de sintonização. Quando a sintonização é concluída, a agulha se transforma na tinta que forma a tatuagem, que aparece na pele.
-
-Se a sua sintonização com a tatuagem terminar, a tatuagem desaparece e a agulha reaparece no seu espaço.
-
-Resistência a Dano. Enquanto a tatuagem estiver na sua pele, você tem resistência a dano radiante.
-
-Absorção de Dano. Quando você sofre dano radiante, você pode usar sua reação para ganhar imunidade contra essa instância de dano, e você recupera uma quantidade de PV igual à metade do dano que teria sofrido. Uma vez usada, esta reação não pode ser usada novamente até o próximo amanhecer."
+      description: "Produzida por uma agulha especial, esta tatuagem mágica apresenta desenhos que enfatizam uma cor (dourada).\n\nSintonização da Tatuagem. Para se sintonizar com este item, você segura a agulha contra a sua pele onde deseja que a tatuagem apareça, pressionando a agulha ali durante todo o processo de sintonização. Quando a sintonização é concluída, a agulha se transforma na tinta que forma a tatuagem, que aparece na pele.\n\nSe a sua sintonização com a tatuagem terminar, a tatuagem desaparece e a agulha reaparece no seu espaço.\n\nResistência a Dano. Enquanto a tatuagem estiver na sua pele, você tem resistência a dano radiante.\n\nAbsorção de Dano. Quando você sofre dano radiante, você pode usar sua reação para ganhar imunidade contra essa instância de dano, e você recupera uma quantidade de PV igual à metade do dano que teria sofrido. Uma vez usada, esta reação não pode ser usada novamente até o próximo amanhecer."
     },
     "rain-catcher__toa": {
       name: "Coletor de Chuva",
@@ -4231,11 +4143,7 @@ Absorção de Dano. Quando você sofre dano radiante, você pode usar sua reaç�
     },
     "red-chromatic-rose__wbtw": {
       name: "Rosa Cromática Vermelha",
-      description: "Enquanto esta rosa for segurada, ela fica envolta em fogo como um efeito visual inofensivo.
-
-Enquanto segura a rosa pelo caule, você ganha resistência a dano de fogo. Se você fosse sofrer mais de 10 de dano de fogo de uma única fonte (após aplicar a resistência), a rosa se desintegra e, em vez disso, você não sofre nenhum dano.
-
-Com uma ação, você pode soprar as pétalas da rosa para produzir um cone de fogo de 6 metros (20 pés). Cada criatura no cone deve fazer uma salvaguarda de Constituição CD 15, sofrendo 3d10 de dano de fogo se falhar, ou metade desse dano se tiver sucesso. Usar esta propriedade destrói a rosa."
+      description: "Enquanto esta rosa for segurada, ela fica envolta em fogo como um efeito visual inofensivo.\n\nEnquanto segura a rosa pelo caule, você ganha resistência a dano de fogo. Se você fosse sofrer mais de 10 de dano de fogo de uma única fonte (após aplicar a resistência), a rosa se desintegra e, em vez disso, você não sofre nenhum dano.\n\nCom uma ação, você pode soprar as pétalas da rosa para produzir um cone de fogo de 6 metros (20 pés). Cada criatura no cone deve fazer uma salvaguarda de Constituição CD 15, sofrendo 3d10 de dano de fogo se falhar, ou metade desse dano se tiver sucesso. Usar esta propriedade destrói a rosa."
     },
     "reincarnation-dust__egw": {
       name: "Pó da Reencarnação",
@@ -4784,9 +4692,7 @@ Com uma ação, você pode soprar as pétalas da rosa para produzir um cone de f
     },
     "sleep-grenade__qftis": {
       name: "Granada de Sono",
-      description: "Com uma ação, um personagem pode arremessar uma granada em um ponto a até 18 metros (60 pés) de distância. Com um lançador de granadas, o personagem pode propelir a granada a até 36 metros (120 pés) de distância.
-
-Esta granada libera uma nuvem de névoa soporífera que preenche uma esfera de 6 metros (20 pés) de raio e depois se dissipa. Cada criatura nessa área deve ter sucesso em uma salvaguarda de Constituição CD 15 ou ficará com a condição inconsciente por 1 hora. A condição termina antes para uma criatura se ela sofrer dano ou se outra criatura usar uma ação para sacudi-la e acordá-la."
+      description: "Com uma ação, um personagem pode arremessar uma granada em um ponto a até 18 metros (60 pés) de distância. Com um lançador de granadas, o personagem pode propelir a granada a até 36 metros (120 pés) de distância.\n\nEsta granada libera uma nuvem de névoa soporífera que preenche uma esfera de 6 metros (20 pés) de raio e depois se dissipa. Cada criatura nessa área deve ter sucesso em uma salvaguarda de Constituição CD 15 ou ficará com a condição inconsciente por 1 hora. A condição termina antes para uma criatura se ela sofrer dano ou se outra criatura usar uma ação para sacudi-la e acordá-la."
     },
     "sling-bullets-of-althemone__mot": {
       name: "Balas de Funda de Althemone",
@@ -4814,9 +4720,7 @@ Esta granada libera uma nuvem de névoa soporífera que preenche uma esfera de 6
     "small-mirror-set-in-a-painted-wooden-frame__dmg": { name: "Espelho pequeno em uma moldura de madeira pintada" },
     "smoke-grenade__dmg": {
       name: "Granada de Fumaça",
-      description: "Com uma ação, um personagem pode arremessar uma granada em um ponto a até 18 metros (60 pés) de distância. Com um lançador de granadas, o personagem pode propelir a granada a até 36 metros (120 pés) de distância.
-
-Uma rodada após uma granada de fumaça atingir o solo, ela emite uma nuvem de fumaça que cria uma área totalmente obscurecida em um raio de 6 metros (20 pés). Um vento moderado (pelo menos 16 km/h [10 milhas por hora]) dispersa a fumaça em 4 rodadas; um vento forte (32 km/h [20 milhas por hora] ou mais) a dispersa em 1 rodada."
+      description: "Com uma ação, um personagem pode arremessar uma granada em um ponto a até 18 metros (60 pés) de distância. Com um lançador de granadas, o personagem pode propelir a granada a até 36 metros (120 pés) de distância.\n\nUma rodada após uma granada de fumaça atingir o solo, ela emite uma nuvem de fumaça que cria uma área totalmente obscurecida em um raio de 6 metros (20 pés). Um vento moderado (pelo menos 16 km/h [10 milhas por hora]) dispersa a fumaça em 4 rodadas; um vento forte (32 km/h [20 milhas por hora] ou mais) a dispersa em 1 rodada."
     },
     "smokepowder__wdh": {
       name: "Pólvora de Fumaça",
@@ -5261,15 +5165,7 @@ Uma rodada após uma granada de fumaça atingir o solo, ela emite uma nuvem de f
     },
     "thunder-absorbing-tattoo__tce": {
       name: "Tatuagem de Absorção Trovejante",
-      description: "Produzida por uma agulha especial, esta tatuagem mágica apresenta desenhos que enfatizam uma cor (laranja).
-
-Sintonização da Tatuagem. Para se sintonizar com este item, você segura a agulha contra a sua pele onde deseja que a tatuagem apareça, pressionando a agulha ali durante todo o processo de sintonização. Quando a sintonização é concluída, a agulha se transforma na tinta que forma a tatuagem, que aparece na pele.
-
-Se a sua sintonização com a tatuagem terminar, a tatuagem desaparece e a agulha reaparece no seu espaço.
-
-Resistência a Dano. Enquanto a tatuagem estiver na sua pele, você tem resistência a dano trovejante.
-
-Absorção de Dano. Quando você sofre dano trovejante, você pode usar sua reação para ganhar imunidade contra essa instância de dano, e você recupera uma quantidade de PV igual à metade do dano que teria sofrido. Uma vez usada, esta reação não pode ser usada novamente até o próximo amanhecer."
+      description: "Produzida por uma agulha especial, esta tatuagem mágica apresenta desenhos que enfatizam uma cor (laranja).\n\nSintonização da Tatuagem. Para se sintonizar com este item, você segura a agulha contra a sua pele onde deseja que a tatuagem apareça, pressionando a agulha ali durante todo o processo de sintonização. Quando a sintonização é concluída, a agulha se transforma na tinta que forma a tatuagem, que aparece na pele.\n\nSe a sua sintonização com a tatuagem terminar, a tatuagem desaparece e a agulha reaparece no seu espaço.\n\nResistência a Dano. Enquanto a tatuagem estiver na sua pele, você tem resistência a dano trovejante.\n\nAbsorção de Dano. Quando você sofre dano trovejante, você pode usar sua reação para ganhar imunidade contra essa instância de dano, e você recupera uma quantidade de PV igual à metade do dano que teria sofrido. Uma vez usada, esta reação não pode ser usada novamente até o próximo amanhecer."
     },
     "tiger-eye__dmg": {
       name: "Olho de Tigre",
@@ -5531,11 +5427,7 @@ Absorção de Dano. Quando você sofre dano trovejante, você pode usar sua rea�
     },
     "white-chromatic-rose__wbtw": {
       name: "Rosa Cromática Branca",
-      description: "Enquanto esta rosa for segurada, ela fica coberta de geada como um efeito visual inofensivo.
-
-Enquanto segura a rosa pelo caule, você ganha resistência a dano de frio. Se você fosse sofrer mais de 10 de dano de frio de uma única fonte (após aplicar a resistência), a rosa se desintegra e, em vez disso, você não sofre nenhum dano.
-
-Com uma ação, você pode soprar as pétalas da rosa para produzir um cone de frio de 6 metros (20 pés). Cada criatura no cone deve fazer uma salvaguarda de Constituição CD 15, sofrendo 3d10 de dano de frio se falhar, ou metade desse dano se tiver sucesso. Usar esta propriedade destrói a rosa."
+      description: "Enquanto esta rosa for segurada, ela fica coberta de geada como um efeito visual inofensivo.\n\nEnquanto segura a rosa pelo caule, você ganha resistência a dano de frio. Se você fosse sofrer mais de 10 de dano de frio de uma única fonte (após aplicar a resistência), a rosa se desintegra e, em vez disso, você não sofre nenhum dano.\n\nCom uma ação, você pode soprar as pétalas da rosa para produzir um cone de frio de 6 metros (20 pés). Cada criatura no cone deve fazer uma salvaguarda de Constituição CD 15, sofrendo 3d10 de dano de frio se falhar, ou metade desse dano se tiver sucesso. Usar esta propriedade destrói a rosa."
     },
     "white-ghost-orchid-seed__jttrc": {
       name: "Semente de Orquídea-Fantasma Branca",
