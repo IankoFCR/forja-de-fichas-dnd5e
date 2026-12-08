@@ -798,6 +798,11 @@
 
   function tRaceTrait(tr) {
     if (!tr || !isPt()) return tr;
+    const exactMap = global.DND_I18N_RACE_TRAITS;
+    if (exactMap) {
+      const exactKey = `${tr.name || ""}\u0000${tr.text || ""}`;
+      if (exactMap[exactKey]) return exactMap[exactKey];
+    }
     const hit = PT_PHB_RACE_TRAITS[tr.name];
     if (hit) return hit;
     return tr;
