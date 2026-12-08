@@ -836,9 +836,11 @@
     };
   }
 
-  function isWeaponProficient(weapon, cls) {
-    if (!cls) return true;
-    const profs = (cls.weaponProficiencies || []).map((p) => p.toLowerCase());
+  function escapeRegex(str) {
+    return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  function matchesProficiencyList(profs, weapon) {
     const cat = (weapon.weaponCategory || "simple").toLowerCase();
     const name = (weapon.name || "").toLowerCase();
     const props = (weapon.properties || []).map((p) => p.toLowerCase());
@@ -846,7 +848,67 @@
     if (cat === "simple" && profs.some((p) => p.includes("simples"))) return true;
     if (cat === "martial" && profs.some((p) => p.includes("marcia"))) return true;
     if (props.includes("corporal") && profs.some((p) => p.includes("corporal"))) return true;
-    if (profs.some((p) => p.includes(name))) return true;
+    if (name && profs.some((p) => p.includes(name))) return true;
+    return false;
+  }
+
+  function hasRaceWeaponProficiency(race, weapon) {
+    if (!race) return false;
+    if (Array.isArray(race.weaponProficiencies) && matchesProficiencyList(race.weaponProficiencies.map((p) => p.toLowerCase()), weapon)) {
+      return true;
+    }
+    const name = (weapon.name || "").toLowerCase();
+    const props = (weapon.properties || []).map((p) => p.toLowerCase());
+    const namePattern = name ? new RegExp(`\\b${escapeRegex(name)}s?\\b`, "i") : null;
+    for (const trait of race.traits || []) {
+      const txt = (trait.text || "").toLowerCase();
+      if (!txt.includes("proficiency with")) continue;
+      if (namePattern && namePattern.test(txt)) return true;
+      if (txt.includes("firearms") && (props.includes("firearm") || props.includes("ammunition") && (weapon.source === "DMG" || name.includes("pistol") || name.includes("rifle") || name.includes("musket")))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function hasSubclassWeaponProficiency(char, cls, subclass, weapon) {
+    if (!subclass) return false;
+    const reqLevel = cls?.subclassLevel || 3;
+    if (char && (char.level || 1) < reqLevel) return false;
+    if (Array.isArray(subclass.weaponProficiencies) && matchesProficiencyList(subclass.weaponProficiencies.map((p) => p.toLowerCase()), weapon)) {
+      return true;
+    }
+    const scName = (subclass.name || "").toLowerCase();
+    const cat = (weapon.weaponCategory || "simple").toLowerCase();
+    const martialSubclasses = ["college of valor", "war domain", "tempest domain", "the hexblade"];
+    if (cat === "martial" && martialSubclasses.some((s) => scName.includes(s))) {
+      return true;
+    }
+    return false;
+  }
+
+  function hasFeatWeaponProficiency(char, feats, weapon) {
+    if (!char || !Array.isArray(feats) || feats.length === 0) return false;
+    const weaponId = weapon.id || "";
+    const weaponName = (weapon.name || "").toLowerCase();
+    for (const f of feats) {
+      if (f.feat?.name !== "Weapon Master") continue;
+      const chosen = char.asiChoices?.[String(f.level)]?.featWeapons;
+      if (!Array.isArray(chosen)) continue;
+      if (chosen.some((sel) => sel && (sel === weaponId || sel.toLowerCase() === weaponName))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function isWeaponProficient(weapon, cls, extra = {}) {
+    if (!cls) return true;
+    const profs = (cls.weaponProficiencies || []).map((p) => p.toLowerCase());
+    if (matchesProficiencyList(profs, weapon)) return true;
+    if (hasRaceWeaponProficiency(extra.race, weapon)) return true;
+    if (hasSubclassWeaponProficiency(extra.char, cls, extra.subclass, weapon)) return true;
+    if (hasFeatWeaponProficiency(extra.char, extra.feats, weapon)) return true;
     return false;
   }
 
@@ -864,24 +926,25 @@
     return isSimple && isMelee && !props.includes("heavy") && !props.includes("two-handed");
   }
 
-  function getWeaponMasteryConfig(char, cls, subclass, abilities) {
+  function getWeaponMasteryConfig(char, cls, subclass, abilities, extra = {}) {
     if (!cls) return { maxCount: 0, ruleLabel: "", isEligible: () => false };
     const lvl = char.level || 1;
     const name = cls.name;
     const scName = (subclass?.shortName || subclass?.name || "").toLowerCase();
     const dexMod = abilities?.dex?.mod ?? 0;
     const strMod = abilities?.str?.mod ?? 0;
+    const profExtra = { char, race: extra.race, subclass, feats: extra.feats };
 
     if (name === "Artificer") {
       if (lvl < 2) return { maxCount: 0, ruleLabel: "Desbloqueia no 2º nível (2 armas)", isEligible: () => false };
-      return { maxCount: 2, ruleLabel: "2 armas proficientes", isEligible: (w) => isWeaponProficient(w, cls) };
+      return { maxCount: 2, ruleLabel: "2 armas proficientes", isEligible: (w) => isWeaponProficient(w, cls, profExtra) };
     }
     if (name === "Barbarian") {
       const maxCount = lvl >= 10 ? 4 : lvl >= 4 ? 3 : 2;
       return {
         maxCount,
         ruleLabel: `${maxCount} armas corpo a corpo proficientes (2 no 1º, 3 no 4º, 4 no 10º)`,
-        isEligible: (w) => isWeaponProficient(w, cls) && (w.type || "").toLowerCase().includes("melee"),
+        isEligible: (w) => isWeaponProficient(w, cls, profExtra) && (w.type || "").toLowerCase().includes("melee"),
       };
     }
     if (name === "Fighter") {
@@ -889,7 +952,7 @@
       return {
         maxCount,
         ruleLabel: `${maxCount} armas proficientes (3 no 1º, 4 no 4º, 5 no 10º, 6 no 16º)`,
-        isEligible: (w) => isWeaponProficient(w, cls),
+        isEligible: (w) => isWeaponProficient(w, cls, profExtra),
       };
     }
     if (name === "Monk") {
@@ -901,11 +964,11 @@
       };
     }
     if (name === "Paladin" || name === "Ranger" || name === "Rogue") {
-      return { maxCount: 2, ruleLabel: "2 armas proficientes", isEligible: (w) => isWeaponProficient(w, cls) };
+      return { maxCount: 2, ruleLabel: "2 armas proficientes", isEligible: (w) => isWeaponProficient(w, cls, profExtra) };
     }
     if (name === "Blood Hunter") {
       if (lvl < 2) return { maxCount: 0, ruleLabel: "Desbloqueia no 2º nível (2 armas)", isEligible: () => false };
-      return { maxCount: 2, ruleLabel: "2 armas proficientes", isEligible: (w) => isWeaponProficient(w, cls) };
+      return { maxCount: 2, ruleLabel: "2 armas proficientes", isEligible: (w) => isWeaponProficient(w, cls, profExtra) };
     }
     if (name === "Cozinheiro") {
       if (scName.includes("ougueiro") && lvl >= 3) {
@@ -920,7 +983,7 @@
       return {
         maxCount: 2,
         ruleLabel: lvl >= 5 ? "2 armas proficientes + Improvisar Maestria (5º nível)" : "2 armas proficientes",
-        isEligible: (w) => isWeaponProficient(w, cls),
+        isEligible: (w) => isWeaponProficient(w, cls, profExtra),
       };
     }
     if (name === "Lutador") {
@@ -932,13 +995,15 @@
       };
     }
     if (name === "Mártir" || name === "Shinobi") {
-      return { maxCount: 2, ruleLabel: "2 armas proficientes", isEligible: (w) => isWeaponProficient(w, cls) };
+      return { maxCount: 2, ruleLabel: "2 armas proficientes", isEligible: (w) => isWeaponProficient(w, cls, profExtra) };
     }
     return { maxCount: 0, ruleLabel: "", isEligible: () => false };
   }
 
   function getEligibleMasteryWeapons(char, cls, subclass, abilities) {
-    const config = getWeaponMasteryConfig(char, cls, subclass, abilities);
+    const race = getRaceById(char.raceId);
+    const { feats } = computeAbilities(char, race, cls);
+    const config = getWeaponMasteryConfig(char, cls, subclass, abilities, { race, feats });
     if (config.maxCount <= 0) return [];
     const items = getData().items || [];
     return items
@@ -950,7 +1015,7 @@
       .sort((a, b) => a.name.localeCompare(b.name));
   }
 
-  function computeWeaponAttack(weapon, cls, abilities, profBonus) {
+  function computeWeaponAttack(weapon, cls, abilities, profBonus, extra = {}) {
     const props = (weapon.properties || []).map((p) => p.toLowerCase());
     const isRanged = (weapon.type || "").toLowerCase().includes("ranged");
     const isFinesse = props.includes("finesse");
@@ -962,7 +1027,7 @@
       abMod = Math.max(abilities.str.mod, abilities.dex.mod);
     }
 
-    const prof = isWeaponProficient(weapon, cls);
+    const prof = isWeaponProficient(weapon, cls, extra);
     const hitBonus = abMod + (prof ? profBonus : 0);
     const dmgModStr = abMod === 0 ? "" : abMod > 0 ? ` + ${abMod}` : ` - ${Math.abs(abMod)}`;
     const dmgStr = weapon.dmg1 ? `${weapon.dmg1}${dmgModStr} ${weapon.dmgType || ""}`.trim() : "-";
@@ -1249,7 +1314,7 @@
     const features = getUnlockedFeatures(char, cls, subclass);
 
     const allItems = getData().items || [];
-    const masteryConfig = getWeaponMasteryConfig(char, cls, subclass, abilities);
+    const masteryConfig = getWeaponMasteryConfig(char, cls, subclass, abilities, { race, feats });
     const masterySelectedIds = masteryConfig.maxCount > 0
       ? (char.weaponMasteries || []).slice(0, masteryConfig.maxCount)
       : [];
@@ -1269,7 +1334,7 @@
           ...w,
           masteryName,
           masteryActive,
-          attack: computeWeaponAttack(w, cls, abilities, profBonus),
+          attack: computeWeaponAttack(w, cls, abilities, profBonus, { char, race, subclass, feats }),
         };
       });
 

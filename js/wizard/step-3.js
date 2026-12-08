@@ -183,6 +183,30 @@
                                   </select>
                                 </div>
                               ` : ""}
+                              ${chosenFeat.name === "Weapon Master" ? (() => {
+                                const baseWeapons = (R.getData().items || [])
+                                  .filter((it) => it.category === "weapon" && (!it.rarity || it.rarity === "none") && (it.weaponCategory === "simple" || it.weaponCategory === "martial") && R.matchesSourceFilter(it.source, char.sourceFilter))
+                                  .sort((a, b) => a.name.localeCompare(b.name));
+                                const selectedWeapons = Array.isArray(choice.featWeapons) ? choice.featWeapons : [];
+                                return `
+                                  <div style="margin-bottom:8px;">
+                                    <label class="field-label">4 armas proficientes (Weapon Master)</label>
+                                    <div class="grid-2-sm">
+                                      ${[0, 1, 2, 3].map((slotIdx) => {
+                                        const curVal = selectedWeapons[slotIdx] || "";
+                                        return `
+                                          <select data-feat-weapon-slot="${slotIdx}" data-feat-weapon-lvl="${lvl}">
+                                            <option value="">-- Arma ${slotIdx + 1} --</option>
+                                            ${baseWeapons.map((w) => `
+                                              <option value="${esc(w.id)}" ${curVal === w.id ? "selected" : ""}>${esc(I.tItem(w).name)}</option>
+                                            `).join("")}
+                                          </select>
+                                        `;
+                                      }).join("")}
+                                    </div>
+                                  </div>
+                                `;
+                              })() : ""}
                               <div class="trait-text">${esc(chosenFeatOut.description)}</div>
                             </div>
                           `;
@@ -360,6 +384,7 @@
         char.asiChoices[lvl] = char.asiChoices[lvl] || { type: "feat" };
         char.asiChoices[lvl].featId = e.target.value;
         char.asiChoices[lvl].featAbility = "";
+        char.asiChoices[lvl].featWeapons = [];
         actions.commit();
       });
     });
@@ -369,6 +394,19 @@
         const lvl = sel.getAttribute("data-feat-ability");
         if (char.asiChoices[lvl]) {
           char.asiChoices[lvl].featAbility = e.target.value;
+          actions.commit();
+        }
+      });
+    });
+
+    container.querySelectorAll("[data-feat-weapon-slot]").forEach((sel) => {
+      sel.addEventListener("change", (e) => {
+        const lvl = sel.getAttribute("data-feat-weapon-lvl");
+        const slotIdx = parseInt(sel.getAttribute("data-feat-weapon-slot"), 10);
+        if (char.asiChoices[lvl]) {
+          const list = Array.isArray(char.asiChoices[lvl].featWeapons) ? [...char.asiChoices[lvl].featWeapons] : ["", "", "", ""];
+          list[slotIdx] = e.target.value;
+          char.asiChoices[lvl].featWeapons = list;
           actions.commit();
         }
       });
