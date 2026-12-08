@@ -2242,7 +2242,7 @@
                     <tr>
                       <td>
                         <strong>${esc(eqOut.name)}</strong>
-                        ${eq.rarity ? `<span class="badge badge-gold" style="font-size:10px;margin-left:6px;">${esc(eq.rarity)}</span>` : ""}
+                        ${eq.rarity && eq.rarity !== "none" ? `<span class="badge badge-gold" style="font-size:10px;margin-left:6px;">${esc(I.tItemRarity(eq.rarity))}</span>` : ""}
                         ${eq.purchasedQty > 0
                           ? `<span class="badge badge-green" style="font-size:10px;margin-left:6px;" title="Item comprado — ao remover, o valor será estornado automaticamente">Comprado${eq.purchasedQty > 1 ? ` ×${eq.purchasedQty}` : ""}</span>`
                           : ""}
