@@ -1854,6 +1854,7 @@
     const gearMode = char.startingGearMode || "equipment";
     const parsedGear = R.parseStartingEquipment(cls);
     const wealthCfg = cls ? R.STARTING_WEALTH[cls.name] : null;
+    const dmgTier = R.getHigherLevelWealthTier(char.level);
 
     let starterPanelHtml = "";
     if (cls || bg) {
@@ -1924,8 +1925,46 @@
       `;
     }
 
+    let dmgPanelHtml = "";
+    if (dmgTier) {
+      dmgPanelHtml = `
+        <div class="panel">
+          <div class="panel-title">
+            <span>Riqueza Inicial de Nível ${char.level} (DMG 2014 — ${esc(dmgTier.labelTier)})</span>
+            <span class="badge badge-gold">${esc(dmgTier.formulaLabel)}</span>
+          </div>
+          <div class="text-secondary" style="font-size:13px;margin-bottom:10px;">
+            Pela tabela do DMG 2014, além do equipamento/ouro inicial normal, personagens de <strong>${esc(dmgTier.labelTier)}</strong> recebem <strong>${esc(dmgTier.formulaLabel)}</strong> (média: ${dmgTier.avg.toLocaleString("pt-BR")} PO). O valor aplicado é somado ao seu ouro atual.
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+            <button type="button" class="btn btn-sm btn-primary" id="btn-roll-dmg-wealth">Rolar e Somar (${esc(dmgTier.formulaLabel)})</button>
+            <button type="button" class="btn btn-sm btn-secondary" id="btn-avg-dmg-wealth">Somar Média (${dmgTier.avg.toLocaleString("pt-BR")} PO)</button>
+            ${char.lastDmgWealthRoll
+              ? `<span class="badge badge-gold">${char.lastDmgWealthRoll.isAvg
+                ? `Última aplicação (média): +${char.lastDmgWealthRoll.total.toLocaleString("pt-BR")} PO`
+                : `Última rolagem (${esc(char.lastDmgWealthRoll.tier)}): +${char.lastDmgWealthRoll.total.toLocaleString("pt-BR")} PO (${char.lastDmgWealthRoll.baseGp} + ${char.lastDmgWealthRoll.rolls.join("+")} × ${dmgTier.mult})`}</span>`
+              : ""}
+          </div>
+          <div style="padding-top:10px;border-top:1px solid var(--border-subtle);">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+              <strong style="font-size:12.5px;">Itens Mágicos Sugeridos:</strong>
+              ${dmgTier.magicItems.map((m) => `<span class="badge badge-gold">${esc(m.label)}</span>`).join("")}
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <input type="text" id="dmg-magic-item-name" placeholder="Nome do item mágico (ex.: Bag of Holding, +1 Longsword)..." style="flex:2;min-width:200px;" />
+              <select id="dmg-magic-item-rarity" aria-label="Raridade do item mágico" style="flex:1;min-width:130px;">
+                ${["Comum", "Incomum", "Raro", "Muito Raro", "Lendário"].map((r) => `<option value="${r}" ${r === dmgTier.defaultRarity ? "selected" : ""}>${r}</option>`).join("")}
+              </select>
+              <button type="button" class="btn btn-sm btn-primary" id="btn-add-dmg-magic-item">+ Adicionar Item Mágico</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     return `
       ${starterPanelHtml}
+      ${dmgPanelHtml}
 
       <div class="split-view">
         <div class="panel">
@@ -1995,6 +2034,7 @@
                     <tr>
                       <td>
                         <strong>${esc(eq.name)}</strong>
+                        ${eq.rarity ? `<span class="badge badge-gold" style="font-size:10px;margin-left:6px;">${esc(eq.rarity)}</span>` : ""}
                         ${eq.category === "weapon" ? `<div class="muted" style="font-size:11px;">${esc(eq.dmg1 || "")} ${esc(eq.dmgType || "")}</div>` : ""}
                         ${eq.category === "armor" ? `<div class="muted" style="font-size:11px;">CA ${eq.ac} (${eq.armorType})</div>` : ""}
                       </td>
@@ -2089,6 +2129,47 @@
       char.lastWealthRoll = null;
       char.currency = { cp: 0, sp: 0, ep: 0, gp: cfg.avg, pp: 0 };
       actions.toast(`Ouro inicial definido para a média: ${cfg.avg} PO!`);
+      actions.commit();
+    });
+
+    container.querySelector("#btn-roll-dmg-wealth")?.addEventListener("click", () => {
+      const res = R.rollHigherLevelWealth(char.level);
+      if (!res) return;
+      char.lastDmgWealthRoll = { ...res, isAvg: false };
+      char.currency = char.currency || { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 };
+      char.currency.gp = (Number(char.currency.gp) || 0) + res.total;
+      actions.toast(`+${res.total.toLocaleString("pt-BR")} PO (DMG) somados! Total: ${char.currency.gp.toLocaleString("pt-BR")} PO.`);
+      actions.commit();
+    });
+
+    container.querySelector("#btn-avg-dmg-wealth")?.addEventListener("click", () => {
+      const tier = R.getHigherLevelWealthTier(char.level);
+      if (!tier) return;
+      char.lastDmgWealthRoll = { tier: tier.tier, total: tier.avg, isAvg: true };
+      char.currency = char.currency || { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 };
+      char.currency.gp = (Number(char.currency.gp) || 0) + tier.avg;
+      actions.toast(`+${tier.avg.toLocaleString("pt-BR")} PO (média DMG) somados! Total: ${char.currency.gp.toLocaleString("pt-BR")} PO.`);
+      actions.commit();
+    });
+
+    container.querySelector("#btn-add-dmg-magic-item")?.addEventListener("click", () => {
+      const nameInp = container.querySelector("#dmg-magic-item-name");
+      const raritySel = container.querySelector("#dmg-magic-item-rarity");
+      const name = (nameInp?.value || "").trim();
+      if (!name) return;
+      const rarity = raritySel?.value || "Incomum";
+      char.equipment.push({
+        uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+        id: "magic_" + Date.now(),
+        name,
+        category: "gear",
+        magic: true,
+        rarity,
+        qty: 1,
+        equipped: false,
+        custom: true,
+      });
+      actions.toast(`Item mágico "${name}" (${rarity}) adicionado ao inventário!`);
       actions.commit();
     });
 
