@@ -1180,7 +1180,22 @@ ITEM_TYPE_LABELS = {
     "FD": "Food & Drink",
     "MNT": "Mount",
     "VEH": "Vehicle",
+    "SHP": "Vehicle (Water)",
+    "AIR": "Vehicle (Air)",
+    "SPC": "Vehicle (Space)",
     "TG": "Trade Good",
+    "RG": "Ring",
+    "RD": "Rod",
+    "WD": "Wand",
+    "SC": "Scroll",
+    "ST": "Staff",
+    "$G": "Gemstone",
+    "$A": "Art Object",
+    "$C": "Coinage",
+    "TAH": "Tack and Harness",
+    "EXP": "Explosive",
+    "OTH": "Other",
+    "GV": "Generic Variant",
 }
 
 PROP_MAP = {
@@ -1213,6 +1228,67 @@ DMG_TYPE_MAP = {
 }
 
 
+def _apply_item_entries_mod(entries, mod):
+    result = copy.deepcopy(list(entries or []))
+    ops = mod if isinstance(mod, list) else [mod]
+    for op in ops:
+        if not isinstance(op, dict):
+            continue
+        mode = op.get("mode")
+        items = copy.deepcopy(op.get("items"))
+        item_list = items if isinstance(items, list) else ([items] if items is not None else [])
+        if mode == "appendArr":
+            result.extend(item_list)
+        elif mode == "insertArr":
+            idx = op.get("index", len(result))
+            if idx < 0:
+                idx = max(0, len(result) + idx + 1)
+            result[idx:idx] = item_list
+        elif mode == "replaceArr":
+            rep = op.get("replace")
+            if isinstance(rep, dict) and "index" in rep:
+                idx = rep["index"]
+                if 0 <= idx < len(result):
+                    result[idx:idx + 1] = item_list
+            elif isinstance(rep, str):
+                new_res = []
+                replaced = False
+                for e in result:
+                    if isinstance(e, dict) and e.get("name") == rep and not replaced:
+                        new_res.extend(item_list)
+                        replaced = True
+                    else:
+                        new_res.append(e)
+                if not replaced:
+                    new_res.extend(item_list)
+                result = new_res
+        elif mode == "removeArr":
+            names = op.get("names", [])
+            if isinstance(names, str):
+                names = [names]
+            name_set = set(names)
+            result = [e for e in result if not (isinstance(e, dict) and e.get("name") in name_set)]
+    return result
+
+
+def resolve_item_copy(it, item_lookup, depth=0):
+    if "_copy" not in it or depth > 5:
+        return it
+    cp = it["_copy"]
+    parent = item_lookup.get((cp.get("name"), cp.get("source")))
+    if not parent:
+        return it
+    parent_resolved = resolve_item_copy(parent, item_lookup, depth + 1)
+    merged = copy.deepcopy(parent_resolved)
+    for k, v in it.items():
+        if k != "_copy":
+            merged[k] = copy.deepcopy(v)
+    mod = cp.get("_mod") or {}
+    if "entries" in mod and "entries" not in it:
+        merged["entries"] = _apply_item_entries_mod(parent_resolved.get("entries", []), mod["entries"])
+    return merged
+
+
 def normalize_item_obj(it, is_homebrew=False):
     name = it.get("name", "")
     source = it.get("source", "PHB")
@@ -1222,10 +1298,26 @@ def normalize_item_obj(it, is_homebrew=False):
         cat = "weapon"
     elif it.get("armor") or itype in ("LA", "MA", "HA", "S"):
         cat = "armor"
-    elif itype in ("AT", "G", "GS", "INS", "SCF", "T", "A", "AF", "P", "MNT", "VEH") or it.get("packContents"):
-        cat = "gear"
     else:
-        return None
+        cat = "gear"
+
+    if itype in ITEM_TYPE_LABELS:
+        type_label = ITEM_TYPE_LABELS[itype]
+    elif itype:
+        type_label = itype
+    elif it.get("staff"):
+        type_label = "Staff"
+    elif it.get("poison"):
+        type_label = "Poison"
+    elif it.get("tattoo"):
+        type_label = "Wondrous Item (Tattoo)"
+    elif it.get("wondrous"):
+        type_label = "Wondrous Item"
+    else:
+        type_label = "Gear"
+
+    raw_rarity = (it.get("rarity") or "none").strip()
+    rarity = "none" if raw_rarity.lower() in ("", "none") else raw_rarity.lower()
 
     iid = make_id(name, source)
     val_cp = it.get("value", 0) or 0
@@ -1243,12 +1335,33 @@ def normalize_item_obj(it, is_homebrew=False):
         "name": name,
         "source": source,
         "category": cat,
-        "type": ITEM_TYPE_LABELS.get(itype, itype or "Gear"),
+        "type": type_label,
+        "rarity": rarity,
         "weight": it.get("weight", 0) or 0,
         "value": val_str,
     }
     if is_homebrew:
         entry["homebrew"] = True
+
+    req_attune = it.get("reqAttune")
+    if req_attune:
+        entry["attunement"] = clean_tags(req_attune) if isinstance(req_attune, str) else True
+
+    raw_entries = list(it.get("entries") or [])
+    if it.get("additionalEntries"):
+        raw_entries.extend(it["additionalEntries"])
+    desc = flatten_entries(raw_entries)
+    if it.get("packContents"):
+        pack_items = []
+        for pk in it["packContents"]:
+            if isinstance(pk, str):
+                pack_items.append(pk.split("|")[0])
+            elif isinstance(pk, dict) and "item" in pk:
+                q = pk.get("quantity", 1)
+                iname = pk["item"].split("|")[0]
+                pack_items.append(f"{q}x {iname}" if q > 1 else iname)
+        if pack_items:
+            desc = ("Includes: " + ", ".join(pack_items) + ("\n" + desc if desc else "")).strip()
 
     if cat == "weapon":
         props = []
@@ -1264,6 +1377,8 @@ def normalize_item_obj(it, is_homebrew=False):
             "range": it.get("range", ""),
             "mastery": it.get("mastery", ""),
         })
+        if desc:
+            entry["description"] = desc
     elif cat == "armor":
         entry.update({
             "armorType": itype,
@@ -1271,19 +1386,9 @@ def normalize_item_obj(it, is_homebrew=False):
             "strength": it.get("strength", ""),
             "stealth": bool(it.get("stealth", False)),
         })
+        if desc:
+            entry["description"] = desc
     else:
-        desc = flatten_entries(it.get("entries", []))
-        if it.get("packContents"):
-            pack_items = []
-            for pk in it["packContents"]:
-                if isinstance(pk, str):
-                    pack_items.append(pk.split("|")[0])
-                elif isinstance(pk, dict) and "item" in pk:
-                    q = pk.get("quantity", 1)
-                    iname = pk["item"].split("|")[0]
-                    pack_items.append(f"{q}x {iname}" if q > 1 else iname)
-            if pack_items:
-                desc = ("Includes: " + ", ".join(pack_items) + ("\n" + desc if desc else "")).strip()
         entry["description"] = desc
 
     return entry
@@ -1293,20 +1398,17 @@ def process_items():
     raw_base = fetch_json("items-base.json")
     raw_items = fetch_json("items.json")
 
-    allowed_item_sources = {"PHB", "XGE", "TCE", "ERLW", "SCAG", "DMG"}
+    raw_list = [
+        it for it in (raw_base.get("baseitem", []) + raw_items.get("item", []))
+        if isinstance(it, dict)
+    ]
+    item_lookup = {(it.get("name"), it.get("source")): it for it in raw_list}
+
     all_raw = []
-    for src_list in (raw_base.get("baseitem", []), raw_items.get("item", [])):
-        for it in src_list:
-            if not isinstance(it, dict):
-                continue
-            if not is_official_2014(it):
-                continue
-            if it.get("source") not in allowed_item_sources:
-                continue
-            rarity = it.get("rarity", "none")
-            if rarity not in ("none", "None", "", "unknown"):
-                continue
-            all_raw.append(it)
+    for it in raw_list:
+        if not is_official_2014(it):
+            continue
+        all_raw.append(resolve_item_copy(it, item_lookup))
 
     out = []
     seen_ids = set()
@@ -1685,6 +1787,7 @@ def main():
     parser = argparse.ArgumentParser(description="Fetch 5etools 2014 data and merge local homebrews.")
     parser.add_argument("--homebrew", action="store_true", help="Only re-merge data/homebrew/*.json into existing local JSONs (offline).")
     parser.add_argument("--races-only", action="store_true", help="Re-fetch races from 5etools and reuse existing classes/backgrounds/feats/items/spells JSONs.")
+    parser.add_argument("--items-only", action="store_true", help="Re-fetch items from 5etools and reuse existing races/classes/backgrounds/feats/spells JSONs.")
     args = parser.parse_args()
 
     if args.homebrew:
@@ -1708,6 +1811,17 @@ def main():
         spells = load_existing_json("spells")
         _, classes, backgrounds, feats, items, spells = strip_homebrew(
             [], classes, backgrounds, feats, items, spells
+        )
+    elif args.items_only:
+        print("Fetching 5etools 2014 items and reloading other local datasets...")
+        races = load_existing_json("races")
+        classes = load_existing_json("classes")
+        backgrounds = load_existing_json("backgrounds")
+        feats = load_existing_json("feats")
+        items = process_items()
+        spells = load_existing_json("spells")
+        races, classes, backgrounds, feats, _, spells = strip_homebrew(
+            races, classes, backgrounds, feats, [], spells
         )
     else:
         print("Fetching 5etools 2014 data...")
