@@ -923,6 +923,45 @@
     return item;
   }
 
+  const PT_SPELL_SCHOOLS = {
+    Abjuration: "Abjuração",
+    Conjuration: "Conjuração",
+    Divination: "Adivinhação",
+    Enchantment: "Encantamento",
+    Evocation: "Evocação",
+    Illusion: "Ilusão",
+    Necromancy: "Necromancia",
+    Transmutation: "Transmutação",
+  };
+
+  function tSpellSchool(school) {
+    if (!school || !isPt()) return school || "";
+    return PT_SPELL_SCHOOLS[school] || school;
+  }
+
+  function tSpell(spell) {
+    if (!spell) return spell;
+    if (!isPt() || spell.source === "Xyleff") return spell;
+    const hit = global.DND_I18N_SPELLS && global.DND_I18N_SPELLS[spell.id];
+    const school = tSpellSchool(spell.school);
+    if (hit) {
+      return {
+        ...spell,
+        name: hit.name || spell.name,
+        school,
+        time: hit.time || spell.time,
+        range: hit.range || spell.range,
+        components: hit.components || spell.components,
+        duration: hit.duration || spell.duration,
+        description: hit.description || spell.description,
+      };
+    }
+    return {
+      ...spell,
+      school,
+    };
+  }
+
   global.DND_I18N = {
     getLang,
     setLang,
@@ -951,5 +990,7 @@
     tClassFeature,
     tFeat,
     tItem,
+    tSpellSchool,
+    tSpell,
   };
 })(window);

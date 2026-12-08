@@ -272,16 +272,32 @@
                 ` : ""}
                 ${selectedSpells.length === 0
                   ? `<div class="muted" style="font-size:12px;">Nenhuma magia selecionada.</div>`
-                  : [0,1,2,3,4,5,6,7,8,9].map((lvl) => {
+                  : `${[0,1,2,3,4,5,6,7,8,9].map((lvl) => {
                       const grp = selectedSpells.filter((s) => s.level === lvl);
                       if (!grp.length) return "";
                       return `
                         <div style="margin-bottom:6px;font-size:12px;">
                           <strong>${lvl === 0 ? "Truques" : `${lvl}º Círculo`}:</strong>
-                          ${grp.map((s) => `${esc(s.name)}${s.concentration ? " (C)" : ""}${s.ritual ? " (R)" : ""}`).join(", ")}
+                          ${grp.map((s) => `${esc(I.tSpell(s).name)}${s.concentration ? " (C)" : ""}${s.ritual ? " (R)" : ""}`).join(", ")}
                         </div>
                       `;
-                    }).join("")
+                    }).join("")}
+                    <div style="margin-top:10px;border-top:1px solid var(--border-color);padding-top:8px;">
+                      ${selectedSpells
+                        .slice()
+                        .sort((a, b) => a.level - b.level || I.tSpell(a).name.localeCompare(I.tSpell(b).name))
+                        .map((s) => {
+                          const spOut = I.tSpell(s);
+                          const lvlLbl = s.level === 0 ? "Truque" : `${s.level}º Círculo`;
+                          return `
+                            <div class="trait-item">
+                              <h4>${esc(spOut.name)} <span class="muted">(${lvlLbl} • ${esc(spOut.school)}${s.concentration ? " • C" : ""}${s.ritual ? " • R" : ""})</span></h4>
+                              <div class="muted" style="font-size:11px;margin-bottom:3px;">${esc(spOut.time)} • ${esc(spOut.range)} • ${esc(spOut.components || "-")} • ${esc(spOut.duration)}</div>
+                              <div class="trait-text">${esc(spOut.description)}</div>
+                            </div>
+                          `;
+                        }).join("")}
+                    </div>`
                 }
               </div>
             ` : ""}
@@ -402,7 +418,7 @@
 
     // Spell table rows
     const spellRows = [];
-    const cantrips = selectedSpells.filter((s) => s.level === 0).map((s) => s.name);
+    const cantrips = selectedSpells.filter((s) => s.level === 0).map((s) => I.tSpell(s).name);
     spellRows.push(`| Truques | – | ${cantrips.join(", ")} |`);
     const maxLvlToRender = Math.max(
       3,
@@ -420,12 +436,24 @@
       }
       const spNames = selectedSpells
         .filter((s) => s.level === lvl)
-        .map((s) => `${s.name}${s.concentration ? " (C)" : ""}${s.ritual ? " (R)" : ""}`)
+        .map((s) => `${I.tSpell(s).name}${s.concentration ? " (C)" : ""}${s.ritual ? " (R)" : ""}`)
         .join(", ");
       if (lvl <= 3 || slotStr || spNames) {
         spellRows.push(`| ${lvl}º | ${slotStr} | ${spNames} |`);
       }
     }
+
+    const spellDetailLines = selectedSpells
+      .slice()
+      .sort((a, b) => a.level - b.level || I.tSpell(a).name.localeCompare(I.tSpell(b).name))
+      .map((s) => {
+        const spOut = I.tSpell(s);
+        const lvlLbl = s.level === 0 ? "Truque" : `${s.level}º círculo`;
+        const tags = `${s.concentration ? " (C)" : ""}${s.ritual ? " (R)" : ""}`;
+        const cleanDesc = String(spOut.description || "").replace(/\s+/g, " ").trim();
+        const meta = [lvlLbl, spOut.school, spOut.time, spOut.range, spOut.components, spOut.duration].filter(Boolean).join(" • ");
+        return `- **${spOut.name}**${tags} *(${meta})*: ${cleanDesc}`;
+      });
 
     const equipLines = (char.equipment || []).length > 0
       ? char.equipment.map((e) => `- ${e.qty > 1 ? `${e.qty}x ` : ""}${I.tItem(e).name}${e.equipped ? " *(Equipado)*" : ""}`)
@@ -552,6 +580,7 @@
       "| Nível | Espaços | Magias |",
       "|---|---|---|",
       ...spellRows,
+      ...(spellDetailLines.length ? ["", "#### Descrições das Magias", ...spellDetailLines] : []),
       "",
       "### Equipamento e Itens Mágicos",
       ...equipLines,
