@@ -2584,7 +2584,7 @@
               <span>Mostrar apenas magias da lista de <strong>${esc(spellListClass)}</strong></span>
             </label>
           ` : ""}
-          <div class="scroll-list" style="max-height:480px;">
+          <div class="scroll-list" id="step8-spell-list" style="max-height:480px;">
             ${filtered.map((sp) => {
               const isSelected = (char.spells || []).includes(sp.id);
               const expanded = uiState.expandedSpells.has(sp.id);
@@ -2661,13 +2661,33 @@
     container.querySelectorAll("[data-toggle-spell-desc]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const id = btn.getAttribute("data-toggle-spell-desc");
-        if (uiState.expandedSpells.has(id)) uiState.expandedSpells.delete(id);
-        else uiState.expandedSpells.add(id);
-        actions.renderStepOnly();
+        const card = btn.closest(".spell-card");
+        if (!card) return;
+        const isExpanded = uiState.expandedSpells.has(id);
+        if (isExpanded) {
+          uiState.expandedSpells.delete(id);
+          btn.textContent = "Detalhes";
+          card.querySelector(".spell-desc")?.remove();
+        } else {
+          const sp = R.getData().spells.find((x) => x.id === id);
+          if (!sp) return;
+          const spOut = I.tSpell(sp);
+          uiState.expandedSpells.add(id);
+          btn.textContent = "Ocultar";
+          const descEl = document.createElement("div");
+          descEl.className = "spell-desc";
+          descEl.innerHTML = `
+            <div><strong>Componentes:</strong> ${esc(spOut.components || "-")} | <strong>Duração:</strong> ${esc(spOut.duration)}</div>
+            <div style="margin-top:6px;">${esc(spOut.description)}</div>
+          `;
+          card.appendChild(descEl);
+        }
       });
     });
     container.querySelectorAll("[data-toggle-spell]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        const listEl = container.querySelector("#step8-spell-list");
+        uiState.spellListScrollTop = listEl ? listEl.scrollTop : 0;
         const id = btn.getAttribute("data-toggle-spell");
         let list = [...(char.spells || [])];
         if (list.includes(id)) list = list.filter((x) => x !== id);
@@ -2676,6 +2696,11 @@
         actions.commit();
       });
     });
+    const spellListEl = container.querySelector("#step8-spell-list");
+    if (spellListEl && typeof uiState.spellListScrollTop === "number") {
+      spellListEl.scrollTop = uiState.spellListScrollTop;
+      uiState.spellListScrollTop = null;
+    }
   }
 
   // --- STEP 9: Personalidade & História (Opcional) ---
