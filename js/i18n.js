@@ -872,17 +872,16 @@
 
   function tClassFeature(f) {
     if (!f || !isPt() || f.source === "Xyleff") return f;
-    const exactMap = global.DND_I18N_CLASS_FEATURES;
-    if (exactMap) {
-      const exactKey = `${f.name || ""}\u0000${f.text || ""}`;
-      const exactHit = exactMap[exactKey];
-      if (exactHit) {
-        return {
-          ...f,
-          name: exactHit.name,
-          text: exactHit.text,
-        };
-      }
+    const exactKey = `${f.name || ""}\u0000${f.text || ""}`;
+    const exactHit =
+      (global.DND_I18N_CLASS_FEATURES && global.DND_I18N_CLASS_FEATURES[exactKey]) ||
+      (global.DND_I18N_SUBCLASS_FEATURES && global.DND_I18N_SUBCLASS_FEATURES[exactKey]);
+    if (exactHit) {
+      return {
+        ...f,
+        name: exactHit.name,
+        text: exactHit.text,
+      };
     }
     // Fallback: direct match or match base name before ":" (e.g., "Fighting Style: Archery")
     const baseName = (f.name || "").split(":")[0].trim();
