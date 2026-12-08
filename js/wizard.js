@@ -153,6 +153,7 @@
     spellClassOnly: true,
     expandedSpells: new Set(),
     featSearchByLevel: {},
+    dmgMagicDrafts: {},
   };
 
   // --- STEP 1: Conceito & Nível ---
@@ -1927,6 +1928,18 @@
 
     let dmgPanelHtml = "";
     if (dmgTier) {
+      const dmgSlots = [];
+      (dmgTier.magicItems || []).forEach((group) => {
+        for (let i = 1; i <= group.count; i++) {
+          dmgSlots.push({
+            key: `${dmgTier.tier}_${group.rarity}_${i}`,
+            rarity: group.rarity,
+            label: group.count > 1 ? `Item ${group.rarity} ${i}` : `Item ${group.rarity}`,
+          });
+        }
+      });
+      const openSlotsCount = dmgSlots.filter((s) => !char.equipment.some((e) => e.dmgSlotKey === s.key)).length;
+
       dmgPanelHtml = `
         <div class="panel">
           <div class="panel-title">
@@ -1950,13 +1963,31 @@
               <strong style="font-size:12.5px;">Itens Mágicos Sugeridos:</strong>
               ${dmgTier.magicItems.map((m) => `<span class="badge badge-gold">${esc(m.label)}</span>`).join("")}
             </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-              <input type="text" id="dmg-magic-item-name" placeholder="Nome do item mágico (ex.: Bag of Holding, +1 Longsword)..." style="flex:2;min-width:200px;" />
-              <select id="dmg-magic-item-rarity" aria-label="Raridade do item mágico" style="flex:1;min-width:130px;">
-                ${dmgTier.magicItems.map((m) => m.rarity).map((r) => `<option value="${esc(r)}" ${r === dmgTier.defaultRarity ? "selected" : ""}>${esc(r)}</option>`).join("")}
-              </select>
-              <button type="button" class="btn btn-sm btn-primary" id="btn-add-dmg-magic-item">+ Adicionar Item Mágico</button>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              ${dmgSlots.map((slot) => {
+                const addedItem = char.equipment.find((e) => e.dmgSlotKey === slot.key);
+                if (addedItem) {
+                  return `
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                      <span class="badge badge-gold" style="min-width:120px;text-align:center;">${esc(slot.label)}</span>
+                      <span class="badge badge-green">✓ ${esc(addedItem.name)}</span>
+                      <span class="muted" style="font-size:11.5px;">(remova do inventário para alterar)</span>
+                    </div>
+                  `;
+                }
+                const draftVal = uiState.dmgMagicDrafts[slot.key] || "";
+                return `
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                    <span class="badge badge-gold" style="min-width:120px;text-align:center;">${esc(slot.label)}</span>
+                    <input type="text" data-dmg-slot-input="${esc(slot.key)}" value="${esc(draftVal)}" placeholder="Nome do ${esc(slot.label.toLowerCase())} (ex.: Bag of Holding, +1 Longsword)..." style="flex:1;min-width:180px;" />
+                    <button type="button" class="btn btn-sm btn-secondary" data-dmg-slot-add="${esc(slot.key)}" data-dmg-slot-rarity="${esc(slot.rarity)}">+ Adicionar</button>
+                  </div>
+                `;
+              }).join("")}
             </div>
+            ${openSlotsCount > 1
+              ? `<div style="margin-top:10px;"><button type="button" class="btn btn-sm btn-primary" id="btn-add-all-dmg-magic-items">Adicionar Todos Preenchidos</button></div>`
+              : ""}
           </div>
         </div>
       `;
@@ -2102,7 +2133,8 @@
       const cls = R.getClassById(char.classId);
       const bg = R.getBackgroundById(char.backgroundId);
       const { items, bgGp } = R.resolveEquipmentEntries(char, cls, bg);
-      char.equipment = items;
+      const keptMagic = (char.equipment || []).filter((e) => e.magic);
+      char.equipment = [...items, ...keptMagic];
       if (bgGp > 0) {
         char.currency = char.currency || { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 };
         char.currency.gp = bgGp;
@@ -2152,29 +2184,62 @@
       actions.commit();
     });
 
-    container.querySelector("#btn-add-dmg-magic-item")?.addEventListener("click", () => {
-      const tier = R.getHigherLevelWealthTier(char.level);
-      if (!tier) return;
-      const nameInp = container.querySelector("#dmg-magic-item-name");
-      const raritySel = container.querySelector("#dmg-magic-item-rarity");
-      const name = (nameInp?.value || "").trim();
-      if (!name) return;
-      const allowedRarities = tier.magicItems.map((m) => m.rarity);
-      const selectedRarity = raritySel?.value || tier.defaultRarity;
-      const rarity = allowedRarities.includes(selectedRarity) ? selectedRarity : tier.defaultRarity;
+    container.querySelectorAll("[data-dmg-slot-input]").forEach((inp) => {
+      inp.addEventListener("input", (e) => {
+        const key = inp.getAttribute("data-dmg-slot-input");
+        uiState.dmgMagicDrafts[key] = e.target.value;
+      });
+    });
+
+    const addDmgMagicSlot = (slotKey, rarity, name) => {
+      const cleanName = (name || "").trim();
+      if (!cleanName) return false;
+      if (char.equipment.some((e) => e.dmgSlotKey === slotKey)) return false;
       char.equipment.push({
-        uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
-        id: "magic_" + Date.now(),
-        name,
+        uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        id: "magic_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+        name: cleanName,
         category: "gear",
         magic: true,
         rarity,
+        dmgSlotKey: slotKey,
         qty: 1,
         equipped: false,
         custom: true,
       });
-      actions.toast(`Item mágico "${name}" (${rarity}) adicionado ao inventário!`);
-      actions.commit();
+      delete uiState.dmgMagicDrafts[slotKey];
+      return true;
+    };
+
+    container.querySelectorAll("[data-dmg-slot-add]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const slotKey = btn.getAttribute("data-dmg-slot-add");
+        const rarity = btn.getAttribute("data-dmg-slot-rarity") || "Incomum";
+        const inp = container.querySelector(`[data-dmg-slot-input="${slotKey}"]`);
+        const name = (inp?.value || uiState.dmgMagicDrafts[slotKey] || "").trim();
+        if (!name) return;
+        if (addDmgMagicSlot(slotKey, rarity, name)) {
+          actions.toast(`Item mágico "${name}" (${rarity}) adicionado ao inventário!`);
+          actions.commit();
+        }
+      });
+    });
+
+    container.querySelector("#btn-add-all-dmg-magic-items")?.addEventListener("click", () => {
+      let addedCount = 0;
+      container.querySelectorAll("[data-dmg-slot-add]").forEach((btn) => {
+        const slotKey = btn.getAttribute("data-dmg-slot-add");
+        const rarity = btn.getAttribute("data-dmg-slot-rarity") || "Incomum";
+        const inp = container.querySelector(`[data-dmg-slot-input="${slotKey}"]`);
+        const name = (inp?.value || uiState.dmgMagicDrafts[slotKey] || "").trim();
+        if (name && addDmgMagicSlot(slotKey, rarity, name)) {
+          addedCount++;
+        }
+      });
+      if (addedCount > 0) {
+        actions.toast(`${addedCount} ${addedCount === 1 ? "item mágico adicionado" : "itens mágicos adicionados"} ao inventário!`);
+        actions.commit();
+      }
     });
 
     container.querySelector("#item-search")?.addEventListener("input", (e) => {
