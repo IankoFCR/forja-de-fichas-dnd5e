@@ -2089,23 +2089,32 @@
                   return `
                     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                       <span class="badge badge-gold" style="min-width:120px;text-align:center;">${esc(slot.label)}</span>
-                      <span class="badge badge-green">✓ ${esc(addedItem.name)}</span>
+                      <span class="badge badge-green">✓ ${esc(I.tItem(addedItem).name)}</span>
                       <span class="muted" style="font-size:11.5px;">(remova do inventário para alterar)</span>
                     </div>
                   `;
                 }
-                const draftVal = uiState.dmgMagicDrafts[slot.key] || "";
+                const rarityKeyMap = { Comum: "common", Incomum: "uncommon", Raro: "rare", "Muito Raro": "very rare", "Lendário": "legendary" };
+                const rarityKey = rarityKeyMap[slot.rarity] || "uncommon";
+                const pool = items
+                  .filter((it) => (it.rarity || "none") === rarityKey)
+                  .slice()
+                  .sort((a, b) => I.tItem(a).name.localeCompare(I.tItem(b).name, "pt-BR"));
+                const selectedId = uiState.dmgMagicDrafts[slot.key] || "";
                 return `
                   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                     <span class="badge badge-gold" style="min-width:120px;text-align:center;">${esc(slot.label)}</span>
-                    <input type="text" data-dmg-slot-input="${esc(slot.key)}" value="${esc(draftVal)}" placeholder="Nome do ${esc(slot.label.toLowerCase())} (ex.: Bag of Holding, +1 Longsword)..." style="flex:1;min-width:180px;" />
+                    <select data-dmg-slot-select="${esc(slot.key)}" aria-label="${esc(slot.label)}" style="flex:1;min-width:200px;">
+                      <option value="">-- Selecione um item (${esc(slot.rarity)}) --</option>
+                      ${pool.map((it) => `<option value="${esc(it.id)}" ${selectedId === it.id ? "selected" : ""}>${esc(I.tItem(it).name)} (${esc(it.source)})</option>`).join("")}
+                    </select>
                     <button type="button" class="btn btn-sm btn-secondary" data-dmg-slot-add="${esc(slot.key)}" data-dmg-slot-rarity="${esc(slot.rarity)}">+ Adicionar</button>
                   </div>
                 `;
               }).join("")}
             </div>
             ${openSlotsCount > 1
-              ? `<div style="margin-top:10px;"><button type="button" class="btn btn-sm btn-primary" id="btn-add-all-dmg-magic-items">Adicionar Todos Preenchidos</button></div>`
+              ? `<div style="margin-top:10px;"><button type="button" class="btn btn-sm btn-primary" id="btn-add-all-dmg-magic-items">Adicionar Todos Selecionados</button></div>`
               : ""}
           </div>
         </div>
@@ -2368,42 +2377,39 @@
       actions.commit();
     });
 
-    container.querySelectorAll("[data-dmg-slot-input]").forEach((inp) => {
-      inp.addEventListener("input", (e) => {
-        const key = inp.getAttribute("data-dmg-slot-input");
+    container.querySelectorAll("[data-dmg-slot-select]").forEach((sel) => {
+      sel.addEventListener("change", (e) => {
+        const key = sel.getAttribute("data-dmg-slot-select");
         uiState.dmgMagicDrafts[key] = e.target.value;
       });
     });
 
-    const addDmgMagicSlot = (slotKey, rarity, name) => {
-      const cleanName = (name || "").trim();
-      if (!cleanName) return false;
-      if (char.equipment.some((e) => e.dmgSlotKey === slotKey)) return false;
+    const addDmgMagicSlot = (slotKey, itemId) => {
+      const it = R.getData().items.find((x) => x.id === itemId);
+      if (!it) return null;
+      if (char.equipment.some((e) => e.dmgSlotKey === slotKey)) return null;
       char.equipment.push({
+        ...it,
         uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-        id: "magic_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
-        name: cleanName,
-        category: "gear",
         magic: true,
-        rarity,
         dmgSlotKey: slotKey,
         qty: 1,
-        equipped: false,
-        custom: true,
+        equipped: it.category === "weapon" || it.category === "armor",
       });
       delete uiState.dmgMagicDrafts[slotKey];
-      return true;
+      return it;
     };
 
     container.querySelectorAll("[data-dmg-slot-add]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const slotKey = btn.getAttribute("data-dmg-slot-add");
         const rarity = btn.getAttribute("data-dmg-slot-rarity") || "Incomum";
-        const inp = container.querySelector(`[data-dmg-slot-input="${slotKey}"]`);
-        const name = (inp?.value || uiState.dmgMagicDrafts[slotKey] || "").trim();
-        if (!name) return;
-        if (addDmgMagicSlot(slotKey, rarity, name)) {
-          actions.toast(`Item mágico "${name}" (${rarity}) adicionado ao inventário!`);
+        const sel = container.querySelector(`[data-dmg-slot-select="${slotKey}"]`);
+        const itemId = (sel?.value || uiState.dmgMagicDrafts[slotKey] || "").trim();
+        if (!itemId) return;
+        const added = addDmgMagicSlot(slotKey, itemId);
+        if (added) {
+          actions.toast(`Item mágico "${I.tItem(added).name}" (${rarity}) adicionado ao inventário!`);
           actions.commit();
         }
       });
@@ -2413,10 +2419,9 @@
       let addedCount = 0;
       container.querySelectorAll("[data-dmg-slot-add]").forEach((btn) => {
         const slotKey = btn.getAttribute("data-dmg-slot-add");
-        const rarity = btn.getAttribute("data-dmg-slot-rarity") || "Incomum";
-        const inp = container.querySelector(`[data-dmg-slot-input="${slotKey}"]`);
-        const name = (inp?.value || uiState.dmgMagicDrafts[slotKey] || "").trim();
-        if (name && addDmgMagicSlot(slotKey, rarity, name)) {
+        const sel = container.querySelector(`[data-dmg-slot-select="${slotKey}"]`);
+        const itemId = (sel?.value || uiState.dmgMagicDrafts[slotKey] || "").trim();
+        if (itemId && addDmgMagicSlot(slotKey, itemId)) {
           addedCount++;
         }
       });
