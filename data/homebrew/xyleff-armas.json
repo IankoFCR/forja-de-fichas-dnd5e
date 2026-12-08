@@ -1,0 +1,962 @@
+{
+  "_meta": {
+    "sources": [
+      {
+        "json": "Xyleff",
+        "abbreviation": "XYL",
+        "full": "Armas, Maestrias e Propriedades (Xyleff)"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Cestus",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "simple",
+      "dmg1": "1",
+      "dmgType": "B",
+      "property": [
+        "L",
+        "Corporal"
+      ],
+      "mastery": "Ágil",
+      "weight": 1.0,
+      "value": 1000
+    },
+    {
+      "name": "Katar",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "simple",
+      "dmg1": "1",
+      "dmgType": "P",
+      "property": [
+        "L",
+        "Corporal"
+      ],
+      "mastery": "Afligir",
+      "weight": 1.0,
+      "value": 1000
+    },
+    {
+      "name": "Bagh Nakh",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "simple",
+      "dmg1": "1",
+      "dmgType": "S",
+      "property": [
+        "L",
+        "Corporal"
+      ],
+      "mastery": "Drenar",
+      "weight": 1.0,
+      "value": 1000
+    },
+    {
+      "name": "Tonfa",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1",
+      "dmgType": "B",
+      "property": [
+        "L",
+        "Corporal",
+        "F"
+      ],
+      "mastery": "Aparar",
+      "weight": 2,
+      "value": 2000
+    },
+    {
+      "name": "Tekko-kagi",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1",
+      "dmgType": "S",
+      "property": [
+        "L",
+        "Corporal",
+        "F"
+      ],
+      "mastery": "Desarmar",
+      "weight": 2,
+      "value": 2000
+    },
+    {
+      "name": "Lu Jiao Dao",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1",
+      "dmgType": "S",
+      "property": [
+        "L",
+        "Corporal",
+        "F"
+      ],
+      "mastery": "Ágil",
+      "weight": 2,
+      "value": 2000
+    },
+    {
+      "name": "Nunchaku",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1",
+      "dmgType": "B",
+      "property": [
+        "L",
+        "Corporal",
+        "F",
+        "Flexível"
+      ],
+      "mastery": "Drenar",
+      "weight": 2,
+      "value": 2000
+    },
+    {
+      "name": "Sansetsukon",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1",
+      "dmgType": "B",
+      "property": [
+        "Corporal",
+        "F",
+        "Duplo",
+        "2H",
+        "Flexível"
+      ],
+      "mastery": "Desarmar",
+      "weight": 2,
+      "value": 4000
+    },
+    {
+      "name": "Agulha",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "simple",
+      "dmg1": "1",
+      "dmgType": "P",
+      "property": [
+        "L",
+        "F",
+        "T"
+      ],
+      "mastery": "Forma",
+      "weight": 0,
+      "value": 100,
+      "range": "20/20"
+    },
+    {
+      "name": "Jitte",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "simple",
+      "dmg1": "1d4",
+      "dmgType": "B",
+      "property": [
+        "L",
+        "F"
+      ],
+      "mastery": "Desarmar",
+      "weight": 1.0,
+      "value": 2500
+    },
+    {
+      "name": "Kunai",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "simple",
+      "dmg1": "1d4",
+      "dmgType": "P",
+      "property": [
+        "L",
+        "F",
+        "T"
+      ],
+      "mastery": "Lentidão",
+      "weight": 1.0,
+      "value": 2000,
+      "range": "20/60"
+    },
+    {
+      "name": "Punhal",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "simple",
+      "dmg1": "1d4",
+      "dmgType": "P",
+      "property": [
+        "L",
+        "F"
+      ],
+      "mastery": "Forma",
+      "weight": 2,
+      "value": 2500
+    },
+    {
+      "name": "Adaga Kris",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "simple",
+      "dmg1": "1d4",
+      "dmgType": "P",
+      "property": [
+        "L",
+        "F"
+      ],
+      "mastery": "Sangramento",
+      "weight": 2,
+      "value": 2500
+    },
+    {
+      "name": "Sai",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1d4",
+      "dmgType": "P",
+      "property": [
+        "L",
+        "F"
+      ],
+      "mastery": "Aparar",
+      "weight": 1.0,
+      "value": 2500
+    },
+    {
+      "name": "Hunga-munga",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1d4",
+      "dmgType": "P",
+      "property": [
+        "L",
+        "F",
+        "Quebra-Guarda",
+        "T"
+      ],
+      "mastery": "Aparar",
+      "weight": 2,
+      "value": 3500,
+      "range": "20/60"
+    },
+    {
+      "name": "Kpinga",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1d4",
+      "dmgType": "P",
+      "property": [
+        "L",
+        "F",
+        "Quebra-Guarda",
+        "T"
+      ],
+      "mastery": "Desarmar",
+      "weight": 2,
+      "value": 3000,
+      "range": "20/60"
+    },
+    {
+      "name": "Urumi",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1d4",
+      "dmgType": "S",
+      "property": [
+        "L",
+        "F",
+        "R",
+        "Flexível"
+      ],
+      "mastery": "Sangramento",
+      "weight": 1.0,
+      "value": 3500
+    },
+    {
+      "name": "Kopesh",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1d6",
+      "dmgType": "S",
+      "property": [
+        "L",
+        "F",
+        "Quebra-Guarda"
+      ],
+      "mastery": "Drenar",
+      "weight": 4,
+      "value": 4500
+    },
+    {
+      "name": "Espada Gancho",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1d6",
+      "dmgType": "S",
+      "property": [
+        "L",
+        "F",
+        "Quebra-Guarda"
+      ],
+      "mastery": "Desarmar",
+      "weight": 4,
+      "value": 4000
+    },
+    {
+      "name": "Lâmina Gêmea",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1d6",
+      "dmgType": "S",
+      "property": [
+        "2H",
+        "F",
+        "Duplo"
+      ],
+      "mastery": "Ágil",
+      "weight": 4,
+      "value": 8000
+    },
+    {
+      "name": "Falchion",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1d8",
+      "dmgType": "S",
+      "property": [
+        "F"
+      ],
+      "mastery": "Garantido",
+      "weight": 2,
+      "value": 5000
+    },
+    {
+      "name": "Estoc",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1d8",
+      "dmgType": "P",
+      "property": [
+        "F"
+      ],
+      "mastery": "Drenar",
+      "weight": 2,
+      "value": 5000
+    },
+    {
+      "name": "Flamberge",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1d8",
+      "dmgType": "S",
+      "property": [
+        "V"
+      ],
+      "mastery": "Sangramento",
+      "weight": 4,
+      "value": 5000,
+      "dmg2": "1d10"
+    },
+    {
+      "name": "Espada Bastarda",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1d8",
+      "dmgType": "S",
+      "property": [
+        "V"
+      ],
+      "mastery": "Garantido",
+      "weight": 2,
+      "value": 5000,
+      "dmg2": "1d10"
+    },
+    {
+      "name": "Katana",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1d8",
+      "dmgType": "S",
+      "property": [
+        "F",
+        "V"
+      ],
+      "mastery": "Afligir",
+      "weight": 2,
+      "value": 6000,
+      "dmg2": "1d10"
+    },
+    {
+      "name": "Clava Colossal",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "simple",
+      "dmg1": "1d12",
+      "dmgType": "B",
+      "property": [
+        "H",
+        "2H",
+        "R",
+        "Colossal",
+        "Cobertura Massiva"
+      ],
+      "mastery": "Derrubar",
+      "weight": 60,
+      "value": 8500
+    },
+    {
+      "name": "Espada Colossal",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1d12",
+      "dmgType": "S",
+      "property": [
+        "H",
+        "2H",
+        "R",
+        "Colossal",
+        "Cobertura Massiva"
+      ],
+      "mastery": "Trespassar",
+      "weight": 60,
+      "value": 8500
+    },
+    {
+      "name": "Machado Colossal",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1d12",
+      "dmgType": "S",
+      "property": [
+        "H",
+        "2H",
+        "R",
+        "Colossal",
+        "Cobertura Massiva"
+      ],
+      "mastery": "Crítico",
+      "weight": 60,
+      "value": 8500
+    },
+    {
+      "name": "Martelo Colossal",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1d12",
+      "dmgType": "B",
+      "property": [
+        "H",
+        "2H",
+        "R",
+        "Colossal",
+        "Cobertura Massiva"
+      ],
+      "mastery": "Drenar",
+      "weight": 60,
+      "value": 8500
+    },
+    {
+      "name": "Shuriken Gigante",
+      "source": "Xyleff",
+      "type": "R",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1d12",
+      "dmgType": "S",
+      "property": [
+        "F",
+        "Retorno",
+        "T",
+        "Colossal",
+        "H"
+      ],
+      "mastery": "Trespassar",
+      "weight": 20,
+      "value": 7500,
+      "range": "30/80"
+    },
+    {
+      "name": "Arco Colossal",
+      "source": "Xyleff",
+      "type": "R",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1d12",
+      "dmgType": "P",
+      "property": [
+        "A",
+        "H",
+        "2H",
+        "Colossal",
+        "Tensão"
+      ],
+      "mastery": "Trespassar",
+      "weight": 60,
+      "value": 8000,
+      "range": "100/400"
+    },
+    {
+      "name": "Besta Colossal",
+      "source": "Xyleff",
+      "type": "R",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1d12",
+      "dmgType": "P",
+      "property": [
+        "A",
+        "LD",
+        "H",
+        "2H",
+        "Colossal",
+        "Tensão"
+      ],
+      "mastery": "Empurrar",
+      "weight": 60,
+      "value": 8000,
+      "range": "100/400"
+    },
+    {
+      "name": "Bastão",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "simple",
+      "dmg1": "1d6",
+      "dmgType": "B",
+      "property": [
+        "2H",
+        "Duplo",
+        "F"
+      ],
+      "mastery": "Empurrar",
+      "weight": 2,
+      "value": 8000
+    },
+    {
+      "name": "Peso com Corrente",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1d4",
+      "dmgType": "B",
+      "property": [
+        "2H",
+        "Duplo",
+        "F",
+        "R",
+        "Flexível"
+      ],
+      "mastery": "Forma",
+      "weight": 4,
+      "value": 7000
+    },
+    {
+      "name": "Kusarigama",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1d4",
+      "dmgType": "S",
+      "property": [
+        "2H",
+        "Duplo",
+        "F",
+        "R",
+        "Quebra-Guarda",
+        "Puxão",
+        "Flexível"
+      ],
+      "mastery": "Desarmar",
+      "weight": 4,
+      "value": 8000
+    },
+    {
+      "name": "Foice Média",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1d6",
+      "dmgType": "S",
+      "property": [
+        "L",
+        "F",
+        "Quebra-Guarda"
+      ],
+      "mastery": "Afligir",
+      "weight": 4,
+      "value": 4500
+    },
+    {
+      "name": "Foice Dupla",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1d6",
+      "dmgType": "S",
+      "property": [
+        "H",
+        "2H",
+        "F",
+        "Quebra-Guarda",
+        "Duplo"
+      ],
+      "mastery": "Ágil",
+      "weight": 4,
+      "value": 9000
+    },
+    {
+      "name": "Mangual Atroz",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1d6",
+      "dmgType": "B",
+      "property": [
+        "2H",
+        "Duplo",
+        "Flexível"
+      ],
+      "mastery": "Garantido",
+      "weight": 8,
+      "value": 8000
+    },
+    {
+      "name": "Foice Grande",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1d8",
+      "dmgType": "S",
+      "property": [
+        "2H",
+        "H",
+        "F",
+        "Quebra-Guarda"
+      ],
+      "mastery": "Derrubar",
+      "weight": 4,
+      "value": 4000
+    },
+    {
+      "name": "Kanabo",
+      "source": "Xyleff",
+      "type": "M",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "2d6",
+      "dmgType": "B",
+      "property": [
+        "H",
+        "2H"
+      ],
+      "mastery": "Derrubar",
+      "weight": 10,
+      "value": 5500
+    },
+    {
+      "name": "Estilingue",
+      "source": "Xyleff",
+      "type": "R",
+      "weapon": true,
+      "weaponCategory": "simple",
+      "dmg1": "1d4",
+      "dmgType": "B",
+      "property": [
+        "A",
+        "L",
+        "Tensão",
+        "2H"
+      ],
+      "mastery": "Afligir",
+      "weight": 1.0,
+      "value": 1500,
+      "range": "30/120"
+    },
+    {
+      "name": "Arpão",
+      "source": "Xyleff",
+      "type": "R",
+      "weapon": true,
+      "weaponCategory": "simple",
+      "dmg1": "1d6",
+      "dmgType": "P",
+      "property": [
+        "Puxão",
+        "T"
+      ],
+      "mastery": "Drenar",
+      "weight": 4,
+      "value": 3500,
+      "range": "20/60"
+    },
+    {
+      "name": "Bumerangue",
+      "source": "Xyleff",
+      "type": "R",
+      "weapon": true,
+      "weaponCategory": "simple",
+      "dmg1": "1d6",
+      "dmgType": "B",
+      "property": [
+        "F",
+        "T",
+        "Retorno"
+      ],
+      "mastery": "Afligir",
+      "weight": 2,
+      "value": 5000,
+      "range": "30/120"
+    },
+    {
+      "name": "Boleadeira",
+      "source": "Xyleff",
+      "type": "R",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "",
+      "dmgType": "",
+      "property": [
+        "S",
+        "T"
+      ],
+      "mastery": "",
+      "weight": 2,
+      "value": 1000,
+      "range": "30/60"
+    },
+    {
+      "name": "Shuriken",
+      "source": "Xyleff",
+      "type": "R",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1d4",
+      "dmgType": "P",
+      "property": [
+        "F",
+        "T"
+      ],
+      "mastery": "Drenar",
+      "weight": 0,
+      "value": 100,
+      "range": "20/60"
+    },
+    {
+      "name": "Cartão Metal",
+      "source": "Xyleff",
+      "type": "R",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1d4",
+      "dmgType": "S",
+      "property": [
+        "F",
+        "T"
+      ],
+      "mastery": "Sangramento",
+      "weight": 0,
+      "value": 100,
+      "range": "20/60"
+    },
+    {
+      "name": "Besta Dupla",
+      "source": "Xyleff",
+      "type": "R",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1d6",
+      "dmgType": "P",
+      "property": [
+        "A",
+        "Duplo",
+        "2H",
+        "LD"
+      ],
+      "mastery": "Ágil",
+      "weight": 3.0,
+      "value": 7000,
+      "range": "30/120"
+    },
+    {
+      "name": "Besta de Repetição",
+      "source": "Xyleff",
+      "type": "R",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1d6",
+      "dmgType": "P",
+      "property": [
+        "A",
+        "Duplo",
+        "2H",
+        "LD",
+        "Emperrado",
+        "Rajada"
+      ],
+      "mastery": "Drenar",
+      "weight": 3.0,
+      "value": 8500,
+      "range": "30/80"
+    },
+    {
+      "name": "Besta Automática",
+      "source": "Xyleff",
+      "type": "R",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1d8",
+      "dmgType": "P",
+      "property": [
+        "A",
+        "2H",
+        "LD",
+        "Emperrado",
+        "Rajada"
+      ],
+      "mastery": "Afligir",
+      "weight": 3.0,
+      "value": 5000,
+      "range": "30/120"
+    },
+    {
+      "name": "Arco Composto",
+      "source": "Xyleff",
+      "type": "R",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1d8",
+      "dmgType": "P",
+      "property": [
+        "A",
+        "H",
+        "2H",
+        "Tensão"
+      ],
+      "mastery": "Estender",
+      "weight": 2,
+      "value": 4000,
+      "range": "150/600"
+    },
+    {
+      "name": "Bacamarte",
+      "source": "Xyleff",
+      "type": "R",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "2d6",
+      "dmgType": "P",
+      "property": [
+        "A",
+        "LD",
+        "2H",
+        "Emperrado",
+        "Ignição"
+      ],
+      "mastery": "Drenar",
+      "weight": 10,
+      "value": 9500,
+      "range": "40/120"
+    },
+    {
+      "name": "Canhão",
+      "source": "Xyleff",
+      "type": "R",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1d12",
+      "dmgType": "B",
+      "property": [
+        "A",
+        "LD",
+        "2H",
+        "Emperrado",
+        "Ignição",
+        "H",
+        "Colossal"
+      ],
+      "mastery": "Empurrar",
+      "weight": 40,
+      "value": 10000,
+      "range": "60/120"
+    },
+    {
+      "name": "Arcabuz",
+      "source": "Xyleff",
+      "type": "R",
+      "weapon": true,
+      "weaponCategory": "martial",
+      "dmg1": "1d10",
+      "dmgType": "P",
+      "property": [
+        "A",
+        "LD",
+        "2H",
+        "Emperrado",
+        "Ignição"
+      ],
+      "mastery": "Garantido",
+      "weight": 12,
+      "value": 8500,
+      "range": "30/60"
+    }
+  ]
+}
