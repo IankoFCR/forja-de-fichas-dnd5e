@@ -1,0 +1,9 @@
+{
+  "name": "forja-de-fichas-dnd5e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Criador de fichas D&D 5e (2014) 100% client-side",
+  "scripts": {
+    "test": "node --test"
+  }
+}

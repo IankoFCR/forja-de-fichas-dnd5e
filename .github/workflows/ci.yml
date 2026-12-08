@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Verificar sintaxe JS
+        run: |
+          while IFS= read -r -d '' file; do
+            node --check "$file"
+          done < <(find js tests -name '*.js' -print0)
+
+      - name: Executar testes unitários
+        run: npm test
