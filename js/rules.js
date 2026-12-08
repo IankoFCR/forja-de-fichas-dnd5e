@@ -1391,8 +1391,27 @@
     const { breakdown: abilities, feats } = computeAbilities(char, race, cls);
     const maxHp = computeHitPoints(char, race, cls, subclass, abilities.con.mod, feats);
     const ac = computeArmorClass(char, cls, subclass, abilities);
-    const initiative = abilities.dex.mod + (feats.some((f) => f.feat.name === "Alert") ? 5 : 0);
-    const speed = (race?.speed || 30) + (cls?.name === "Barbarian" && char.level >= 5 ? 10 : 0);
+    const { hasArmor, hasShield } = hasArmorOrShieldEquipped(char);
+    const hasHeavyArmor = (char.equipment || []).some((e) => e.equipped && e.category === "armor" && e.armorType === "HA");
+
+    const jackOfAllTrades = cls?.name === "Bard" && (char.level || 1) >= 2;
+    const remarkableAthlete = cls?.name === "Fighter" && subclass?.name?.toLowerCase().includes("champion") && (char.level || 1) >= 7;
+    let initiative = abilities.dex.mod + (feats.some((f) => f.feat.name === "Alert") ? 5 : 0);
+    if (jackOfAllTrades) initiative += Math.floor(profBonus / 2);
+    else if (remarkableAthlete) initiative += Math.ceil(profBonus / 2);
+
+    let speed = race?.speed || 30;
+    if (cls?.name === "Barbarian" && (char.level || 1) >= 5 && !hasHeavyArmor) {
+      speed += 10;
+    }
+    if (cls?.name === "Monk" && (char.level || 1) >= 2 && !hasArmor && !hasShield) {
+      const lvl = char.level || 1;
+      if (lvl >= 18) speed += 30;
+      else if (lvl >= 14) speed += 25;
+      else if (lvl >= 10) speed += 20;
+      else if (lvl >= 6) speed += 15;
+      else speed += 10;
+    }
 
     const saves = {};
     const classSaves = new Set((cls?.savingThrows || []).map((s) => s.toLowerCase()));
@@ -1403,11 +1422,16 @@
         if (ch && ch.featAbility) resilientAbilities.add(ch.featAbility.toLowerCase());
       }
     }
+    const diamondSoul = cls?.name === "Monk" && (char.level || 1) >= 14;
+    const slipperyMind = cls?.name === "Rogue" && (char.level || 1) >= 15;
+    const auraOfProtection = cls?.name === "Paladin" && (char.level || 1) >= 6 ? Math.max(1, abilities.cha.mod) : 0;
+    const gearSaveBonus = getEquippedGearProtectionBonuses(char).saveBonus;
+
     for (const k of ABILITY_KEYS) {
-      const prof = classSaves.has(k) || resilientAbilities.has(k);
+      const prof = classSaves.has(k) || resilientAbilities.has(k) || diamondSoul || (slipperyMind && k === "wis");
       saves[k] = {
         proficient: prof,
-        bonus: abilities[k].mod + (prof ? profBonus : 0),
+        bonus: abilities[k].mod + (prof ? profBonus : 0) + auraOfProtection + gearSaveBonus,
       };
     }
 
