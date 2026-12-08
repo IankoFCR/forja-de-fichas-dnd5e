@@ -51,6 +51,49 @@
     "Estender": "Aumenta alcance corpo a corpo em +1,5m; em armas à distância, transforma o alcance longo em alcance normal.",
   };
 
+  const BOOK_NAMES = {
+    AAG: "Astral Adventurer's Guide",
+    AI: "Acquisitions Incorporated",
+    BGDIA: "Baldur's Gate: Descent Into Avernus",
+    BGG: "Bigby Presents: Glory of the Giants",
+    BH2022: "Blood Hunter 2022 (Matthew Mercer)",
+    BMT: "The Book of Many Things",
+    DMG: "Dungeon Master's Guide",
+    DSotDQ: "Dragonlance: Shadow of the Dragon Queen",
+    EEPC: "Elemental Evil Player's Companion",
+    EGW: "Explorer's Guide to Wildemount",
+    ERLW: "Eberron: Rising from the Last War",
+    FTD: "Fizban's Treasury of Dragons",
+    GGR: "Guildmasters' Guide to Ravnica",
+    GoS: "Ghosts of Saltmarsh",
+    HB: "Homebrew",
+    IDRotF: "Icewind Dale: Rime of the Frostmaiden",
+    LLK: "Lost Laboratory of Kwalish",
+    MOT: "Mythic Odysseys of Theros",
+    MPMM: "Mordenkainen Presents: Monsters of the Multiverse",
+    MTF: "Mordenkainen's Tome of Foes",
+    MercerGunslinger: "Gunslinger (Matthew Mercer)",
+    OGA: "One Grung Above",
+    PHB: "Player's Handbook",
+    SCAG: "Sword Coast Adventurer's Guide",
+    SCC: "Strixhaven: A Curriculum of Chaos",
+    SatO: "Sigil and the Outlands",
+    TCE: "Tasha's Cauldron of Everything",
+    TTP: "The Tortle Package",
+    ToA: "Tomb of Annihilation",
+    VGM: "Volo's Guide to Monsters",
+    VRGR: "Van Richten's Guide to Ravenloft",
+    WBtW: "The Wild Beyond the Witchlight",
+    XGE: "Xanathar's Guide to Everything",
+    Xyleff: "Xyleff (Homebrew)",
+  };
+
+  /** Returns the full English title for a book/source code, falling back to the code itself. */
+  function getBookName(source) {
+    if (!source) return "";
+    return BOOK_NAMES[source] || source;
+  }
+
   const LANGUAGES = {
     standard: [
       "Common", "Dwarvish", "Elvish", "Giant", "Gnomish", "Goblin", "Halfling", "Orc",
@@ -1365,6 +1408,8 @@
     LANGUAGES,
     TOOLS,
     WEAPON_MASTERY_DESCRIPTIONS,
+    BOOK_NAMES,
+    getBookName,
     STARTING_WEALTH,
     HIGHER_LEVEL_WEALTH,
     POINT_BUY_COSTS,

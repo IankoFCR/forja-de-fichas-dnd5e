@@ -20,6 +20,97 @@
       .toLowerCase();
   }
 
+  function bookTooltipAttrs(source) {
+    const full = R.getBookName(source);
+    if (!full || full === source) return "";
+    return `data-tooltip="${esc(full)}" aria-label="${esc(source)} — ${esc(full)}"`;
+  }
+
+  function renderBookBadge(source, extraClass = "") {
+    const cls = ["badge", extraClass].filter(Boolean).join(" ");
+    const attrs = bookTooltipAttrs(source);
+    return `<span class="${cls}"${attrs ? " " + attrs : ""}>${esc(source)}</span>`;
+  }
+
+  function renderBookTag(source) {
+    const attrs = bookTooltipAttrs(source);
+    if (!attrs) return esc(source);
+    return `<span class="book-tag" ${attrs}>${esc(source)}</span>`;
+  }
+
+  (function initBookTooltips() {
+    if (typeof document === "undefined") return;
+    let tipEl = null;
+    let activeTarget = null;
+
+    const ensureTip = () => {
+      if (!tipEl) {
+        tipEl = document.createElement("div");
+        tipEl.className = "ui-tooltip";
+        tipEl.setAttribute("role", "tooltip");
+        document.body.appendChild(tipEl);
+      }
+      return tipEl;
+    };
+
+    const hideTip = () => {
+      activeTarget = null;
+      if (tipEl) tipEl.classList.remove("visible");
+    };
+
+    const showTip = (target) => {
+      const text = target?.getAttribute("data-tooltip");
+      if (!text) {
+        hideTip();
+        return;
+      }
+      activeTarget = target;
+      const tip = ensureTip();
+      tip.textContent = text;
+      tip.classList.add("visible");
+
+      const rect = target.getBoundingClientRect();
+      const tipRect = tip.getBoundingClientRect();
+      const gap = 8;
+
+      let top = rect.top - tipRect.height - gap;
+      if (top < 8) {
+        top = rect.bottom + gap;
+      }
+      let left = rect.left + rect.width / 2 - tipRect.width / 2;
+      left = Math.max(8, Math.min(left, global.innerWidth - tipRect.width - 8));
+
+      tip.style.top = `${Math.round(top)}px`;
+      tip.style.left = `${Math.round(left)}px`;
+    };
+
+    document.addEventListener("mouseover", (e) => {
+      const target = e.target?.closest?.("[data-tooltip]");
+      if (target) {
+        if (target !== activeTarget) showTip(target);
+      } else if (activeTarget) {
+        hideTip();
+      }
+    });
+
+    document.addEventListener("mouseout", (e) => {
+      if (!activeTarget) return;
+      const related = e.relatedTarget?.closest?.("[data-tooltip]");
+      if (related !== activeTarget) {
+        hideTip();
+      }
+    });
+
+    document.addEventListener("focusin", (e) => {
+      const target = e.target?.closest?.("[data-tooltip]");
+      if (target) showTip(target);
+    });
+
+    document.addEventListener("focusout", () => hideTip());
+    document.addEventListener("scroll", hideTip, true);
+    document.addEventListener("mousedown", hideTip);
+  })();
+
   const RACE_BASE_FAMILY = {
     "Astral Elf": "Elf",
     "Sea Elf": "Elf",
@@ -216,7 +307,8 @@
         <div style="display:flex;gap:6px;flex-wrap:wrap;max-height:140px;overflow-y:auto;">
           ${sources.map((src) => {
             const active = isAllSources || selectedSources.includes(src);
-            return `<button type="button" class="badge ${active ? "badge-gold" : ""}" style="cursor:pointer;" data-toggle-source="${esc(src)}">${esc(src)}</button>`;
+            const tipAttrs = bookTooltipAttrs(src);
+            return `<button type="button" class="badge ${active ? "badge-gold" : ""}" style="cursor:pointer;" data-toggle-source="${esc(src)}"${tipAttrs ? " " + tipAttrs : ""}>${esc(src)}</button>`;
           }).join("")}
         </div>
       </div>
@@ -457,7 +549,7 @@
         <div class="detail-box">
           <div class="card-top" style="margin-bottom:8px;">
             <h3>${esc(I.tRaceName(selectedRace))}</h3>
-            <span class="badge badge-gold">${esc(selectedRace.source)}</span>
+            ${renderBookBadge(selectedRace.source, "badge-gold")}
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
             <span class="badge">Tamanho: ${esc(I.tSize(selectedRace.size))}</span>
@@ -558,7 +650,7 @@
                 <button type="button" class="select-card ${char.raceId === r.id ? "selected" : ""}" aria-pressed="${char.raceId === r.id ? "true" : "false"}" data-select-race="${esc(r.id)}">
                   <div class="card-top">
                     <div class="card-title">${esc(getSubraceLabel(r, activeGroup.key))}</div>
-                    <span class="badge ${r.source === "PHB" ? "badge-gold" : ""}">${esc(r.source)}</span>
+                    ${renderBookBadge(r.source, r.source === "PHB" ? "badge-gold" : "")}
                   </div>
                   <div class="card-meta">
                     <div><strong>Bônus:</strong> ${esc(formatRaceBonusesText(r))}</div>
@@ -604,11 +696,11 @@
                     <div class="card-title">${esc(g.displayName)}</div>
                     ${g.variants.length > 1
                       ? `<span class="badge badge-gold">${g.variants.length} opções</span>`
-                      : `<span class="badge">${esc(first.source)}</span>`
+                      : renderBookBadge(first.source)
                     }
                   </div>
                   <div class="card-meta">
-                    <div><strong>Livros:</strong> ${esc(g.sources.join(", "))}</div>
+                    <div><strong>Livros:</strong> ${g.sources.map((s) => renderBookTag(s)).join(", ")}</div>
                     <div><strong>Desloc.:</strong> ${esc(I.tSpeed(first.speedText))} ${first.darkvision ? `• VE ${esc(I.tSpeedNum(first.darkvision))}` : ""}</div>
                     ${matchHint ? `<div class="race-match-hint">Inclui: ${esc(matchHint)}</div>` : ""}
                   </div>
@@ -770,7 +862,10 @@
         <div class="panel" style="margin-top:16px;">
           <div class="panel-title">
             <span>${esc(I.tClassName(selectedCls))} — Progressão até Nível ${char.level}</span>
-            <span class="badge badge-gold">Dado de Vida: d${selectedCls.hd}</span>
+            <div style="display:flex;gap:6px;align-items:center;">
+              ${renderBookBadge(selectedCls.source, "badge-gold")}
+              <span class="badge badge-gold">Dado de Vida: d${selectedCls.hd}</span>
+            </div>
           </div>
           <div class="form-grid" style="margin-bottom:14px;">
             <div>
@@ -790,6 +885,7 @@
             <label class="field-label" for="subclass-select">
               ${esc(I.tSubclassTitle(selectedCls.subclassTitle))}
               ${scUnlocked ? `<span class="badge badge-green" style="margin-left:6px;">Desbloqueada no nível ${selectedCls.subclassLevel}</span>` : `<span class="badge badge-red" style="margin-left:6px;">Desbloqueia no nível ${selectedCls.subclassLevel}</span>`}
+              ${derived.subclass ? `<span style="margin-left:6px;">${renderBookBadge(derived.subclass.source)}</span>` : ""}
             </label>
             <select id="subclass-select" ${scUnlocked ? "" : "disabled"}>
               <option value="">-- Selecione a Subclasse (${validSubclasses.length} disponíveis) --</option>
@@ -961,7 +1057,10 @@
           <button type="button" class="select-card ${char.classId === c.id ? "selected" : ""}" aria-pressed="${char.classId === c.id ? "true" : "false"}" data-select-class="${esc(c.id)}">
             <div class="card-top">
               <div class="card-title">${esc(I.tClassName(c))} ${c.homebrew ? `<span class="badge badge-blue" style="margin-left:4px;">HB</span>` : ""}</div>
-              <span class="badge">d${c.hd}</span>
+              <div style="display:flex;gap:4px;align-items:center;">
+                ${renderBookBadge(c.source)}
+                <span class="badge">d${c.hd}</span>
+              </div>
             </div>
             <div class="card-meta">
               <div><strong>Saves:</strong> ${(c.savingThrows || []).map((s) => R.ABILITY_LABELS[s]?.short || s.toUpperCase()).join(", ")}</div>
@@ -1103,7 +1202,7 @@
         <div class="detail-box">
           <div class="card-top" style="margin-bottom:8px;">
             <h3>${esc(I.tBgName(selectedBg))}</h3>
-            <span class="badge badge-gold">${esc(selectedBg.source)}</span>
+            ${renderBookBadge(selectedBg.source, "badge-gold")}
           </div>
           <div class="trait-item">
             <h4>Perícias Concedidas</h4>
@@ -1154,7 +1253,7 @@
                 <button type="button" class="select-card ${char.backgroundId === b.id ? "selected" : ""}" aria-pressed="${char.backgroundId === b.id ? "true" : "false"}" data-select-bg="${esc(b.id)}">
                   <div class="card-top">
                     <div class="card-title">${esc(I.tBgName(b))}</div>
-                    <span class="badge">${esc(b.source)}</span>
+                    ${renderBookBadge(b.source)}
                   </div>
                   <div class="card-meta">
                     <div><strong>Perícias:</strong> ${esc((b.skills?.fixed || []).map((k) => R.SKILLS.find((s) => s.key === k.toLowerCase())?.pt || k).join(", ") || "À escolha")}</div>
@@ -2054,7 +2153,7 @@
                   const canAfford = costCp !== null && totalCp >= costCp;
                   return `
                     <tr>
-                      <td><strong>${esc(itOut.name)}</strong><div class="muted" style="font-size:11px;">${esc(it.source)}</div></td>
+                      <td><strong>${esc(itOut.name)}</strong><div class="muted" style="font-size:11px;">${renderBookTag(it.source)}</div></td>
                       <td class="text-secondary">${esc(detail)}</td>
                       <td class="${costCp !== null ? "item-price" : "muted"}">${esc(it.value)}</td>
                       <td>
@@ -2598,7 +2697,7 @@
                       <span class="badge" style="margin-left:6px;">${sp.level === 0 ? "Truque" : `${sp.level}º`} • ${esc(spOut.school)}</span>
                       ${sp.concentration ? `<span class="badge badge-blue">C</span>` : ""}
                       ${sp.ritual ? `<span class="badge badge-green">R</span>` : ""}
-                      <div class="muted" style="font-size:11px;margin-top:2px;">${esc(spOut.time)} • ${esc(spOut.range)} • ${esc(sp.source)}</div>
+                      <div class="muted" style="font-size:11px;margin-top:2px;">${esc(spOut.time)} • ${esc(spOut.range)} • ${renderBookTag(sp.source)}</div>
                     </div>
                     <div style="display:flex;gap:6px;">
                       <button type="button" class="btn btn-sm btn-secondary" data-toggle-spell-desc="${esc(sp.id)}">${expanded ? "Ocultar" : "Detalhes"}</button>
