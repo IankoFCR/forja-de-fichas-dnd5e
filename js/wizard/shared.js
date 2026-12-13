@@ -20,6 +20,14 @@
       .toLowerCase();
   }
 
+  function debounce(fn, delay = 150) {
+    let timer = null;
+    return function (...args) {
+      clearTimeout(timer);
+      timer = setTimeout(() => fn.apply(this, args), delay);
+    };
+  }
+
   function bookTooltipAttrs(source) {
     const full = R.getBookName(source);
     if (!full || full === source) return "";
@@ -268,6 +276,7 @@
   global.DND_WIZARD_SHARED = {
     esc,
     normSearch,
+    debounce,
     bookTooltipAttrs,
     renderBookBadge,
     renderBookTag,

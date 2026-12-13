@@ -621,7 +621,10 @@
     });
 
     document.getElementById("btn-my-chars")?.addEventListener("click", openCharsModal);
-    document.getElementById("chars-search")?.addEventListener("input", renderCharsModalList);
+    const debouncedCharsSearch = global.DND_WIZARD_SHARED?.debounce
+      ? global.DND_WIZARD_SHARED.debounce(renderCharsModalList, 150)
+      : renderCharsModalList;
+    document.getElementById("chars-search")?.addEventListener("input", debouncedCharsSearch);
     document.getElementById("chars-sort")?.addEventListener("change", renderCharsModalList);
     const charsModal = document.getElementById("chars-modal");
     charsModal?.addEventListener("close", () => {

@@ -6,6 +6,7 @@
   const {
     esc,
     normSearch,
+    debounce,
     bookTooltipAttrs,
     renderBookBadge,
     renderBookTag,
@@ -42,10 +43,10 @@
     `;
   }
 
-  function renderStep7(char, derived) {
+  function getFilteredCatalogItems() {
     const items = R.getData().items;
     const itemSearchNorm = normSearch(uiState.itemSearch);
-    const filtered = items.filter((it) => {
+    return items.filter((it) => {
       if (uiState.itemCat !== "ALL" && it.category !== uiState.itemCat) return false;
       const itRarity = it.rarity || "none";
       if (uiState.itemRarity !== "ALL" && itRarity !== uiState.itemRarity) return false;
@@ -55,6 +56,51 @@
       }
       return true;
     }).slice(0, 80);
+  }
+
+  function renderCatalogRowsHtml(filtered, totalCp) {
+    return filtered.map((it) => {
+      const itOut = I.tItem(it);
+      const expanded = uiState.expandedCatalogItems.has(it.id);
+      const detail = it.category === "weapon"
+        ? `${it.dmg1 || "-"} ${it.dmgType || ""} (${(it.properties || []).join(", ") || "Normal"})`
+        : it.category === "armor"
+          ? `CA ${it.ac}${it.armorType === "S" ? " (+2 Escudo)" : ` (${I.tItemType(it.type)})`}`
+          : I.tItemType(it.type);
+      const rarityTag = it.rarity && it.rarity !== "none" ? ` · ${I.tItemRarity(it.rarity)}` : "";
+      const attuneTag = it.attunement ? " · Sintonização" : "";
+      const costCp = R.parseItemCostCp(it.value);
+      const canAfford = costCp !== null && totalCp >= costCp;
+      return `
+        <tr>
+          <td><strong>${esc(itOut.name)}</strong><div class="muted" style="font-size:11px;">${renderBookTag(it.source)}${esc(rarityTag)}${esc(attuneTag)}</div></td>
+          <td class="text-secondary">${esc(detail)}</td>
+          <td class="${costCp !== null ? "item-price" : "muted"}">${esc(it.value)}</td>
+          <td>
+            <div class="catalog-actions">
+              ${itOut.description
+                ? `<button type="button" class="btn btn-sm btn-secondary" data-toggle-catalog-item="${esc(it.id)}">${expanded ? "Ocultar" : "Detalhes"}</button>`
+                : ""}
+              ${costCp !== null
+                ? `<button type="button" class="btn btn-sm ${canAfford ? "btn-primary" : "btn-secondary btn-insufficient"}" data-buy-item="${esc(it.id)}" title="${esc(canAfford ? `Comprar por ${it.value}` : `Saldo insuficiente (${it.value})`)}">Comprar</button>`
+                : ""}
+              <button type="button" class="btn btn-sm btn-secondary" data-add-item="${esc(it.id)}" title="Adicionar gratuitamente ao inventário">+ Add</button>
+            </div>
+          </td>
+        </tr>
+        ${expanded && itOut.description ? `
+          <tr class="item-desc-row">
+            <td colspan="4" style="padding-top:6px;padding-bottom:10px;">
+              <div class="trait-text">${esc(itOut.description)}</div>
+            </td>
+          </tr>
+        ` : ""}
+      `;
+    }).join("");
+  }
+
+  function renderStep7(char, derived) {
+    const filtered = getFilteredCatalogItems();
 
     const cls = derived.cls;
     const bg = derived.bg;
@@ -253,45 +299,8 @@
               <thead>
                 <tr><th scope="col">Item</th><th scope="col">Detalhes</th><th scope="col">Preço</th><th scope="col"><span class="visually-hidden">Ação</span></th></tr>
               </thead>
-              <tbody>
-                ${filtered.map((it) => {
-                  const itOut = I.tItem(it);
-                  const expanded = uiState.expandedCatalogItems.has(it.id);
-                  const detail = it.category === "weapon"
-                    ? `${it.dmg1 || "-"} ${it.dmgType || ""} (${(it.properties || []).join(", ") || "Normal"})`
-                    : it.category === "armor"
-                      ? `CA ${it.ac}${it.armorType === "S" ? " (+2 Escudo)" : ` (${I.tItemType(it.type)})`}`
-                      : I.tItemType(it.type);
-                  const rarityTag = it.rarity && it.rarity !== "none" ? ` · ${I.tItemRarity(it.rarity)}` : "";
-                  const attuneTag = it.attunement ? " · Sintonização" : "";
-                  const costCp = R.parseItemCostCp(it.value);
-                  const canAfford = costCp !== null && totalCp >= costCp;
-                  return `
-                    <tr>
-                      <td><strong>${esc(itOut.name)}</strong><div class="muted" style="font-size:11px;">${renderBookTag(it.source)}${esc(rarityTag)}${esc(attuneTag)}</div></td>
-                      <td class="text-secondary">${esc(detail)}</td>
-                      <td class="${costCp !== null ? "item-price" : "muted"}">${esc(it.value)}</td>
-                      <td>
-                        <div class="catalog-actions">
-                          ${itOut.description
-                            ? `<button type="button" class="btn btn-sm btn-secondary" data-toggle-catalog-item="${esc(it.id)}">${expanded ? "Ocultar" : "Detalhes"}</button>`
-                            : ""}
-                          ${costCp !== null
-                            ? `<button type="button" class="btn btn-sm ${canAfford ? "btn-primary" : "btn-secondary btn-insufficient"}" data-buy-item="${esc(it.id)}" title="${esc(canAfford ? `Comprar por ${it.value}` : `Saldo insuficiente (${it.value})`)}">Comprar</button>`
-                            : ""}
-                          <button type="button" class="btn btn-sm btn-secondary" data-add-item="${esc(it.id)}" title="Adicionar gratuitamente ao inventário">+ Add</button>
-                        </div>
-                      </td>
-                    </tr>
-                    ${expanded && itOut.description ? `
-                      <tr class="item-desc-row">
-                        <td colspan="4" style="padding-top:6px;padding-bottom:10px;">
-                          <div class="trait-text">${esc(itOut.description)}</div>
-                        </td>
-                      </tr>
-                    ` : ""}
-                  `;
-                }).join("")}
+              <tbody id="item-catalog-tbody">
+                ${renderCatalogRowsHtml(filtered, totalCp)}
               </tbody>
             </table>
           </div>
@@ -378,6 +387,96 @@
         </div>
       </div>
     `;
+  }
+
+  function toggleItemDescRow(btn, expandedSet, key, description) {
+    const tr = btn.closest("tr");
+    if (!tr) return;
+    const isExpanded = expandedSet.has(key);
+    if (isExpanded) {
+      expandedSet.delete(key);
+      btn.textContent = "Detalhes";
+      const next = tr.nextElementSibling;
+      if (next && next.classList.contains("item-desc-row")) next.remove();
+    } else {
+      expandedSet.add(key);
+      btn.textContent = "Ocultar";
+      const descTr = document.createElement("tr");
+      descTr.className = "item-desc-row";
+      descTr.innerHTML = `<td colspan="4" style="padding-top:6px;padding-bottom:10px;"><div class="trait-text">${esc(description)}</div></td>`;
+      tr.insertAdjacentElement("afterend", descTr);
+    }
+  }
+
+  function bindCatalogRows(container, char, actions) {
+    const root = container.querySelector("#item-catalog-tbody") || container;
+
+    root.querySelectorAll("[data-buy-item]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-buy-item");
+        const it = R.getItemById(id);
+        if (!it) return;
+        const costCp = R.parseItemCostCp(it.value);
+        if (costCp === null) return;
+        const res = R.deductCurrencyCp(char.currency, costCp);
+        if (!res.ok) {
+          uiState.catalogAlert = `Saldo insuficiente para comprar "${I.tItem(it).name}" (${it.value}). Faltam ${R.formatCpAsCoins(res.missingCp)}.`;
+          actions.toast(uiState.catalogAlert);
+          actions.renderStepOnly();
+          return;
+        }
+        char.currency = res.currency;
+        uiState.catalogAlert = "";
+        const existing = char.equipment.find((e) => e.id === it.id);
+        if (existing) {
+          existing.qty = (existing.qty || 1) + 1;
+          existing.purchasedQty = (existing.purchasedQty || 0) + 1;
+          existing.unitCostCp = costCp;
+        } else {
+          char.equipment.push({
+            ...it,
+            uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+            qty: 1,
+            purchasedQty: 1,
+            unitCostCp: costCp,
+            equipped: it.category === "weapon" || it.category === "armor",
+          });
+        }
+        actions.toast(`Comprado: ${I.tItem(it).name} (-${R.formatCpAsCoins(costCp)})`);
+        actions.commit();
+      });
+    });
+
+    root.querySelectorAll("[data-add-item]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-add-item");
+        const it = R.getItemById(id);
+        if (!it) return;
+        uiState.catalogAlert = "";
+        const existing = char.equipment.find((e) => e.id === it.id);
+        if (existing) {
+          existing.qty = (existing.qty || 1) + 1;
+        } else {
+          char.equipment.push({
+            ...it,
+            uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+            qty: 1,
+            equipped: it.category === "weapon" || it.category === "armor",
+          });
+        }
+        actions.commit();
+      });
+    });
+
+    root.querySelectorAll("[data-toggle-catalog-item]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-toggle-catalog-item");
+        const it = R.getItemById(id);
+        const desc = it ? I.tItem(it).description : "";
+        if (!desc) return;
+        toggleItemDescRow(btn, uiState.expandedCatalogItems, id, desc);
+      });
+    });
   }
 
   function bindStep7(container, char, actions) {
@@ -473,7 +572,7 @@
     });
 
     const addDmgMagicSlot = (slotKey, itemId) => {
-      const it = R.getData().items.find((x) => x.id === itemId);
+      const it = R.getItemById(itemId);
       if (!it) return null;
       if (char.equipment.some((e) => e.dmgSlotKey === slotKey)) return null;
       char.equipment.push({
@@ -519,9 +618,21 @@
       }
     });
 
+    const debouncedItemSearch = debounce(() => {
+      const tbody = container.querySelector("#item-catalog-tbody");
+      if (!tbody) {
+        actions.renderStepPreserveFocus("#item-search");
+        return;
+      }
+      const filtered = getFilteredCatalogItems();
+      const totalCp = R.getTotalCurrencyCp(char.currency);
+      tbody.innerHTML = renderCatalogRowsHtml(filtered, totalCp);
+      bindCatalogRows(container, char, actions);
+    }, 150);
+
     container.querySelector("#item-search")?.addEventListener("input", (e) => {
       uiState.itemSearch = e.target.value;
-      actions.renderStepPreserveFocus("#item-search");
+      debouncedItemSearch();
     });
     container.querySelector("#item-cat-filter")?.addEventListener("change", (e) => {
       uiState.itemCat = e.target.value;
@@ -537,62 +648,7 @@
       actions.renderStepOnly();
     });
 
-    container.querySelectorAll("[data-buy-item]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const id = btn.getAttribute("data-buy-item");
-        const it = R.getData().items.find((x) => x.id === id);
-        if (!it) return;
-        const costCp = R.parseItemCostCp(it.value);
-        if (costCp === null) return;
-        const res = R.deductCurrencyCp(char.currency, costCp);
-        if (!res.ok) {
-          uiState.catalogAlert = `Saldo insuficiente para comprar "${I.tItem(it).name}" (${it.value}). Faltam ${R.formatCpAsCoins(res.missingCp)}.`;
-          actions.toast(uiState.catalogAlert);
-          actions.renderStepOnly();
-          return;
-        }
-        char.currency = res.currency;
-        uiState.catalogAlert = "";
-        const existing = char.equipment.find((e) => e.id === it.id);
-        if (existing) {
-          existing.qty = (existing.qty || 1) + 1;
-          existing.purchasedQty = (existing.purchasedQty || 0) + 1;
-          existing.unitCostCp = costCp;
-        } else {
-          char.equipment.push({
-            ...it,
-            uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
-            qty: 1,
-            purchasedQty: 1,
-            unitCostCp: costCp,
-            equipped: it.category === "weapon" || it.category === "armor",
-          });
-        }
-        actions.toast(`Comprado: ${I.tItem(it).name} (-${R.formatCpAsCoins(costCp)})`);
-        actions.commit();
-      });
-    });
-
-    container.querySelectorAll("[data-add-item]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const id = btn.getAttribute("data-add-item");
-        const it = R.getData().items.find((x) => x.id === id);
-        if (!it) return;
-        uiState.catalogAlert = "";
-        const existing = char.equipment.find((e) => e.id === it.id);
-        if (existing) {
-          existing.qty = (existing.qty || 1) + 1;
-        } else {
-          char.equipment.push({
-            ...it,
-            uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
-            qty: 1,
-            equipped: it.category === "weapon" || it.category === "armor",
-          });
-        }
-        actions.commit();
-      });
-    });
+    bindCatalogRows(container, char, actions);
 
     container.querySelector("#btn-add-custom-item")?.addEventListener("click", () => {
       const nameInp = container.querySelector("#custom-item-name");
@@ -653,34 +709,6 @@
         }
         char.equipment.splice(idx, 1);
         actions.commit();
-      });
-    });
-    function toggleItemDescRow(btn, expandedSet, key, description) {
-      const tr = btn.closest("tr");
-      if (!tr) return;
-      const isExpanded = expandedSet.has(key);
-      if (isExpanded) {
-        expandedSet.delete(key);
-        btn.textContent = "Detalhes";
-        const next = tr.nextElementSibling;
-        if (next && next.classList.contains("item-desc-row")) next.remove();
-      } else {
-        expandedSet.add(key);
-        btn.textContent = "Ocultar";
-        const descTr = document.createElement("tr");
-        descTr.className = "item-desc-row";
-        descTr.innerHTML = `<td colspan="4" style="padding-top:6px;padding-bottom:10px;"><div class="trait-text">${esc(description)}</div></td>`;
-        tr.insertAdjacentElement("afterend", descTr);
-      }
-    }
-
-    container.querySelectorAll("[data-toggle-catalog-item]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const id = btn.getAttribute("data-toggle-catalog-item");
-        const it = R.getData().items.find((x) => x.id === id);
-        const desc = it ? I.tItem(it).description : "";
-        if (!desc) return;
-        toggleItemDescRow(btn, uiState.expandedCatalogItems, id, desc);
       });
     });
     container.querySelectorAll("[data-toggle-inventory-item]").forEach((btn) => {
