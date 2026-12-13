@@ -17,6 +17,14 @@ import {
 import { buildCharacterMarkdown } from "../domain/markdown";
 import * as R from "../domain/rules";
 import * as S from "../domain/state";
+import {
+  THEME_STORAGE_KEY,
+  applyThemeToDocument,
+  getOppositeTheme,
+  getThemeDefinition,
+  isValidTheme,
+  resolveStoredTheme,
+} from "../domain/themes";
 import { WIZARD_STEPS } from "../domain/wizardHelpers";
 import * as I from "../i18n";
 import type {
@@ -63,11 +71,14 @@ type AppAction =
 
 function getInitialTheme(): ThemeMode {
   try {
-    if (typeof document !== "undefined" && document.documentElement?.dataset?.theme === "light") {
-      return "light";
+    if (typeof document !== "undefined") {
+      const domTheme = document.documentElement?.dataset?.theme;
+      if (isValidTheme(domTheme)) {
+        return domTheme;
+      }
     }
-    if (typeof localStorage !== "undefined" && localStorage.getItem("dnd5e_theme") === "light") {
-      return "light";
+    if (typeof localStorage !== "undefined") {
+      return resolveStoredTheme(localStorage.getItem(THEME_STORAGE_KEY));
     }
   } catch {
     // Ignore storage error
@@ -134,6 +145,7 @@ export interface AppContextValue {
   exportBackupJson: () => void;
   exportActiveMd: () => void;
   toggleLang: () => void;
+  setTheme: (theme: ThemeMode) => void;
   toggleTheme: () => void;
   showToast: (message: string, variant?: "info" | "error") => void;
   setCharsModalOpen: (open: boolean) => void;
@@ -417,10 +429,21 @@ export function AppProvider({
     showToast(next === "pt" ? "Idioma alterado para Português (PT-BR)" : "Idioma alterado para Inglês (EN)");
   }, [showToast]);
 
+  const setTheme = useCallback(
+    (nextTheme: ThemeMode) => {
+      const resolved = isValidTheme(nextTheme) ? nextTheme : "dark";
+      dispatch({ type: "SET_THEME", theme: resolved });
+      const def = getThemeDefinition(resolved);
+      showToast(`Tema ${def.label} ativado`);
+    },
+    [showToast]
+  );
+
   const toggleTheme = useCallback(() => {
-    const next: ThemeMode = state.theme === "light" ? "dark" : "light";
+    const next = getOppositeTheme(state.theme);
     dispatch({ type: "SET_THEME", theme: next });
-    showToast(next === "light" ? "Tema claro ativado" : "Tema escuro ativado");
+    const def = getThemeDefinition(next);
+    showToast(`Tema ${def.label} ativado`);
   }, [state.theme, showToast]);
 
   const setCharsModalOpen = useCallback((open: boolean) => {
@@ -447,17 +470,25 @@ export function AppProvider({
   // Sync theme with document & localStorage
   useEffect(() => {
     if (skipSideEffects || typeof document === "undefined") return;
-    if (state.theme === "light") {
-      document.documentElement.dataset.theme = "light";
-    } else {
-      delete document.documentElement.dataset.theme;
-    }
+    applyThemeToDocument(state.theme);
     try {
-      localStorage.setItem("dnd5e_theme", state.theme);
+      localStorage.setItem(THEME_STORAGE_KEY, state.theme);
     } catch (err) {
       console.warn("Erro ao salvar preferência de tema:", err);
     }
   }, [state.theme, skipSideEffects]);
+
+  // Sync theme across tabs via storage event
+  useEffect(() => {
+    if (skipSideEffects || typeof window === "undefined") return;
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== THEME_STORAGE_KEY) return;
+      const resolved = resolveStoredTheme(e.newValue);
+      dispatch({ type: "SET_THEME", theme: resolved });
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [skipSideEffects]);
 
   // Sync document title
   useEffect(() => {
@@ -550,6 +581,7 @@ export function AppProvider({
       exportBackupJson,
       exportActiveMd,
       toggleLang,
+      setTheme,
       toggleTheme,
       showToast,
       setCharsModalOpen,
@@ -582,6 +614,7 @@ export function AppProvider({
       exportBackupJson,
       exportActiveMd,
       toggleLang,
+      setTheme,
       toggleTheme,
       showToast,
       setCharsModalOpen,
