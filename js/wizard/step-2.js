@@ -88,15 +88,15 @@
                 <div class="grid-3-sm">
                   <div>
                     <label class="field-label">+1 (1º)</label>
-                    ${renderAbilitySelect('data-tasha-pick="plus1a"', picks.plus1a, R.ABILITY_KEYS, dups.has(picks.plus1a))}
+                    ${renderAbilitySelect('data-tasha-pick="plus1a" aria-label="Bônus racial +1 (1º atributo)"', picks.plus1a, R.ABILITY_KEYS, dups.has(picks.plus1a))}
                   </div>
                   <div>
                     <label class="field-label">+1 (2º)</label>
-                    ${renderAbilitySelect('data-tasha-pick="plus1b"', picks.plus1b, R.ABILITY_KEYS, dups.has(picks.plus1b))}
+                    ${renderAbilitySelect('data-tasha-pick="plus1b" aria-label="Bônus racial +1 (2º atributo)"', picks.plus1b, R.ABILITY_KEYS, dups.has(picks.plus1b))}
                   </div>
                   <div>
                     <label class="field-label">+1 (3º)</label>
-                    ${renderAbilitySelect('data-tasha-pick="plus1c"', picks.plus1c, R.ABILITY_KEYS, dups.has(picks.plus1c))}
+                    ${renderAbilitySelect('data-tasha-pick="plus1c" aria-label="Bônus racial +1 (3º atributo)"', picks.plus1c, R.ABILITY_KEYS, dups.has(picks.plus1c))}
                   </div>
                 </div>
               `
@@ -104,11 +104,11 @@
                 <div class="grid-2-sm">
                   <div>
                     <label class="field-label">Atributo +2</label>
-                    ${renderAbilitySelect('data-tasha-pick="plus2"', picks.plus2, R.ABILITY_KEYS, dups.has(picks.plus2))}
+                    ${renderAbilitySelect('data-tasha-pick="plus2" aria-label="Bônus racial +2"', picks.plus2, R.ABILITY_KEYS, dups.has(picks.plus2))}
                   </div>
                   <div>
                     <label class="field-label">Atributo +1</label>
-                    ${renderAbilitySelect('data-tasha-pick="plus1a"', picks.plus1a, R.ABILITY_KEYS, dups.has(picks.plus1a))}
+                    ${renderAbilitySelect('data-tasha-pick="plus1a" aria-label="Bônus racial +1"', picks.plus1a, R.ABILITY_KEYS, dups.has(picks.plus1a))}
                   </div>
                 </div>
               `
@@ -130,7 +130,7 @@
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               ${Array.from({ length: abInfo.choose.count }).map((_, idx) => `
                 <div style="min-width:140px;flex:1;">
-                  ${renderAbilitySelect(`data-race-choice-idx="${idx}"`, chosen[idx] || "", abInfo.choose.from, dups.has(chosen[idx]))}
+                  ${renderAbilitySelect(`data-race-choice-idx="${idx}" aria-label="Escolha de atributo racial #${idx + 1}"`, chosen[idx] || "", abInfo.choose.from, dups.has(chosen[idx]))}
                 </div>
               `).join("")}
             </div>
@@ -159,7 +159,7 @@
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               ${Array.from({ length: ch.count }).map((_, idx) => `
-                <select data-race-skill-idx="${idx}" class="${dups.has(picked[idx]) ? "select-duplicate" : ""}" style="min-width:0;flex:1 1 160px;">
+                <select data-race-skill-idx="${idx}" aria-label="Perícia racial à escolha #${idx + 1}" class="${dups.has(picked[idx]) ? "select-duplicate" : ""}" style="min-width:0;flex:1 1 160px;">
                   <option value="">-- Escolher Perícia --</option>
                   ${pool.map((sk) => {
                     const skObj = R.SKILLS.find((s) => s.key === sk);

@@ -11,6 +11,8 @@
   let store = S.loadStore();
   let currentStep = 1;
   let lastAnimatedStep = null;
+  let lastStorageErrorToastAt = 0;
+  let pendingDeleteCharId = null;
 
   const ALL_STEPS = [
     ...W.steps,
@@ -26,30 +28,29 @@
     return found;
   }
 
-  function showToast(msg) {
+  function showToast(msg, variant = "info") {
     const box = document.getElementById("toast-container");
     if (!box) return;
     const el = document.createElement("div");
-    el.className = "toast";
+    el.className = variant === "error" ? "toast toast-error" : "toast";
+    if (variant === "error") {
+      el.setAttribute("role", "alert");
+    }
     el.textContent = msg;
     box.appendChild(el);
-    setTimeout(() => el.remove(), 3200);
+    setTimeout(() => el.remove(), variant === "error" ? 5000 : 3200);
   }
 
-  function isStepCompleted(stepId, char, derived) {
-    switch (stepId) {
-      case 1: return Boolean(char.name && char.name.trim().length > 0);
-      case 2: return Boolean(derived.race);
-      case 3: return Boolean(derived.cls);
-      case 4: return Boolean(derived.bg);
-      case 5: return true;
-      case 6: return true;
-      case 7: return char.equipment.length > 0;
-      case 8: return !derived.spellcasting.enabled || char.spells.length > 0;
-      case 9: return Boolean(char.notes.personality || char.notes.ideals || char.notes.bonds || char.notes.flaws || char.notes.appearance || char.notes.backstory);
-      case 10: return Boolean(derived.race && derived.cls);
-      default: return false;
+  function persistStore() {
+    const res = S.saveStore(store);
+    if (res && !res.ok) {
+      const now = Date.now();
+      if (now - lastStorageErrorToastAt > 4000) {
+        lastStorageErrorToastAt = now;
+        showToast("Não foi possível salvar localmente (armazenamento cheio ou modo privado). Faça um backup em JSON.", "error");
+      }
     }
+    return res;
   }
 
   function renderStepper(char, derived) {
@@ -57,7 +58,7 @@
     const nav = document.getElementById("stepper-nav");
     if (!nav) return;
 
-    const completedCount = ALL_STEPS.filter((st) => isStepCompleted(st.id, char, derived)).length;
+    const completedCount = ALL_STEPS.filter((st) => R.isStepCompleted(st.id, char, derived)).length;
     if (progressEl) {
       const pct = Math.round((completedCount / ALL_STEPS.length) * 100);
       progressEl.innerHTML = `
@@ -73,7 +74,7 @@
 
     nav.innerHTML = ALL_STEPS.map((st) => {
       const active = st.id === currentStep;
-      const done = !active && isStepCompleted(st.id, char, derived);
+      const done = !active && R.isStepCompleted(st.id, char, derived);
       return `
         <button type="button" class="step-btn ${active ? "active" : ""} ${done ? "completed" : ""}" data-goto-step="${st.id}">
           <span class="step-num">${done ? "✓" : st.id}</span>
@@ -198,14 +199,14 @@
     const actions = {
       saveSilent: () => {
         char.updatedAt = Date.now();
-        S.saveStore(store);
+        persistStore();
         const d = R.computeDerived(char);
         renderTopbarBadge(char, d);
         renderSummarySidebar(char, d);
       },
       saveAndRefreshSummary: () => {
         char.updatedAt = Date.now();
-        S.saveStore(store);
+        persistStore();
         const d = R.computeDerived(char);
         renderTopbarBadge(char, d);
         renderSummarySidebar(char, d);
@@ -213,7 +214,7 @@
       },
       commit: () => {
         char.updatedAt = Date.now();
-        S.saveStore(store);
+        persistStore();
         renderAll();
       },
       renderStepOnly: () => {
@@ -298,15 +299,67 @@
   }
 
   // --- Character Manager Modal ---
-  function openCharsModal() {
+  function normModalSearch(str) {
+    return String(str || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase();
+  }
+
+  function formatUpdatedAt(ts) {
+    if (!ts || !Number.isFinite(Number(ts))) return "";
+    try {
+      return new Intl.DateTimeFormat("pt-BR", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format(new Date(Number(ts)));
+    } catch {
+      return "";
+    }
+  }
+
+  function renderCharsModalList() {
     const modal = document.getElementById("chars-modal");
     const listEl = document.getElementById("chars-modal-list");
     if (!modal || !listEl) return;
 
-    listEl.innerHTML = store.characters.map((c) => {
+    const searchQuery = normModalSearch(document.getElementById("chars-search")?.value || "");
+    const sortMode = document.getElementById("chars-sort")?.value || "updated_desc";
+
+    const filteredChars = store.characters.filter((c) => {
+      if (!searchQuery) return true;
+      const r = R.getRaceById(c.raceId);
+      const cl = R.getClassById(c.classId);
+      const haystack = normModalSearch([
+        c.name || "Sem Nome",
+        r ? I.tRaceName(r) : "Sem Raça",
+        cl ? I.tClassName(cl) : "Sem Classe",
+      ].join(" "));
+      return haystack.includes(searchQuery);
+    });
+
+    filteredChars.sort((a, b) => {
+      if (sortMode === "name_asc") {
+        return (a.name || "Sem Nome").localeCompare(b.name || "Sem Nome", "pt-BR");
+      }
+      if (sortMode === "level_desc") {
+        return (b.level || 1) - (a.level || 1) || (b.updatedAt || 0) - (a.updatedAt || 0);
+      }
+      if (sortMode === "level_asc") {
+        return (a.level || 1) - (b.level || 1) || (b.updatedAt || 0) - (a.updatedAt || 0);
+      }
+      return (b.updatedAt || 0) - (a.updatedAt || 0);
+    });
+
+    listEl.innerHTML = filteredChars.map((c) => {
       const r = R.getRaceById(c.raceId);
       const cl = R.getClassById(c.classId);
       const isActive = c.id === store.activeId;
+      const updatedLabel = formatUpdatedAt(c.updatedAt);
+      const confirmingDelete = pendingDeleteCharId === c.id;
       return `
         <div class="char-list-item">
           <div>
@@ -314,21 +367,31 @@
             ${isActive ? `<span class="badge badge-gold" style="margin-left:6px;">Ativa</span>` : ""}
             <div class="text-secondary" style="font-size:12px;">
               Nível ${c.level} • ${esc(r ? I.tRaceName(r) : "Sem Raça")} • ${esc(cl ? I.tClassName(cl) : "Sem Classe")}
+              ${updatedLabel ? ` • <span class="muted">Atualizada em ${esc(updatedLabel)}</span>` : ""}
             </div>
           </div>
-          <div style="display:flex;gap:6px;">
-            ${!isActive ? `<button type="button" class="btn btn-sm btn-primary" data-load-char="${esc(c.id)}">Abrir</button>` : ""}
-            <button type="button" class="btn btn-sm btn-secondary" data-dup-char="${esc(c.id)}">Duplicar</button>
-            ${store.characters.length > 1 ? `<button type="button" class="btn btn-sm btn-danger" data-del-char="${esc(c.id)}">Excluir</button>` : ""}
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            ${confirmingDelete ? `
+              <div class="char-delete-confirm">
+                <span>Confirmar exclusão?</span>
+                <button type="button" class="btn btn-sm btn-danger" data-confirm-del-char="${esc(c.id)}">Confirmar</button>
+                <button type="button" class="btn btn-sm btn-secondary" data-cancel-del-char="${esc(c.id)}">Cancelar</button>
+              </div>
+            ` : `
+              ${!isActive ? `<button type="button" class="btn btn-sm btn-primary" data-load-char="${esc(c.id)}">Abrir</button>` : ""}
+              <button type="button" class="btn btn-sm btn-secondary" data-dup-char="${esc(c.id)}">Duplicar</button>
+              ${store.characters.length > 1 ? `<button type="button" class="btn btn-sm btn-danger" data-del-char="${esc(c.id)}">Excluir</button>` : ""}
+            `}
           </div>
         </div>
       `;
-    }).join("");
+    }).join("") || `<p class="muted" style="text-align:center;padding:16px 0;">Nenhuma ficha encontrada para este filtro.</p>`;
 
     listEl.querySelectorAll("[data-load-char]").forEach((btn) => {
       btn.addEventListener("click", () => {
         store.activeId = btn.getAttribute("data-load-char");
-        S.saveStore(store);
+        pendingDeleteCharId = null;
+        persistStore();
         modal.close();
         renderAll();
       });
@@ -346,8 +409,9 @@
         });
         store.characters.unshift(copy);
         store.activeId = copy.id;
-        S.saveStore(store);
-        openCharsModal();
+        pendingDeleteCharId = null;
+        persistStore();
+        renderCharsModalList();
         renderAll();
         showToast("Ficha duplicada!");
       });
@@ -357,17 +421,40 @@
       btn.addEventListener("click", () => {
         const id = btn.getAttribute("data-del-char");
         if (store.characters.length <= 1) return;
+        pendingDeleteCharId = id;
+        renderCharsModalList();
+      });
+    });
+
+    listEl.querySelectorAll("[data-cancel-del-char]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        pendingDeleteCharId = null;
+        renderCharsModalList();
+      });
+    });
+
+    listEl.querySelectorAll("[data-confirm-del-char]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-confirm-del-char");
+        if (store.characters.length <= 1) return;
         store.characters = store.characters.filter((x) => x.id !== id);
         if (store.activeId === id) {
           store.activeId = store.characters[0].id;
         }
-        S.saveStore(store);
-        openCharsModal();
+        pendingDeleteCharId = null;
+        persistStore();
+        renderCharsModalList();
         renderAll();
         showToast("Ficha excluída.");
       });
     });
+  }
 
+  function openCharsModal() {
+    const modal = document.getElementById("chars-modal");
+    if (!modal) return;
+    pendingDeleteCharId = null;
+    renderCharsModalList();
     if (!modal.open) {
       modal.showModal();
     }
@@ -449,6 +536,37 @@
     }
   }
 
+  const THEME_STORAGE_KEY = "dnd5e_theme";
+
+  function getCurrentTheme() {
+    return document.documentElement.dataset.theme === "light" ? "light" : "dark";
+  }
+
+  function applyTheme(theme) {
+    if (theme === "light") {
+      document.documentElement.dataset.theme = "light";
+    } else {
+      delete document.documentElement.dataset.theme;
+    }
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme === "light" ? "light" : "dark");
+    } catch (err) {
+      console.warn("Erro ao salvar preferência de tema:", err);
+    }
+    updateThemeButton();
+  }
+
+  function updateThemeButton() {
+    const btn = document.getElementById("btn-toggle-theme");
+    if (!btn) return;
+    const isLight = getCurrentTheme() === "light";
+    btn.setAttribute("aria-pressed", String(isLight));
+    const icon = btn.querySelector(".theme-icon");
+    const lbl = btn.querySelector(".theme-label");
+    if (icon) icon.textContent = isLight ? "🌙" : "☀️";
+    if (lbl) lbl.textContent = isLight ? "Tema Escuro" : "Tema Claro";
+  }
+
   function updateLangButton() {
     const btn = document.getElementById("btn-toggle-lang");
     if (btn) {
@@ -461,6 +579,7 @@
 
   function initTopbarEvents() {
     updateLangButton();
+    updateThemeButton();
 
     document.getElementById("btn-toggle-summary")?.addEventListener("click", toggleSummaryDrawer);
     document.getElementById("summary-backdrop")?.addEventListener("click", () => closeSummaryDrawer());
@@ -495,8 +614,19 @@
       showToast(next === "pt" ? "Idioma alterado para Português (PT-BR)" : "Idioma alterado para Inglês (EN)");
     });
 
+    document.getElementById("btn-toggle-theme")?.addEventListener("click", () => {
+      const next = getCurrentTheme() === "light" ? "dark" : "light";
+      applyTheme(next);
+      showToast(next === "light" ? "Tema claro ativado" : "Tema escuro ativado");
+    });
+
     document.getElementById("btn-my-chars")?.addEventListener("click", openCharsModal);
+    document.getElementById("chars-search")?.addEventListener("input", renderCharsModalList);
+    document.getElementById("chars-sort")?.addEventListener("change", renderCharsModalList);
     const charsModal = document.getElementById("chars-modal");
+    charsModal?.addEventListener("close", () => {
+      pendingDeleteCharId = null;
+    });
     if (charsModal && !("closedBy" in HTMLDialogElement.prototype)) {
       const outside = (e) => {
         const r = charsModal.getBoundingClientRect();
@@ -517,51 +647,102 @@
       const fresh = S.createDefaultCharacter();
       store.characters.unshift(fresh);
       store.activeId = fresh.id;
-      S.saveStore(store);
+      persistStore();
       currentStep = 1;
       renderAll();
       showToast("Nova ficha criada!");
     });
 
-    document.getElementById("btn-export-json")?.addEventListener("click", () => {
-      const char = getActiveChar();
-      const blob = new Blob([JSON.stringify(char, null, 2)], { type: "application/json" });
+    function triggerJsonDownload(payload, filename) {
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      const safeName = (char.name || "personagem").toLowerCase().replace(/[^a-z0-9]+/g, "-");
-      a.download = `${safeName}-dnd5e.json`;
+      a.download = filename;
       a.click();
       URL.revokeObjectURL(url);
+    }
+
+    document.getElementById("btn-export-json")?.addEventListener("click", () => {
+      const char = getActiveChar();
+      const safeName = (char.name || "personagem").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      triggerJsonDownload(S.exportSingleCharacter(char), `${safeName}-dnd5e.json`);
       showToast("Ficha exportada em JSON!");
+    });
+
+    document.getElementById("btn-export-backup")?.addEventListener("click", () => {
+      triggerJsonDownload(S.exportLibraryBackup(store), "forja-fichas-backup-dnd5e.json");
+      showToast(`Backup completo exportado (${store.characters.length} ficha(s))!`);
     });
 
     document.getElementById("btn-export-md")?.addEventListener("click", exportActiveCharacterMd);
 
-    document.getElementById("input-import-json")?.addEventListener("change", (e) => {
-      const file = e.target.files?.[0];
+    function handleJsonImport(file) {
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
         try {
           const parsed = JSON.parse(String(reader.result));
-          const imported = S.normalizeCharacter({
-            ...parsed,
-            id: S.generateId(),
-            updatedAt: Date.now(),
-          });
-          store.characters.unshift(imported);
-          store.activeId = imported.id;
-          S.saveStore(store);
-          currentStep = 10;
-          renderAll();
-          showToast(`Ficha "${imported.name}" importada!`);
+          const validated = S.validateImportPayload(parsed);
+          if (!validated.ok) {
+            showToast(validated.error, "error");
+            return;
+          }
+          if (validated.kind === "backup") {
+            const importedChars = validated.characters.map((rawChar) =>
+              S.normalizeCharacter({
+                ...rawChar,
+                id: S.generateId(),
+                updatedAt: rawChar.updatedAt || Date.now(),
+              })
+            );
+            store.characters = [...importedChars, ...store.characters];
+            persistStore();
+            if (charsModal?.open) {
+              renderCharsModalList();
+            }
+            renderAll();
+            showToast(`Backup importado: ${importedChars.length} ficha(s) adicionada(s)!`);
+          } else {
+            const imported = S.normalizeCharacter({
+              ...validated.characters[0],
+              id: S.generateId(),
+              updatedAt: Date.now(),
+            });
+            store.characters.unshift(imported);
+            store.activeId = imported.id;
+            persistStore();
+            if (charsModal?.open) {
+              renderCharsModalList();
+            }
+            currentStep = 10;
+            renderAll();
+            showToast(`Ficha "${imported.name}" importada!`);
+          }
         } catch (err) {
-          showToast("Arquivo JSON inválido.");
+          showToast("Arquivo JSON inválido.", "error");
         }
       };
       reader.readAsText(file);
+    }
+
+    document.getElementById("input-import-json")?.addEventListener("change", (e) => {
+      handleJsonImport(e.target.files?.[0]);
       e.target.value = "";
+    });
+
+    document.getElementById("input-import-backup")?.addEventListener("change", (e) => {
+      handleJsonImport(e.target.files?.[0]);
+      e.target.value = "";
+    });
+
+    document.querySelectorAll("label.file-btn").forEach((lbl) => {
+      lbl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          lbl.querySelector('input[type="file"]')?.click();
+        }
+      });
     });
 
     document.getElementById("btn-print")?.addEventListener("click", () => {

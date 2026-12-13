@@ -124,7 +124,8 @@
           ${derived.skills.list.map((sk) => `
             <div class="skill-row ${sk.proficient ? "proficient" : ""}">
               <div class="skill-left">
-                <span class="prof-dot ${sk.expertise ? "double" : sk.proficient ? "filled" : ""}"></span>
+                <span class="prof-dot ${sk.expertise ? "double" : sk.proficient ? "filled" : ""}" aria-hidden="true"></span>
+                <span class="visually-hidden">${sk.expertise ? "Especialização" : sk.proficient ? "Proficiente" : "Não proficiente"} — </span>
                 <div>
                   <div style="font-size:13px;font-weight:500;">${esc(sk.pt)} <span class="muted">(${esc(sk.en)})</span></div>
                   <div style="font-size:11px;color:var(--text-muted);">
@@ -136,7 +137,7 @@
               <div style="display:flex;align-items:center;gap:8px;">
                 ${sk.proficient && canExpertise ? `
                   <label title="Especialização (2x bônus de proficiência)" style="font-size:11px;display:flex;align-items:center;gap:3px;cursor:pointer;">
-                    <input type="checkbox" data-skill-exp="${esc(sk.key)}" ${sk.expertise ? "checked" : ""} ${!sk.expertise && (char.skillExpertise || []).length >= maxExpertise ? "disabled" : ""} style="width:auto;" />
+                    <input type="checkbox" data-skill-exp="${esc(sk.key)}" aria-label="Especialização em ${esc(sk.pt)}" ${sk.expertise ? "checked" : ""} ${!sk.expertise && (char.skillExpertise || []).length >= maxExpertise ? "disabled" : ""} style="width:auto;" />
                     2x
                   </label>
                 ` : ""}
@@ -163,7 +164,7 @@
           <div class="form-grid" style="margin-bottom:10px;">
             ${grantedLangPicks.map((val, idx) => `
               <div>
-                ${renderLanguageSelect(`data-lang-slot="${idx}"`, val, autoLangSet, langDups)}
+                ${renderLanguageSelect(`data-lang-slot="${idx}" aria-label="Idioma concedido #${idx + 1}"`, val, autoLangSet, langDups)}
               </div>
             `).join("")}
           </div>
@@ -173,8 +174,8 @@
           <div style="display:flex;flex-direction:column;gap:8px;">
             ${extraLangPicks.map((val, idx) => `
               <div style="display:flex;gap:8px;align-items:center;">
-                ${renderLanguageSelect(`data-extra-lang="${idx}"`, val, autoLangSet, langDups)}
-                <button type="button" class="btn btn-sm btn-danger" data-del-extra-lang="${idx}">✕</button>
+                ${renderLanguageSelect(`data-extra-lang="${idx}" aria-label="Idioma adicional #${idx + 1}"`, val, autoLangSet, langDups)}
+                <button type="button" class="btn btn-sm btn-danger" data-del-extra-lang="${idx}" aria-label="Remover idioma adicional #${idx + 1}">✕</button>
               </div>
             `).join("")}
           </div>
@@ -200,7 +201,7 @@
             ${toolSlots.map((slot, idx) => `
               <div>
                 <div style="font-size:11.5px;color:var(--text-secondary);margin-bottom:4px;">${esc(slot.label)}</div>
-                ${renderToolSelect(`data-tool-slot="${idx}"`, grantedToolPicks[idx], slot.category, fixedToolSet, toolDups)}
+                ${renderToolSelect(`data-tool-slot="${idx}" aria-label="${esc(slot.label)}"`, grantedToolPicks[idx], slot.category, fixedToolSet, toolDups)}
               </div>
             `).join("")}
           </div>
@@ -210,8 +211,8 @@
           <div style="display:flex;flex-direction:column;gap:8px;">
             ${extraToolPicks.map((val, idx) => `
               <div style="display:flex;gap:8px;align-items:center;">
-                ${renderToolSelect(`data-extra-tool="${idx}"`, val, "any", fixedToolSet, toolDups)}
-                <button type="button" class="btn btn-sm btn-danger" data-del-extra-tool="${idx}">✕</button>
+                ${renderToolSelect(`data-extra-tool="${idx}" aria-label="Ferramenta adicional #${idx + 1}"`, val, "any", fixedToolSet, toolDups)}
+                <button type="button" class="btn btn-sm btn-danger" data-del-extra-tool="${idx}" aria-label="Remover ferramenta adicional #${idx + 1}">✕</button>
               </div>
             `).join("")}
           </div>
@@ -239,7 +240,7 @@
                 return `
                   <div>
                     <div style="font-size:11.5px;color:var(--text-secondary);margin-bottom:4px;">Arma com Maestria #${idx + 1}</div>
-                    <select data-mastery-slot="${idx}" ${isDup ? 'style="border-color:var(--accent-crimson);"' : ""}>
+                    <select data-mastery-slot="${idx}" aria-label="Arma com maestria #${idx + 1}" ${isDup ? 'style="border-color:var(--accent-crimson);"' : ""}>
                       <option value="">-- Selecionar arma --</option>
                       ${eligibleMasteryWeapons.map((w) => {
                         const isCorp = (w.properties || []).some((p) => p.toLowerCase() === "corporal");

@@ -254,6 +254,7 @@
     spellLevel: "ALL",
     spellSchool: "ALL",
     spellClassOnly: true,
+    spellVisibleLimit: 60,
     expandedSpells: new Set(),
     expandedSelectedSpells: new Set(),
     expandedCatalogItems: new Set(),

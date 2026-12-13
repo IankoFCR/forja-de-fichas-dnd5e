@@ -110,15 +110,15 @@
                 const nextCost = v < 15 ? (R.POINT_BUY_COSTS[v + 1] - R.POINT_BUY_COSTS[v]) : 0;
                 inputCell = `
                   <div class="stepper-ctrl">
-                    <button type="button" data-pb-dec="${k}" ${v <= 8 ? "disabled" : ""}>-</button>
+                    <button type="button" data-pb-dec="${k}" aria-label="Diminuir ${R.ABILITY_LABELS[k].pt}" ${v <= 8 ? "disabled" : ""}>-</button>
                     <strong style="min-width:24px;display:inline-block;">${v}</strong>
-                    <button type="button" data-pb-inc="${k}" ${v >= 15 || remaining < nextCost ? "disabled" : ""}>+</button>
+                    <button type="button" data-pb-inc="${k}" aria-label="Aumentar ${R.ABILITY_LABELS[k].pt}" ${v >= 15 || remaining < nextCost ? "disabled" : ""}>+</button>
                   </div>
                 `;
               } else if (method === "standard") {
                 const cur = Number(char.standardAssignments?.[k] ?? 10);
                 inputCell = `
-                  <select data-std-select="${k}" class="${stdDups.has(String(cur)) ? "select-duplicate" : ""}" style="width:110px;">
+                  <select data-std-select="${k}" aria-label="Valor padrão para ${R.ABILITY_LABELS[k].pt}" class="${stdDups.has(String(cur)) ? "select-duplicate" : ""}" style="width:110px;">
                     ${R.STANDARD_ARRAY.map((val) => {
                       const takenElsewhere = usedStdVals.includes(val) && cur !== val;
                       return `<option value="${val}" ${cur === val ? "selected" : ""}>${val}${takenElsewhere ? " (trocar)" : ""}</option>`;
@@ -130,7 +130,7 @@
                 const pool = char.rolledPool || [];
                 const hasDup = curIdx !== null && curIdx !== undefined && rollDups.has(String(curIdx));
                 inputCell = `
-                  <select data-roll-select="${k}" class="${hasDup ? "select-duplicate" : ""}" style="width:140px;">
+                  <select data-roll-select="${k}" aria-label="Rolagem atribuída para ${R.ABILITY_LABELS[k].pt}" class="${hasDup ? "select-duplicate" : ""}" style="width:140px;">
                     <option value="">-- Escolher --</option>
                     ${pool.map((r, i) => {
                       const taken = usedRollIdx.has(String(i)) && String(curIdx) !== String(i);
@@ -139,7 +139,7 @@
                   </select>
                 `;
               } else {
-                inputCell = `<input type="number" min="3" max="20" value="${b.base}" data-manual-ab="${k}" style="width:76px;text-align:center;" />`;
+                inputCell = `<input type="number" min="3" max="20" value="${b.base}" data-manual-ab="${k}" aria-label="Valor manual de ${R.ABILITY_LABELS[k].pt}" style="width:76px;text-align:center;" />`;
               }
 
               return `
@@ -197,8 +197,8 @@
                             <span class="muted">+${gained} PV</span>
                           </div>
                           <div style="display:flex;gap:6px;align-items:center;">
-                            <input type="number" min="1" max="${hd}" placeholder="${avgPerLvl}" value="${esc(val)}" data-hp-input-lvl="${lvl}" style="padding:4px 6px;" />
-                            <button type="button" class="btn btn-sm btn-secondary" data-hp-roll-lvl="${lvl}" title="Rolar 1d${hd}">🎲</button>
+                            <input type="number" min="1" max="${hd}" placeholder="${avgPerLvl}" value="${esc(val)}" data-hp-input-lvl="${lvl}" aria-label="Pontos de vida rolados no nível ${lvl}" style="padding:4px 6px;" />
+                            <button type="button" class="btn btn-sm btn-secondary" data-hp-roll-lvl="${lvl}" aria-label="Rolar 1d${hd} para o nível ${lvl}" title="Rolar 1d${hd}">🎲</button>
                           </div>
                         </div>
                       `;

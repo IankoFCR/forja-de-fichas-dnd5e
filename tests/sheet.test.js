@@ -65,15 +65,19 @@ describe("DND_SHEET.buildCharacterMarkdown", () => {
       level: 1,
       classId: wizard.id,
       spells: spells.map((s) => s.id),
+      bonusSpells: [spells[0].id],
     });
 
     const derived = R.computeDerived(char);
     const md = SH.buildCharacterMarkdown(char, derived);
+    const html = SH.renderFinalSheet(char, derived);
 
     assert.ok(md.includes("### Conjuração"));
     assert.ok(md.includes("- **CD de salvaguarda:**"));
     assert.ok(md.includes("#### Descrições das Magias"));
     assert.ok(md.includes(ctx.DND_I18N.tSpell(spells[0]).name));
+    assert.ok(md.includes("(Bônus)"));
+    assert.ok(html.includes("(Bônus)"));
   });
 
   it("sanitiza hpOverride e acOverride inválidos em bindFinalSheet", () => {

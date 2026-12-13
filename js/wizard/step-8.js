@@ -39,7 +39,7 @@
       spellListClass = "Druid";
     }
 
-    const filtered = allSpells.filter((sp) => {
+    const allFiltered = allSpells.filter((sp) => {
       if (uiState.spellClassOnly && spellListClass && !sp.classes.includes(spellListClass)) return false;
       if (uiState.spellLevel !== "ALL" && String(sp.level) !== String(uiState.spellLevel)) return false;
       if (uiState.spellSchool !== "ALL" && sp.school !== uiState.spellSchool) return false;
@@ -49,11 +49,17 @@
         if (!normSearch(sp.name).includes(q) && !normSearch(spOut.name).includes(q)) return false;
       }
       return true;
-    }).slice(0, 120);
+    });
+    const visibleLimit = uiState.spellVisibleLimit || 60;
+    const filtered = allFiltered.slice(0, visibleLimit);
+    const remainingCount = Math.max(0, allFiltered.length - filtered.length);
 
+    const bonusSet = new Set(char.bonusSpells || []);
     const selectedSpells = allSpells.filter((s) => (char.spells || []).includes(s.id));
-    const selectedCantrips = selectedSpells.filter((s) => s.level === 0).length;
-    const selectedLeveled = selectedSpells.filter((s) => s.level > 0).length;
+    const selectedCantrips = selectedSpells.filter((s) => s.level === 0 && !bonusSet.has(s.id)).length;
+    const selectedLeveled = selectedSpells.filter((s) => s.level > 0 && !bonusSet.has(s.id)).length;
+    const bonusCantrips = selectedSpells.filter((s) => s.level === 0 && bonusSet.has(s.id)).length;
+    const bonusLeveled = selectedSpells.filter((s) => s.level > 0 && bonusSet.has(s.id)).length;
     const overCantrips = sc.enabled && selectedCantrips > sc.cantripsLimit;
     const overSpells = sc.enabled && sc.spellsLimit > 0 && selectedLeveled > sc.spellsLimit;
     const aboveMaxCircle = sc.enabled && selectedSpells.some((s) => s.level > sc.maxSpellLevel);
@@ -74,12 +80,14 @@
               <div class="val" style="color:${overCantrips ? "var(--accent-crimson)" : selectedCantrips === sc.cantripsLimit && sc.cantripsLimit > 0 ? "var(--accent-emerald)" : "var(--accent-gold)"};">
                 ${selectedCantrips} / ${sc.cantripsLimit}
               </div>
+              ${bonusCantrips > 0 ? `<div class="muted" style="font-size:11px;margin-top:2px;">+${bonusCantrips} bônus (fora do limite)</div>` : ""}
             </div>
             <div class="summary-stat" style="text-align:left;padding:10px 12px;">
               <div class="lbl">${esc(sc.spellsLimitLabel)} (1º–${sc.maxSpellLevel || 1}º Círculo)</div>
               <div class="val" style="color:${overSpells ? "var(--accent-crimson)" : selectedLeveled === sc.spellsLimit && sc.spellsLimit > 0 ? "var(--accent-emerald)" : "var(--accent-gold)"};">
                 ${selectedLeveled} / ${sc.spellsLimit}
               </div>
+              ${bonusLeveled > 0 ? `<div class="muted" style="font-size:11px;margin-top:2px;">+${bonusLeveled} bônus/sempre preparada(s) — fora do limite</div>` : ""}
               ${sc.spellbookLimit ? `<div class="muted" style="font-size:11px;margin-top:2px;">Grimório (Wizard): até ${sc.spellbookLimit} magias</div>` : ""}
             </div>
           </div>
@@ -97,7 +105,7 @@
 
       <div class="split-view">
         <div class="panel">
-          <div class="panel-title">Grimório / Catálogo (${filtered.length} exibidas)</div>
+          <div class="panel-title">Grimório / Catálogo (${filtered.length} de ${allFiltered.length})</div>
           <search class="filter-bar" aria-label="Filtrar magias">
             <input type="search" id="spell-search" aria-label="Buscar magia" placeholder="Buscar magia (ex: Fireball, Shield, Cure Wounds)..." value="${esc(uiState.spellSearch)}" />
             <select id="spell-level-filter" aria-label="Filtrar círculo da magia">
@@ -146,6 +154,15 @@
               `;
             }).join("") || `<p class="muted">Nenhuma magia encontrada para esse filtro.</p>`}
           </div>
+          ${remainingCount > 0 ? `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--border-subtle);">
+              <span class="muted" style="font-size:12px;">Exibindo ${filtered.length} de ${allFiltered.length} magias.</span>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm btn-secondary" id="btn-load-more-spells">+ Carregar mais ${Math.min(60, remainingCount)} (${remainingCount} restantes)</button>
+                <button type="button" class="btn btn-sm btn-secondary" id="btn-show-all-spells">Mostrar todas</button>
+              </div>
+            </div>
+          ` : ""}
         </div>
 
         <div class="detail-box">
@@ -161,13 +178,18 @@
                     ${grp.map((s) => {
                       const spOut = I.tSpell(s);
                       const expanded = uiState.expandedSelectedSpells.has(s.id);
+                      const isBonus = bonusSet.has(s.id);
                       return `
                         <div class="selected-spell-item" style="padding:4px 0;font-size:12.5px;">
                           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                            <span>${esc(spOut.name)} ${s.concentration ? '<span class="muted">(C)</span>' : ""}${s.ritual ? '<span class="muted">(R)</span>' : ""}</span>
+                            <span>
+                              ${esc(spOut.name)} ${s.concentration ? '<span class="muted">(C)</span>' : ""}${s.ritual ? '<span class="muted">(R)</span>' : ""}
+                              ${isBonus ? `<span class="badge badge-gold" style="margin-left:4px;font-size:10px;padding:1px 6px;">Bônus</span>` : ""}
+                            </span>
                             <div style="display:flex;gap:4px;flex-shrink:0;">
+                              <button type="button" class="btn btn-sm ${isBonus ? "btn-primary" : "btn-secondary"}" style="padding:2px 7px;" aria-pressed="${isBonus ? "true" : "false"}" title="Marcar como magia bônus / sempre preparada (fora do limite)" data-toggle-bonus-spell="${esc(s.id)}">${isBonus ? "★ Bônus" : "Bônus"}</button>
                               <button type="button" class="btn btn-sm btn-secondary" style="padding:2px 7px;" data-toggle-selected-spell-desc="${esc(s.id)}">${expanded ? "Ocultar" : "Detalhes"}</button>
-                              <button type="button" class="btn btn-sm btn-danger" style="padding:2px 7px;" data-toggle-spell="${esc(s.id)}">✕</button>
+                              <button type="button" class="btn btn-sm btn-danger" style="padding:2px 7px;" aria-label="Remover ${esc(spOut.name)}" data-toggle-spell="${esc(s.id)}">✕</button>
                             </div>
                           </div>
                           ${expanded ? `
@@ -192,18 +214,34 @@
   function bindStep8(container, char, actions) {
     container.querySelector("#spell-search")?.addEventListener("input", (e) => {
       uiState.spellSearch = e.target.value;
+      uiState.spellVisibleLimit = 60;
       actions.renderStepPreserveFocus("#spell-search");
     });
     container.querySelector("#spell-level-filter")?.addEventListener("change", (e) => {
       uiState.spellLevel = e.target.value;
+      uiState.spellVisibleLimit = 60;
       actions.renderStepOnly();
     });
     container.querySelector("#spell-school-filter")?.addEventListener("change", (e) => {
       uiState.spellSchool = e.target.value;
+      uiState.spellVisibleLimit = 60;
       actions.renderStepOnly();
     });
     container.querySelector("#spell-class-only")?.addEventListener("change", (e) => {
       uiState.spellClassOnly = e.target.checked;
+      uiState.spellVisibleLimit = 60;
+      actions.renderStepOnly();
+    });
+    container.querySelector("#btn-load-more-spells")?.addEventListener("click", () => {
+      const listEl = container.querySelector("#step8-spell-list");
+      uiState.spellListScrollTop = listEl ? listEl.scrollTop : 0;
+      uiState.spellVisibleLimit = (uiState.spellVisibleLimit || 60) + 60;
+      actions.renderStepOnly();
+    });
+    container.querySelector("#btn-show-all-spells")?.addEventListener("click", () => {
+      const listEl = container.querySelector("#step8-spell-list");
+      uiState.spellListScrollTop = listEl ? listEl.scrollTop : 0;
+      uiState.spellVisibleLimit = Infinity;
       actions.renderStepOnly();
     });
     function toggleSpellDescInPlace(btn, containerSelector, expandedSet, id, showMeta) {
@@ -241,14 +279,30 @@
         toggleSpellDescInPlace(btn, ".selected-spell-item", uiState.expandedSelectedSpells, btn.getAttribute("data-toggle-selected-spell-desc"), true);
       });
     });
+    container.querySelectorAll("[data-toggle-bonus-spell]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const listEl = container.querySelector("#step8-spell-list");
+        uiState.spellListScrollTop = listEl ? listEl.scrollTop : 0;
+        const id = btn.getAttribute("data-toggle-bonus-spell");
+        let bonus = [...(char.bonusSpells || [])];
+        if (bonus.includes(id)) bonus = bonus.filter((x) => x !== id);
+        else bonus.push(id);
+        char.bonusSpells = bonus;
+        actions.commit();
+      });
+    });
     container.querySelectorAll("[data-toggle-spell]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const listEl = container.querySelector("#step8-spell-list");
         uiState.spellListScrollTop = listEl ? listEl.scrollTop : 0;
         const id = btn.getAttribute("data-toggle-spell");
         let list = [...(char.spells || [])];
-        if (list.includes(id)) list = list.filter((x) => x !== id);
-        else list.push(id);
+        if (list.includes(id)) {
+          list = list.filter((x) => x !== id);
+          char.bonusSpells = (char.bonusSpells || []).filter((x) => x !== id);
+        } else {
+          list.push(id);
+        }
         char.spells = list;
         actions.commit();
       });
