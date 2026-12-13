@@ -77,4 +77,34 @@ describe("DND_WIZARD - Modularização", () => {
     assert.ok(html.includes('data-asi-slot="asiAb1"'));
     assert.ok(html.includes('data-asi-slot="asiAb2"'));
   });
+
+  it("Step 8 exibe paginação quando há mais de 60 magias e exclui bonusSpells dos limites", () => {
+    const W = ctx.DND_WIZARD;
+    const R = ctx.DND_RULES;
+    const step8 = W.steps.find((s) => s.id === 8);
+    const wizard = R.getClassById("wizard__phb");
+    const wizLevel1 = R.getData().spells.filter((sp) => sp.level === 1 && sp.classes.includes("Wizard"));
+    assert.ok(wizLevel1.length >= 6);
+
+    const char = ctx.DND_STATE.createDefaultCharacter({
+      name: "Arcana",
+      level: 1,
+      classId: wizard.id,
+      baseAbilities: { str: 8, dex: 14, con: 14, int: 15, wis: 10, cha: 10 }, // INT +2 => max 3 preparadas
+      spells: wizLevel1.slice(0, 5).map((s) => s.id),
+      bonusSpells: wizLevel1.slice(3, 5).map((s) => s.id), // 2 bônus => 3 preparadas (no limite, sem alerta)
+    });
+    const derived = R.computeDerived(char);
+    ctx.DND_WIZARD_SHARED.uiState.spellClassOnly = true;
+    ctx.DND_WIZARD_SHARED.uiState.spellLevel = "ALL";
+    ctx.DND_WIZARD_SHARED.uiState.spellSchool = "ALL";
+    ctx.DND_WIZARD_SHARED.uiState.spellSearch = "";
+    ctx.DND_WIZARD_SHARED.uiState.spellVisibleLimit = 60;
+
+    const html = step8.render(char, derived);
+    assert.ok(html.includes('id="btn-load-more-spells"'));
+    assert.ok(html.includes('id="btn-show-all-spells"'));
+    assert.ok(html.includes("+2 bônus/sempre preparada(s) — fora do limite"));
+    assert.ok(!html.includes("acima do limite de"));
+  });
 });

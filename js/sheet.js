@@ -9,6 +9,7 @@
     const sc = derived.spellcasting;
     const allSpells = R.getData().spells;
     const selectedSpells = allSpells.filter((sp) => (char.spells || []).includes(sp.id));
+    const bonusSpellSet = new Set(char.bonusSpells || []);
 
     const classDisplay = derived.cls ? I.tClassName(derived.cls) : "Sem Classe";
     const subDisplay = derived.subclass && char.level >= derived.cls.subclassLevel
@@ -278,7 +279,7 @@
                       return `
                         <div style="margin-bottom:6px;font-size:12px;">
                           <strong>${lvl === 0 ? "Truques" : `${lvl}º Círculo`}:</strong>
-                          ${grp.map((s) => `${esc(I.tSpell(s).name)}${s.concentration ? " (C)" : ""}${s.ritual ? " (R)" : ""}`).join(", ")}
+                          ${grp.map((s) => `${esc(I.tSpell(s).name)}${s.concentration ? " (C)" : ""}${s.ritual ? " (R)" : ""}${bonusSpellSet.has(s.id) ? " (Bônus)" : ""}`).join(", ")}
                         </div>
                       `;
                     }).join("")}
@@ -289,9 +290,10 @@
                         .map((s) => {
                           const spOut = I.tSpell(s);
                           const lvlLbl = s.level === 0 ? "Truque" : `${s.level}º Círculo`;
+                          const bonusTag = bonusSpellSet.has(s.id) ? " • Bônus" : "";
                           return `
                             <div class="trait-item">
-                              <h4>${esc(spOut.name)} <span class="muted">(${lvlLbl} • ${esc(spOut.school)}${s.concentration ? " • C" : ""}${s.ritual ? " • R" : ""})</span></h4>
+                              <h4>${esc(spOut.name)} <span class="muted">(${lvlLbl} • ${esc(spOut.school)}${s.concentration ? " • C" : ""}${s.ritual ? " • R" : ""}${bonusTag})</span></h4>
                               <div class="muted" style="font-size:11px;margin-bottom:3px;">${esc(spOut.time)} • ${esc(spOut.range)} • ${esc(spOut.components || "-")} • ${esc(spOut.duration)}</div>
                               <div class="trait-text">${esc(spOut.description)}</div>
                             </div>
@@ -330,6 +332,7 @@
     const sc = derived.spellcasting;
     const allSpells = R.getData().spells;
     const selectedSpells = allSpells.filter((sp) => (char.spells || []).includes(sp.id));
+    const bonusSpellSet = new Set(char.bonusSpells || []);
 
     const charName = (char.name || "Novo Aventureiro").trim();
     const raceDisplay = derived.race ? I.tRaceName(derived.race) : "";
@@ -418,7 +421,9 @@
 
     // Spell table rows
     const spellRows = [];
-    const cantrips = selectedSpells.filter((s) => s.level === 0).map((s) => I.tSpell(s).name);
+    const cantrips = selectedSpells
+      .filter((s) => s.level === 0)
+      .map((s) => `${I.tSpell(s).name}${bonusSpellSet.has(s.id) ? " (Bônus)" : ""}`);
     spellRows.push(`| Truques | – | ${cantrips.join(", ")} |`);
     const maxLvlToRender = Math.max(
       3,
@@ -436,7 +441,7 @@
       }
       const spNames = selectedSpells
         .filter((s) => s.level === lvl)
-        .map((s) => `${I.tSpell(s).name}${s.concentration ? " (C)" : ""}${s.ritual ? " (R)" : ""}`)
+        .map((s) => `${I.tSpell(s).name}${s.concentration ? " (C)" : ""}${s.ritual ? " (R)" : ""}${bonusSpellSet.has(s.id) ? " (Bônus)" : ""}`)
         .join(", ");
       if (lvl <= 3 || slotStr || spNames) {
         spellRows.push(`| ${lvl}º | ${slotStr} | ${spNames} |`);
@@ -449,7 +454,7 @@
       .map((s) => {
         const spOut = I.tSpell(s);
         const lvlLbl = s.level === 0 ? "Truque" : `${s.level}º círculo`;
-        const tags = `${s.concentration ? " (C)" : ""}${s.ritual ? " (R)" : ""}`;
+        const tags = `${s.concentration ? " (C)" : ""}${s.ritual ? " (R)" : ""}${bonusSpellSet.has(s.id) ? " (Bônus)" : ""}`;
         const cleanDesc = String(spOut.description || "").replace(/\s+/g, " ").trim();
         const meta = [lvlLbl, spOut.school, spOut.time, spOut.range, spOut.components, spOut.duration].filter(Boolean).join(" • ");
         return `- **${spOut.name}**${tags} *(${meta})*: ${cleanDesc}`;
