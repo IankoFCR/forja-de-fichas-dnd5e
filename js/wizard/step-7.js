@@ -103,6 +103,7 @@
     if (global.DND_DATA_LOADER && !global.DND_DATA_LOADER.isItemsLoaded()) {
       return `<div class="panel"><p class="muted">Carregando catálogo de equipamentos...</p></div>`;
     }
+    const items = R.getData().items;
     const filtered = getFilteredCatalogItems();
 
     const cls = derived.cls;

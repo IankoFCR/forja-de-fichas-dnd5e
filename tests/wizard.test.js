@@ -107,4 +107,19 @@ describe("DND_WIZARD - Modularização", () => {
     assert.ok(html.includes("+2 bônus/sempre preparada(s) — fora do limite"));
     assert.ok(!html.includes("acima do limite de"));
   });
+
+  it("Step 7 renderiza painel de itens mágicos (DMG) para nível 5+ sem erros", () => {
+    const W = ctx.DND_WIZARD;
+    const R = ctx.DND_RULES;
+    const step7 = W.steps.find((s) => s.id === 7);
+    const char = ctx.DND_STATE.createDefaultCharacter({
+      name: "Veterano",
+      level: 5,
+      classId: R.getClassById("fighter__phb").id,
+    });
+    const derived = R.computeDerived(char);
+    const html = step7.render(char, derived);
+    assert.ok(html.includes('id="item-catalog-tbody"'));
+    assert.ok(html.includes('data-dmg-slot-select'));
+  });
 });
