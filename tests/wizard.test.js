@@ -56,4 +56,25 @@ describe("DND_WIZARD - Modularização", () => {
       assert.ok(html.length > 0, `Etapa ${step.id} retornou HTML vazio`);
     }
   });
+
+  it("renderiza etapa de classe e nível (Step 3) no nível 4+ com ASI desbloqueado", () => {
+    const W = ctx.DND_WIZARD;
+    const R = ctx.DND_RULES;
+    const step3 = W.steps.find((s) => s.id === 3);
+    const firstClass = R.getData().classes[0];
+    const char = ctx.DND_STATE.createDefaultCharacter({
+      name: "Teste Nível 4",
+      level: 4,
+      classId: firstClass.id,
+      asiChoices: {
+        4: { type: "asi", asiMode: "1_1", asiAb1: "str", asiAb2: "con" },
+      },
+    });
+    const derived = R.computeDerived(char);
+
+    const html = step3.render(char, derived);
+    assert.equal(typeof html, "string");
+    assert.ok(html.includes('data-asi-slot="asiAb1"'));
+    assert.ok(html.includes('data-asi-slot="asiAb2"'));
+  });
 });

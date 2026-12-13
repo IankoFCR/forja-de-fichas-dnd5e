@@ -15,22 +15,12 @@
     groupRacesByBase,
     getDuplicateSet,
     renderWarning,
+    renderAbilitySelect,
     formatRaceBonusesText,
     uiState,
   } = global.DND_WIZARD_SHARED;
 
   // --- STEP 2: Raça ---
-  function renderAbilitySelect(attrName, val, allowedKeys, isDuplicate) {
-    return `
-      <select ${attrName} class="${isDuplicate ? "select-duplicate" : ""}">
-        <option value="">-- Escolher --</option>
-        ${allowedKeys.map((k) => `
-          <option value="${k}" ${val === k ? "selected" : ""}>${R.ABILITY_LABELS[k]?.pt || k.toUpperCase()} (${R.ABILITY_LABELS[k]?.short || k.toUpperCase()})</option>
-        `).join("")}
-      </select>
-    `;
-  }
-
   function renderStep2(char, derived) {
     const allRaces = R.getData().races.filter((r) => R.matchesSourceFilter(r, char.sourceFilter));
     const sources = [...new Set(allRaces.map((r) => r.source))].sort();
