@@ -165,14 +165,25 @@
                             <option value="">-- Escolha um Talento (${filteredFeats.length}) --</option>
                             ${filteredFeats.map((f) => {
                               const fOut = I.tFeat(f);
-                              return `<option value="${esc(f.id)}" ${choice.featId === f.id ? "selected" : ""}>${esc(fOut.name)} (${esc(f.source)})${fOut.prerequisite ? ` [Req: ${esc(fOut.prerequisite)}]` : ""}</option>`;
+                              const prereqStatus = f.prerequisite ? R.evaluateFeatPrerequisite(f, char, derived) : null;
+                              const reqTag = fOut.prerequisite
+                                ? ` [${prereqStatus?.status === "met" ? "✓ " : prereqStatus?.status === "unmet" ? "✗ " : ""}Req: ${esc(fOut.prerequisite)}]`
+                                : "";
+                              return `<option value="${esc(f.id)}" ${choice.featId === f.id ? "selected" : ""}>${esc(fOut.name)} (${esc(f.source)})${reqTag}</option>`;
                             }).join("")}
                           </select>
                           ${chosenFeat ? (() => {
                             const chosenFeatOut = I.tFeat(chosenFeat);
+                            const chosenPrereq = chosenFeat.prerequisite ? R.evaluateFeatPrerequisite(chosenFeat, char, derived) : null;
                             return `
                             <div style="margin-top:8px;font-size:12px;color:var(--text-secondary);">
-                              ${chosenFeatOut.prerequisite ? `<div style="color:var(--accent-gold);margin-bottom:4px;">Pré-requisito: ${esc(chosenFeatOut.prerequisite)}</div>` : ""}
+                              ${chosenFeatOut.prerequisite ? (
+                                chosenPrereq?.status === "met"
+                                  ? `<div style="margin-bottom:6px;"><span class="badge badge-green">✓ Pré-requisito atendido: ${esc(chosenFeatOut.prerequisite)}</span></div>`
+                                  : chosenPrereq?.status === "unmet"
+                                    ? renderWarning(`Pré-requisito não atendido: ${chosenFeatOut.prerequisite}`)
+                                    : `<div style="color:var(--accent-gold);margin-bottom:4px;">Pré-requisito (verificação manual): ${esc(chosenFeatOut.prerequisite)}</div>`
+                              ) : ""}
                               ${chosenFeat.ability ? `
                                 <div style="margin-bottom:6px;">
                                   <label class="field-label">Bônus de atributo do talento (+${chosenFeat.ability.amount})</label>

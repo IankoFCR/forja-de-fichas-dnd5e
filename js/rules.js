@@ -1491,6 +1491,280 @@
     };
   }
 
+  function hasArmorCategoryProficiency(category, char, derived) {
+    const cls = derived?.cls;
+    const subclass = derived?.subclass;
+    const race = derived?.race;
+    const feats = derived?.feats || [];
+    const entries = [
+      ...(cls?.armorProficiencies || []),
+      ...(race?.armorProficiencies || []),
+    ];
+    if (subclass && (char?.level || 1) >= (cls?.subclassLevel || 3)) {
+      entries.push(...(subclass.armorProficiencies || []));
+      const scLow = (subclass.name || "").toLowerCase();
+      if (["college of valor", "the hexblade"].some((s) => scLow.includes(s))) {
+        entries.push("light", "medium");
+      }
+      if (["life domain", "nature domain", "tempest domain", "war domain", "order domain", "twilight domain", "forge domain"].some((s) => scLow.includes(s))) {
+        entries.push("light", "medium", "heavy");
+      }
+    }
+    const lowEntries = entries.map((e) => String(e).toLowerCase());
+    const hasAll = lowEntries.some((e) => e.includes("todas as armaduras"));
+    const featNames = new Set(feats.map((f) => f.feat?.name));
+    const hasHeavy = hasAll || lowEntries.some((e) => e.includes("heavy") || e.includes("pesad")) || featNames.has("Heavily Armored");
+    const hasMedium = hasHeavy || lowEntries.some((e) => e.includes("medium") || e.includes("média") || e.includes("media")) || featNames.has("Moderately Armored");
+    const hasLight = hasMedium || lowEntries.some((e) => e.includes("light") || e.includes("leve")) || featNames.has("Lightly Armored");
+    if (category === "heavy") return hasHeavy;
+    if (category === "medium") return hasMedium;
+    if (category === "light") return hasLight;
+    return false;
+  }
+
+  function hasMartialWeaponProficiency(char, derived) {
+    const cls = derived?.cls;
+    const subclass = derived?.subclass;
+    const race = derived?.race;
+    const entries = [
+      ...(cls?.weaponProficiencies || []),
+      ...(race?.weaponProficiencies || []),
+    ];
+    if (subclass && (char?.level || 1) >= (cls?.subclassLevel || 3)) {
+      entries.push(...(subclass.weaponProficiencies || []));
+      const scLow = (subclass.name || "").toLowerCase();
+      if (["college of valor", "war domain", "tempest domain", "the hexblade"].some((s) => scLow.includes(s))) {
+        entries.push("martial");
+      }
+    }
+    return entries.some((e) => {
+      const low = String(e).toLowerCase();
+      return low.includes("martial") || low.includes("marcia");
+    });
+  }
+
+  function matchesSingleRaceToken(token, race) {
+    if (!race) return false;
+    const base = String(race.baseName || race.name || "").toLowerCase();
+    switch (token) {
+      case "dragonborn": return base.includes("dragonborn");
+      case "dwarf": return base.includes("dwarf") || base.includes("duergar");
+      case "gnome": return base.includes("gnome");
+      case "halfling": return base.includes("halfling");
+      case "tiefling": return base.includes("tiefling");
+      case "half-orc": return base.includes("half-orc");
+      case "half-elf": return base.includes("half-elf");
+      case "human": return /\bhuman\b/.test(base);
+      case "elf":
+        return !base.includes("half-elf") && (/\belf\b/.test(base) || base.includes("eladrin") || base.includes("shadar-kai"));
+      case "small race": {
+        const sizes = Array.isArray(race.size) ? race.size : [race.size];
+        return sizes.some((s) => String(s || "").toUpperCase() === "S" || String(s || "").toLowerCase() === "small");
+      }
+      default:
+        return null;
+    }
+  }
+
+  function evaluateFeatPrerequisite(feat, char, derived) {
+    const raw = String(feat?.prerequisite || "").trim();
+    if (!raw) return { met: true, status: "met", text: "" };
+    const low = raw.toLowerCase();
+
+    // 1. Ability score requirements (e.g. "STR 13+", "INT 13+ or WIS 13+")
+    if (/^(?:(?:str|dex|con|int|wis|cha)\s*\d+\+)(?:\s+or\s+(?:str|dex|con|int|wis|cha)\s*\d+\+)*$/i.test(raw)) {
+      const parts = raw.split(/\s+or\s+/i);
+      const met = parts.some((part) => {
+        const m = part.trim().match(/^(str|dex|con|int|wis|cha)\s*(\d+)\+$/i);
+        if (!m) return false;
+        const ab = m[1].toLowerCase();
+        const req = parseInt(m[2], 10);
+        return (derived?.abilities?.[ab]?.total || 0) >= req;
+      });
+      return { met, status: met ? "met" : "unmet", text: raw };
+    }
+
+    // 2. Simple level requirement (e.g. "Level 4")
+    const lvlMatch = raw.match(/^Level\s+(\d+)$/i);
+    if (lvlMatch) {
+      const reqLvl = parseInt(lvlMatch[1], 10);
+      const met = (char?.level || 1) >= reqLvl;
+      return { met, status: met ? "met" : "unmet", text: raw };
+    }
+
+    // 3. Level + Class serialized requirement (e.g. "Level {'level': 1, 'class': {'name': 'Fighter', ...}}")
+    const classLevelMatches = [...raw.matchAll(/Level\s*\{\s*'level'\s*:\s*(\d+)\s*,\s*'class'\s*:\s*\{\s*'name'\s*:\s*'([^']+)'/gi)];
+    if (classLevelMatches.length > 0) {
+      const clsName = (derived?.cls?.name || "").toLowerCase();
+      const met = Boolean(clsName) && classLevelMatches.some((m) =>
+        clsName === m[2].toLowerCase() && (char?.level || 1) >= parseInt(m[1], 10)
+      );
+      return { met, status: met ? "met" : "unmet", text: raw };
+    }
+
+    // 4. Spellcasting or Pact Magic
+    if (low === "spellcasting or pact magic") {
+      const met = Boolean(derived?.spellcasting?.enabled);
+      return { met, status: met ? "met" : "unmet", text: raw };
+    }
+
+    // 5. Armor & Weapon proficiencies
+    if (low.startsWith("proficiency with ")) {
+      if (low.includes("light armor")) {
+        const met = hasArmorCategoryProficiency("light", char, derived);
+        return { met, status: met ? "met" : "unmet", text: raw };
+      }
+      if (low.includes("medium armor")) {
+        const met = hasArmorCategoryProficiency("medium", char, derived);
+        return { met, status: met ? "met" : "unmet", text: raw };
+      }
+      if (low.includes("heavy armor")) {
+        const met = hasArmorCategoryProficiency("heavy", char, derived);
+        return { met, status: met ? "met" : "unmet", text: raw };
+      }
+      if (low.includes("martial weapon")) {
+        const met = hasMartialWeaponProficiency(char, derived);
+        return { met, status: met ? "met" : "unmet", text: raw };
+      }
+    }
+
+    // 6. Race / Size requirements (e.g. "elf or half-elf", "dwarf or small race")
+    const raceTokens = low.split(/\s+or\s+/).map((t) => t.trim()).filter(Boolean);
+    const knownRaceTokens = new Set(["dragonborn", "dwarf", "gnome", "halfling", "tiefling", "half-orc", "half-elf", "human", "elf", "small race"]);
+    if (raceTokens.length > 0 && raceTokens.every((t) => knownRaceTokens.has(t))) {
+      const met = Boolean(derived?.race) && raceTokens.some((t) => matchesSingleRaceToken(t, derived.race) === true);
+      return { met, status: met ? "met" : "unmet", text: raw };
+    }
+
+    // 7. Narrative / manual requirements (e.g. "No other dragonmark")
+    return { met: null, status: "unknown", text: raw };
+  }
+
+  function isStepCompleted(stepId, char, derived) {
+    switch (stepId) {
+      case 1:
+        return Boolean(char?.name && char.name.trim().length > 0);
+      case 2:
+        return Boolean(derived?.race);
+      case 3: {
+        const cls = derived?.cls;
+        if (!cls) return false;
+        if ((char.level || 1) >= (cls.subclassLevel || 3) && !derived.subclass) return false;
+
+        const allowedFrom = cls.skillChoices?.from || [];
+        const allowAny = allowedFrom === "any";
+        const maxClassSkills = cls.skillChoices?.count ?? 2;
+        const allowedSkills = allowAny
+          ? SKILLS
+          : SKILLS.filter((sk) => allowedFrom.map((s) => s.toLowerCase()).includes(sk.key));
+        const autoSkillSet = new Set([
+          ...(derived.race?.skills?.fixed || []).map((s) => s.toLowerCase()),
+          ...(char.raceSkillChoices || []).map((s) => s.toLowerCase()),
+          ...(derived.bg?.skills?.fixed || []).map((s) => s.toLowerCase()),
+        ]);
+        const availableNonAutoCount = allowedSkills.filter((sk) => !autoSkillSet.has(sk.key)).length;
+        const pickedClassSkills = (char.skillProficiencies || []).filter((s) =>
+          allowedSkills.some((sk) => sk.key === s) && !autoSkillSet.has(s)
+        );
+        if (pickedClassSkills.length < Math.min(maxClassSkills, availableNonAutoCount)) return false;
+
+        const unlockedAsi = getUnlockedAsiLevels(cls, char.level || 1);
+        for (const lvl of unlockedAsi) {
+          const ch = char.asiChoices?.[String(lvl)];
+          if (!ch) return false;
+          if (ch.type === "feat") {
+            if (!ch.featId) return false;
+            const feat = getFeatById(ch.featId);
+            if (!feat) return false;
+            if (feat.ability && Array.isArray(feat.ability.options) && feat.ability.options.length > 1 && !ch.featAbility) {
+              return false;
+            }
+            if (feat.name === "Weapon Master") {
+              const weapons = Array.isArray(ch.featWeapons) ? ch.featWeapons.filter(Boolean) : [];
+              if (weapons.length < 4 || new Set(weapons).size < 4) return false;
+            }
+          } else {
+            const mode = ch.asiMode || "2";
+            if (mode === "1_1") {
+              if (!ch.asiAb1 || !ch.asiAb2 || ch.asiAb1 === ch.asiAb2) return false;
+            } else if (!ch.asiAb1) {
+              return false;
+            }
+          }
+        }
+        return true;
+      }
+      case 4:
+        return Boolean(derived?.bg);
+      case 5: {
+        const method = char?.abilityMethod || "pointbuy";
+        if (method === "pointbuy") {
+          return getPointBuySpent(char.baseAbilities) === 27;
+        }
+        if (method === "standard") {
+          const vals = ABILITY_KEYS.map((k) => Number(char.standardAssignments?.[k]));
+          return vals.every((v) => STANDARD_ARRAY.includes(v)) && new Set(vals).size === 6;
+        }
+        if (method === "roll") {
+          if (!Array.isArray(char.rolledPool) || char.rolledPool.length < 6) return false;
+          const picks = ABILITY_KEYS.map((k) => char.rolledAssignments?.[k]);
+          if (picks.some((v) => v === null || v === undefined || v === "")) return false;
+          const nums = picks.map((v) => Number(v));
+          return nums.every((n) => Number.isInteger(n) && n >= 0 && n < char.rolledPool.length) && new Set(nums).size === 6;
+        }
+        return ABILITY_KEYS.every((k) => {
+          const v = Number(char.baseAbilities?.[k]);
+          return Number.isFinite(v) && v >= 3 && v <= 20;
+        });
+      }
+      case 6: {
+        const langSlots = getGrantedLanguageSlotCount(derived?.race, derived?.bg);
+        const grantedLangs = Array.from({ length: langSlots }, (_, i) => char.languages?.[i] || "");
+        if (grantedLangs.some((l) => !l)) return false;
+        const allLangs = [...grantedLangs, ...(char.extraLanguages || [])].filter(Boolean);
+        if (new Set(allLangs.map((l) => l.toLowerCase())).size !== allLangs.length) return false;
+
+        const toolSlots = getGrantedToolChoices(derived?.cls, derived?.bg);
+        const grantedTools = toolSlots.map((_, i) => char.toolProficiencies?.[i] || "");
+        if (grantedTools.some((t) => !t)) return false;
+        const allTools = [...grantedTools, ...(char.extraTools || [])].filter(Boolean);
+        if (new Set(allTools.map((t) => t.toLowerCase())).size !== allTools.length) return false;
+
+        const masteryMax = derived?.weaponMastery?.maxCount || 0;
+        if (masteryMax > 0) {
+          const mSlots = Array.from({ length: masteryMax }, (_, i) => char.weaponMasteries?.[i] || "");
+          if (mSlots.some((m) => !m) || new Set(mSlots).size !== mSlots.length) return false;
+        }
+
+        const cls = derived?.cls;
+        const canExpertise = cls && (cls.name === "Rogue" || (cls.name === "Bard" && (char.level || 1) >= 3));
+        if (canExpertise) {
+          const maxExp = cls.name === "Rogue" ? ((char.level || 1) >= 6 ? 4 : 2) : ((char.level || 1) >= 10 ? 4 : 2);
+          const proficientCount = (derived?.skills?.list || []).filter((s) => s.proficient).length;
+          if ((char.skillExpertise || []).length < Math.min(maxExp, proficientCount)) return false;
+        }
+        return true;
+      }
+      case 7:
+        return (char?.equipment || []).length > 0;
+      case 8:
+        return !derived?.spellcasting?.enabled || (char?.spells || []).length > 0;
+      case 9:
+        return Boolean(
+          char?.notes?.personality ||
+          char?.notes?.ideals ||
+          char?.notes?.bonds ||
+          char?.notes?.flaws ||
+          char?.notes?.appearance ||
+          char?.notes?.backstory
+        );
+      case 10:
+        return Boolean(derived?.race && derived?.cls);
+      default:
+        return false;
+    }
+  }
+
   const COIN_TO_CP = { cp: 1, sp: 10, ep: 50, gp: 100, pp: 1000 };
   const UNIT_TO_CP = {
     cp: 1, pc: 1,
@@ -1638,5 +1912,7 @@
     getEligibleMasteryWeapons,
     resolveEquipmentEntries,
     computeDerived,
+    evaluateFeatPrerequisite,
+    isStepCompleted,
   };
 })(window);

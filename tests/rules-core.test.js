@@ -479,4 +479,126 @@ describe("DND_RULES - Núcleo de Regras", () => {
       assert.equal(R.computeDerived(charWM).weapons[0].attack.proficient, true);
     });
   });
+
+  describe("evaluateFeatPrerequisite & isStepCompleted", () => {
+    it("avalia pré-requisitos de atributo, nível, conjuração, proficiência, raça e narrativos", () => {
+      const data = R.getData();
+      const fighter = data.classes.find((c) => c.name === "Fighter" && c.source === "PHB");
+      const wizard = data.classes.find((c) => c.name === "Wizard" && c.source === "PHB");
+      const elf = data.races.find((r) => r.baseName === "Elf");
+      const halfElf = data.races.find((r) => r.baseName === "Half-Elf");
+      const halfling = data.races.find((r) => r.baseName === "Halfling");
+
+      const grappler = data.feats.find((f) => f.name === "Grappler"); // STR 13+
+      const ritualCaster = data.feats.find((f) => f.name === "Ritual Caster"); // INT 13+ or WIS 13+
+      const elementalAdept = data.feats.find((f) => f.name === "Elemental Adept"); // Spellcasting or Pact Magic
+      const heavilyArmored = data.feats.find((f) => f.name === "Heavily Armored"); // Proficiency with medium armor
+      const drowHighMagic = data.feats.find((f) => f.name === "Drow High Magic"); // elf
+      const elvenAcc = data.feats.find((f) => f.name === "Elven Accuracy"); // elf or half-elf
+      const squatNimbleness = data.feats.find((f) => f.name === "Squat Nimbleness"); // dwarf or small race
+      const aberrant = data.feats.find((f) => f.name === "Aberrant Dragonmark"); // No other dragonmark
+
+      const wizardHalfElf = createDefaultCharacter({
+        level: 4,
+        raceId: halfElf.id,
+        classId: wizard.id,
+        baseAbilities: { str: 8, dex: 14, con: 13, int: 15, wis: 10, cha: 12 },
+      });
+      const derivedWiz = R.computeDerived(wizardHalfElf);
+
+      assert.equal(R.evaluateFeatPrerequisite(grappler, wizardHalfElf, derivedWiz).status, "unmet");
+      assert.equal(R.evaluateFeatPrerequisite(ritualCaster, wizardHalfElf, derivedWiz).status, "met");
+      assert.equal(R.evaluateFeatPrerequisite(elementalAdept, wizardHalfElf, derivedWiz).status, "met");
+      assert.equal(R.evaluateFeatPrerequisite(heavilyArmored, wizardHalfElf, derivedWiz).status, "unmet");
+      assert.equal(R.evaluateFeatPrerequisite(drowHighMagic, wizardHalfElf, derivedWiz).status, "unmet");
+      assert.equal(R.evaluateFeatPrerequisite(elvenAcc, wizardHalfElf, derivedWiz).status, "met");
+      assert.equal(R.evaluateFeatPrerequisite(squatNimbleness, wizardHalfElf, derivedWiz).status, "unmet");
+      assert.equal(R.evaluateFeatPrerequisite(aberrant, wizardHalfElf, derivedWiz).status, "unknown");
+
+      const fighterElf = createDefaultCharacter({
+        level: 4,
+        raceId: elf.id,
+        classId: fighter.id,
+        baseAbilities: { str: 15, dex: 14, con: 13, int: 10, wis: 12, cha: 8 },
+      });
+      const derivedFtr = R.computeDerived(fighterElf);
+      assert.equal(R.evaluateFeatPrerequisite(grappler, fighterElf, derivedFtr).status, "met");
+      assert.equal(R.evaluateFeatPrerequisite(elementalAdept, fighterElf, derivedFtr).status, "unmet");
+      assert.equal(R.evaluateFeatPrerequisite(heavilyArmored, fighterElf, derivedFtr).status, "met");
+      assert.equal(R.evaluateFeatPrerequisite(drowHighMagic, fighterElf, derivedFtr).status, "met");
+
+      const halflingChar = createDefaultCharacter({ raceId: halfling.id });
+      const derivedHalf = R.computeDerived(halflingChar);
+      assert.equal(R.evaluateFeatPrerequisite(squatNimbleness, halflingChar, derivedHalf).status, "met");
+    });
+
+    it("isStepCompleted valida pendências reais nas Etapas 3, 5 e 6", () => {
+      const data = R.getData();
+      const fighter = data.classes.find((c) => c.name === "Fighter" && c.source === "PHB");
+      const champion = fighter.subclasses.find((s) => s.name.includes("Champion"));
+      const human = data.races.find((r) => r.baseName === "Human" && r.source === "PHB");
+      const acolyte = data.backgrounds.find((b) => b.name === "Acolyte");
+
+      // Etapa 5: point buy com pontos sobrando deve ser false
+      const incompletePb = createDefaultCharacter({
+        abilityMethod: "pointbuy",
+        baseAbilities: { str: 8, dex: 8, con: 8, int: 8, wis: 8, cha: 8 },
+      });
+      assert.equal(R.isStepCompleted(5, incompletePb, R.computeDerived(incompletePb)), false);
+
+      const completePb = createDefaultCharacter({ abilityMethod: "pointbuy" }); // 27 pts
+      assert.equal(R.isStepCompleted(5, completePb, R.computeDerived(completePb)), true);
+
+      // Etapa 5: roll sem alocar todos os 6
+      const incompleteRoll = createDefaultCharacter({
+        abilityMethod: "roll",
+        rolledPool: [{ total: 15, dice: [5, 5, 5, 2] }],
+        rolledAssignments: { str: 0, dex: null, con: null, int: null, wis: null, cha: null },
+      });
+      assert.equal(R.isStepCompleted(5, incompleteRoll, R.computeDerived(incompleteRoll)), false);
+
+      // Etapa 3: falta subclasse no nível 4, perícias e ASI
+      const incompleteStep3 = createDefaultCharacter({
+        level: 4,
+        classId: fighter.id,
+      });
+      assert.equal(R.isStepCompleted(3, incompleteStep3, R.computeDerived(incompleteStep3)), false);
+
+      const completeStep3 = createDefaultCharacter({
+        level: 4,
+        classId: fighter.id,
+        subclassId: champion.id,
+        skillProficiencies: ["athletics", "perception"],
+        asiChoices: { "4": { type: "asi", asiMode: "2", asiAb1: "str" } },
+      });
+      assert.equal(R.isStepCompleted(3, completeStep3, R.computeDerived(completeStep3)), true);
+
+      // Etapa 6: idiomas concedidos e maestrias de armas pendentes
+      const incompleteStep6 = createDefaultCharacter({
+        raceId: human.id,
+        classId: fighter.id,
+        backgroundId: acolyte.id,
+        languages: [],
+      });
+      assert.equal(R.isStepCompleted(6, incompleteStep6, R.computeDerived(incompleteStep6)), false);
+
+      const langSlots = R.getGrantedLanguageSlotCount(human, acolyte);
+      const missingMasteryStep6 = createDefaultCharacter({
+        raceId: human.id,
+        classId: fighter.id,
+        backgroundId: acolyte.id,
+        languages: ["Elvish", "Dwarvish", "Draconic"].slice(0, langSlots),
+      });
+      assert.equal(R.isStepCompleted(6, missingMasteryStep6, R.computeDerived(missingMasteryStep6)), false);
+
+      const completeStep6 = createDefaultCharacter({
+        raceId: human.id,
+        classId: fighter.id,
+        backgroundId: acolyte.id,
+        languages: ["Elvish", "Dwarvish", "Draconic"].slice(0, langSlots),
+        weaponMasteries: ["longsword__phb", "longbow__phb", "greatsword__phb"],
+      });
+      assert.equal(R.isStepCompleted(6, completeStep6, R.computeDerived(completeStep6)), true);
+    });
+  });
 });
