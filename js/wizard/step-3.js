@@ -6,6 +6,7 @@
   const {
     esc,
     normSearch,
+    debounce,
     bookTooltipAttrs,
     renderBookBadge,
     renderBookTag,
@@ -19,6 +20,20 @@
     formatRaceBonusesText,
     uiState,
   } = global.DND_WIZARD_SHARED;
+
+  function renderFeatSelectOptionsHtml(filteredFeats, selectedFeatId, char, derived) {
+    return `
+      <option value="">-- Escolha um Talento (${filteredFeats.length}) --</option>
+      ${filteredFeats.map((f) => {
+        const fOut = I.tFeat(f);
+        const prereqStatus = f.prerequisite ? R.evaluateFeatPrerequisite(f, char, derived) : null;
+        const reqTag = fOut.prerequisite
+          ? ` [${prereqStatus?.status === "met" ? "✓ " : prereqStatus?.status === "unmet" ? "✗ " : ""}Req: ${esc(fOut.prerequisite)}]`
+          : "";
+        return `<option value="${esc(f.id)}" ${selectedFeatId === f.id ? "selected" : ""}>${esc(fOut.name)} (${esc(f.source)})${reqTag}</option>`;
+      }).join("")}
+    `;
+  }
 
   // --- STEP 3: Classe, Subclasse, Perícias da Classe & ASI/Talentos ---
   function renderStep3(char, derived) {
@@ -162,15 +177,7 @@
                         ? `
                           <input type="search" aria-label="Filtrar talentos do nível ${lvl}" placeholder="Filtrar talentos..." value="${esc(featSearch)}" data-feat-search="${lvl}" style="margin-bottom:8px;" />
                           <select data-feat-select="${lvl}" aria-label="Talento do nível ${lvl}">
-                            <option value="">-- Escolha um Talento (${filteredFeats.length}) --</option>
-                            ${filteredFeats.map((f) => {
-                              const fOut = I.tFeat(f);
-                              const prereqStatus = f.prerequisite ? R.evaluateFeatPrerequisite(f, char, derived) : null;
-                              const reqTag = fOut.prerequisite
-                                ? ` [${prereqStatus?.status === "met" ? "✓ " : prereqStatus?.status === "unmet" ? "✗ " : ""}Req: ${esc(fOut.prerequisite)}]`
-                                : "";
-                              return `<option value="${esc(f.id)}" ${choice.featId === f.id ? "selected" : ""}>${esc(fOut.name)} (${esc(f.source)})${reqTag}</option>`;
-                            }).join("")}
+                            ${renderFeatSelectOptionsHtml(filteredFeats, choice.featId, char, derived)}
                           </select>
                           ${chosenFeat ? (() => {
                             const chosenFeatOut = I.tFeat(chosenFeat);
@@ -383,10 +390,28 @@
     });
 
     container.querySelectorAll("[data-feat-search]").forEach((inp) => {
+      const lvl = inp.getAttribute("data-feat-search");
+      const debouncedFeatSearch = debounce(() => {
+        const selEl = container.querySelector(`[data-feat-select="${lvl}"]`);
+        if (!selEl) {
+          actions.renderStepPreserveFocus(`[data-feat-search="${lvl}"]`);
+          return;
+        }
+        const allFeats = R.getData().feats.filter((f) => R.matchesSourceFilter(f, char.sourceFilter));
+        const featSearchNorm = normSearch(uiState.featSearchByLevel[lvl] || "");
+        const filteredFeats = allFeats.filter((f) => {
+          if (!featSearchNorm) return true;
+          const fOut = I.tFeat(f);
+          return normSearch(f.name).includes(featSearchNorm) || normSearch(fOut.name).includes(featSearchNorm);
+        });
+        const derived = R.computeDerived(char);
+        const selectedFeatId = char.asiChoices?.[String(lvl)]?.featId || "";
+        selEl.innerHTML = renderFeatSelectOptionsHtml(filteredFeats, selectedFeatId, char, derived);
+      }, 150);
+
       inp.addEventListener("input", (e) => {
-        const lvl = inp.getAttribute("data-feat-search");
         uiState.featSearchByLevel[lvl] = e.target.value;
-        actions.renderStepPreserveFocus(`[data-feat-search="${lvl}"]`);
+        debouncedFeatSearch();
       });
     });
 

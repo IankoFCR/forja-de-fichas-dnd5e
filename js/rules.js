@@ -281,6 +281,98 @@
     };
   }
 
+  const catalogCache = {
+    refs: { races: null, classes: null, backgrounds: null, feats: null, items: null, spells: null },
+    racesById: new Map(),
+    classesById: new Map(),
+    backgroundsById: new Map(),
+    featsById: new Map(),
+    itemsById: new Map(),
+    itemsByNameLow: new Map(),
+    nonMagicalItems: [],
+    startingGearMatchers: [],
+    spellsById: new Map(),
+  };
+
+  function buildIdMap(list) {
+    const map = new Map();
+    if (!Array.isArray(list)) return map;
+    for (let i = 0; i < list.length; i++) {
+      const entry = list[i];
+      if (entry && entry.id) map.set(entry.id, entry);
+    }
+    return map;
+  }
+
+  function ensureCatalogIndexes() {
+    const data = getData();
+    const refs = catalogCache.refs;
+
+    if (refs.races !== data.races) {
+      refs.races = data.races;
+      catalogCache.racesById = buildIdMap(data.races);
+    }
+    if (refs.classes !== data.classes) {
+      refs.classes = data.classes;
+      catalogCache.classesById = buildIdMap(data.classes);
+    }
+    if (refs.backgrounds !== data.backgrounds) {
+      refs.backgrounds = data.backgrounds;
+      catalogCache.backgroundsById = buildIdMap(data.backgrounds);
+    }
+    if (refs.feats !== data.feats) {
+      refs.feats = data.feats;
+      catalogCache.featsById = buildIdMap(data.feats);
+    }
+    if (refs.spells !== data.spells) {
+      refs.spells = data.spells;
+      catalogCache.spellsById = buildIdMap(data.spells);
+    }
+    if (refs.items !== data.items) {
+      refs.items = data.items;
+      const items = Array.isArray(data.items) ? data.items : [];
+      const byId = new Map();
+      const byNameLow = new Map();
+      const nonMagical = [];
+
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        if (!it) continue;
+        if (it.id) byId.set(it.id, it);
+        if (it.name) {
+          const nameLow = it.name.toLowerCase();
+          if (!byNameLow.has(nameLow)) byNameLow.set(nameLow, it);
+        }
+        if (!it.rarity || it.rarity === "none") {
+          nonMagical.push(it);
+        }
+      }
+
+      const sortedNonMagical = nonMagical.slice().sort((a, b) => b.name.length - a.name.length);
+      const matchers = sortedNonMagical.map((it) => {
+        const nameLow = it.name.toLowerCase();
+        const escaped = nameLow.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        return {
+          item: it,
+          nameLow,
+          re: new RegExp(`(?:^|[^a-z])${escaped}s?(?:$|[^a-z])`, "i"),
+          reTwo: new RegExp(`two\\s+${escaped}`, "i"),
+          reFour: new RegExp(`four\\s+${escaped}`, "i"),
+          reFive: new RegExp(`five\\s+${escaped}`, "i"),
+          re10: new RegExp(`10\\s+${escaped}`, "i"),
+          re20: new RegExp(`20\\s+${escaped}`, "i"),
+        };
+      });
+
+      catalogCache.itemsById = byId;
+      catalogCache.itemsByNameLow = byNameLow;
+      catalogCache.nonMagicalItems = nonMagical;
+      catalogCache.startingGearMatchers = matchers;
+    }
+
+    return catalogCache;
+  }
+
   function matchesSourceFilter(item, sourceFilter) {
     if (!sourceFilter || sourceFilter === "ALL") return true;
     if (Array.isArray(sourceFilter)) {
@@ -309,15 +401,16 @@
 
   function getRaceById(id) {
     if (!id) return null;
-    const races = getData().races;
-    const direct = races.find((r) => r.id === id);
+    const { racesById } = ensureCatalogIndexes();
+    const direct = racesById.get(id);
     if (direct) return direct;
     const mapped = LEGACY_RACE_ID_MAP[id];
-    return mapped ? (races.find((r) => r.id === mapped) || null) : null;
+    return mapped ? (racesById.get(mapped) || null) : null;
   }
 
   function getClassById(id) {
-    return getData().classes.find((c) => c.id === id) || null;
+    if (!id) return null;
+    return ensureCatalogIndexes().classesById.get(id) || null;
   }
 
   function getSubclass(cls, subclassId) {
@@ -326,11 +419,28 @@
   }
 
   function getBackgroundById(id) {
-    return getData().backgrounds.find((b) => b.id === id) || null;
+    if (!id) return null;
+    return ensureCatalogIndexes().backgroundsById.get(id) || null;
   }
 
   function getFeatById(id) {
-    return getData().feats.find((f) => f.id === id) || null;
+    if (!id) return null;
+    return ensureCatalogIndexes().featsById.get(id) || null;
+  }
+
+  function getItemById(id) {
+    if (!id) return null;
+    return ensureCatalogIndexes().itemsById.get(id) || null;
+  }
+
+  function getItemByName(name) {
+    if (!name) return null;
+    return ensureCatalogIndexes().itemsByNameLow.get(String(name).toLowerCase()) || null;
+  }
+
+  function getSpellById(id) {
+    if (!id) return null;
+    return ensureCatalogIndexes().spellsById.get(id) || null;
   }
 
   function getPointBuySpent(abilities) {
@@ -1257,7 +1367,7 @@
   }
 
   function getItemsForPickerKind(kind) {
-    const items = getData().items.filter((i) => !i.rarity || i.rarity === "none");
+    const items = ensureCatalogIndexes().nonMagicalItems;
     if (kind === "martial") {
       return items.filter((i) => i.category === "weapon" && i.weaponCategory === "martial");
     }
@@ -1278,7 +1388,7 @@
 
   function resolveEquipmentEntries(char, cls, bg) {
     const parsed = parseStartingEquipment(cls);
-    const catalog = getData().items;
+    const { startingGearMatchers } = ensureCatalogIndexes();
     const resolved = [];
 
     const addItem = (itemObj, qty = 1) => {
@@ -1303,32 +1413,28 @@
       for (const pk of pickers) {
         const pickedId = char.startingGearSubPicks?.[`${keyPrefix}_${pk.suffix}`];
         if (pickedId) {
-          const found = catalog.find((i) => i.id === pickedId);
+          const found = getItemById(pickedId);
           if (found) addItem(found, 1);
         }
       }
 
-      // Check quantity phrases + known PHB names (sort longest names first to avoid partial collisions)
-      const sortedCatalog = catalog.toSorted((a, b) => b.name.length - a.name.length);
+      // Check quantity phrases + known non-magical names (pre-sorted longest first with pre-compiled regexes)
       const consumedNames = [];
-      for (const it of sortedCatalog) {
-        const nameLow = it.name.toLowerCase();
-        // Skip generic "armor" substring pitfalls; match full word boundary
-        const escaped = nameLow.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        const re = new RegExp(`(?:^|[^a-z])${escaped}s?(?:$|[^a-z])`, "i");
-        if (re.test(low)) {
+      for (let i = 0; i < startingGearMatchers.length; i++) {
+        const m = startingGearMatchers[i];
+        if (m.re.test(low)) {
           // Check if already covered by longer name
-          if (consumedNames.some((cn) => cn.includes(nameLow))) continue;
-          consumedNames.push(nameLow);
+          if (consumedNames.some((cn) => cn.includes(m.nameLow))) continue;
+          consumedNames.push(m.nameLow);
 
           let qty = 1;
-          if (new RegExp(`two\\s+${escaped}`, "i").test(low)) qty = 2;
-          else if (new RegExp(`four\\s+${escaped}`, "i").test(low)) qty = 4;
-          else if (new RegExp(`five\\s+${escaped}`, "i").test(low)) qty = 5;
-          else if (new RegExp(`10\\s+${escaped}`, "i").test(low)) qty = 10;
-          else if (new RegExp(`20\\s+${escaped}`, "i").test(low)) qty = 20;
+          if (m.reTwo.test(low)) qty = 2;
+          else if (m.reFour.test(low)) qty = 4;
+          else if (m.reFive.test(low)) qty = 5;
+          else if (m.re10.test(low)) qty = 10;
+          else if (m.re20.test(low)) qty = 20;
 
-          addItem(it, qty);
+          addItem(m.item, qty);
         }
       }
 
@@ -1344,7 +1450,7 @@
       ];
       for (const sp of specials) {
         if (low.includes(sp.needle) && !resolved.some((r) => r.name.toLowerCase().includes(sp.needle.replace("wooden ", "")))) {
-          const found = catalog.find((i) => i.name.toLowerCase() === sp.name.toLowerCase());
+          const found = getItemByName(sp.name);
           if (found) {
             addItem(found, 1);
           } else {
@@ -1439,21 +1545,20 @@
     const spellcasting = computeSpellcasting(char, cls, subclass, abilities, profBonus);
     const features = getUnlockedFeatures(char, cls, subclass);
 
-    const allItems = getData().items || [];
     const masteryConfig = getWeaponMasteryConfig(char, cls, subclass, abilities, { race, feats });
     const masterySelectedIds = masteryConfig.maxCount > 0
       ? (char.weaponMasteries || []).slice(0, masteryConfig.maxCount)
       : [];
     const masterySet = new Set(masterySelectedIds);
     const masteryWeapons = masterySelectedIds
-      .map((id) => allItems.find((i) => i.id === id))
+      .map((id) => getItemById(id))
       .filter(Boolean);
     const masteryNameSet = new Set(masteryWeapons.map((w) => w.name.toLowerCase()));
 
     const weapons = (char.equipment || [])
       .filter((e) => e.category === "weapon")
       .map((w) => {
-        const catalogItem = allItems.find((i) => i.id === w.id || i.name.toLowerCase() === (w.name || "").toLowerCase());
+        const catalogItem = getItemById(w.id) || getItemByName(w.name);
         const masteryName = w.mastery || catalogItem?.mastery || "";
         const masteryActive = masterySet.has(w.id) || masteryNameSet.has((w.name || "").toLowerCase());
         return {
@@ -1890,6 +1995,9 @@
     getSubclass,
     getBackgroundById,
     getFeatById,
+    getItemById,
+    getItemByName,
+    getSpellById,
     getPointBuySpent,
     roll4d6DropLowest,
     rollHitDie,

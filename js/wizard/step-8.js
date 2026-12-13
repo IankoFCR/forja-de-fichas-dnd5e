@@ -6,6 +6,7 @@
   const {
     esc,
     normSearch,
+    debounce,
     bookTooltipAttrs,
     renderBookBadge,
     renderBookTag,
@@ -19,26 +20,23 @@
     uiState,
   } = global.DND_WIZARD_SHARED;
 
-  // --- STEP 8: Magias ---
-  function renderStep8(char, derived) {
-    const sc = derived.spellcasting;
+  function getSpellListClass(derived) {
     const clsName = derived.cls?.name || "";
-    const allSpells = R.getData().spells.filter((sp) => R.matchesSourceFilter(sp, char.sourceFilter));
-    const schools = [...new Set(allSpells.map((s) => s.school).filter(Boolean))].sort();
-
-    let spellListClass = clsName;
     if (derived.subclass && (derived.subclass.name.includes("Eldritch Knight") || derived.subclass.name.includes("Arcane Trickster") || derived.subclass.name.includes("Forja Arcana"))) {
-      spellListClass = "Wizard";
-    } else if (derived.subclass && derived.subclass.name.includes("Profane Soul")) {
-      spellListClass = "Warlock";
-    } else if (clsName === "Runomante" || clsName === "Invocador") {
-      spellListClass = "Wizard";
-    } else if (clsName === "Mártir") {
-      spellListClass = "Paladin";
-    } else if (clsName === "Xamã") {
-      spellListClass = "Druid";
+      return "Wizard";
     }
+    if (derived.subclass && derived.subclass.name.includes("Profane Soul")) {
+      return "Warlock";
+    }
+    if (clsName === "Runomante" || clsName === "Invocador") return "Wizard";
+    if (clsName === "Mártir") return "Paladin";
+    if (clsName === "Xamã") return "Druid";
+    return clsName;
+  }
 
+  function getFilteredSpells(char, derived) {
+    const allSpells = R.getData().spells.filter((sp) => R.matchesSourceFilter(sp, char.sourceFilter));
+    const spellListClass = getSpellListClass(derived);
     const allFiltered = allSpells.filter((sp) => {
       if (uiState.spellClassOnly && spellListClass && !sp.classes.includes(spellListClass)) return false;
       if (uiState.spellLevel !== "ALL" && String(sp.level) !== String(uiState.spellLevel)) return false;
@@ -53,6 +51,62 @@
     const visibleLimit = uiState.spellVisibleLimit || 60;
     const filtered = allFiltered.slice(0, visibleLimit);
     const remainingCount = Math.max(0, allFiltered.length - filtered.length);
+    return { allSpells, spellListClass, allFiltered, filtered, remainingCount };
+  }
+
+  function renderSpellCatalogSectionHtml(char, filtered, allFiltered, remainingCount) {
+    const selectedSet = new Set(char.spells || []);
+    return `
+      <div class="scroll-list" id="step8-spell-list" style="max-height:480px;">
+        ${filtered.map((sp) => {
+          const isSelected = selectedSet.has(sp.id);
+          const expanded = uiState.expandedSpells.has(sp.id);
+          const spOut = I.tSpell(sp);
+          return `
+            <div class="spell-card ${isSelected ? "selected" : ""}">
+              <div class="spell-header">
+                <div>
+                  <strong>${esc(spOut.name)}</strong>
+                  <span class="badge" style="margin-left:6px;">${sp.level === 0 ? "Truque" : `${sp.level}º`} • ${esc(spOut.school)}</span>
+                  ${sp.concentration ? `<span class="badge badge-blue">C</span>` : ""}
+                  ${sp.ritual ? `<span class="badge badge-green">R</span>` : ""}
+                  <div class="muted" style="font-size:11px;margin-top:2px;">${esc(spOut.time)} • ${esc(spOut.range)} • ${renderBookTag(sp.source)}</div>
+                </div>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" class="btn btn-sm btn-secondary" data-toggle-spell-desc="${esc(sp.id)}">${expanded ? "Ocultar" : "Detalhes"}</button>
+                  <button type="button" class="btn btn-sm ${isSelected ? "btn-danger" : "btn-primary"}" data-toggle-spell="${esc(sp.id)}">${isSelected ? "Remover" : "+ Adicionar"}</button>
+                </div>
+              </div>
+              ${expanded ? `
+                <div class="spell-desc">
+                  <div><strong>Componentes:</strong> ${esc(spOut.components || "-")} | <strong>Duração:</strong> ${esc(spOut.duration)}</div>
+                  <div style="margin-top:6px;">${esc(spOut.description)}</div>
+                </div>
+              ` : ""}
+            </div>
+          `;
+        }).join("") || `<p class="muted">Nenhuma magia encontrada para esse filtro.</p>`}
+      </div>
+      ${remainingCount > 0 ? `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--border-subtle);">
+          <span class="muted" style="font-size:12px;">Exibindo ${filtered.length} de ${allFiltered.length} magias.</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm btn-secondary" id="btn-load-more-spells">+ Carregar mais ${Math.min(60, remainingCount)} (${remainingCount} restantes)</button>
+            <button type="button" class="btn btn-sm btn-secondary" id="btn-show-all-spells">Mostrar todas</button>
+          </div>
+        </div>
+      ` : ""}
+    `;
+  }
+
+  // --- STEP 8: Magias ---
+  function renderStep8(char, derived) {
+    if (global.DND_DATA_LOADER && !global.DND_DATA_LOADER.isSpellsLoaded()) {
+      return `<div class="panel"><p class="muted">Carregando grimório de magias...</p></div>`;
+    }
+    const sc = derived.spellcasting;
+    const { allSpells, spellListClass, allFiltered, filtered, remainingCount } = getFilteredSpells(char, derived);
+    const schools = [...new Set(allSpells.map((s) => s.school).filter(Boolean))].sort();
 
     const bonusSet = new Set(char.bonusSpells || []);
     const selectedSpells = allSpells.filter((s) => (char.spells || []).includes(s.id));
@@ -105,7 +159,7 @@
 
       <div class="split-view">
         <div class="panel">
-          <div class="panel-title">Grimório / Catálogo (${filtered.length} de ${allFiltered.length})</div>
+          <div class="panel-title" id="spell-catalog-title">Grimório / Catálogo (${filtered.length} de ${allFiltered.length})</div>
           <search class="filter-bar" aria-label="Filtrar magias">
             <input type="search" id="spell-search" aria-label="Buscar magia" placeholder="Buscar magia (ex: Fireball, Shield, Cure Wounds)..." value="${esc(uiState.spellSearch)}" />
             <select id="spell-level-filter" aria-label="Filtrar círculo da magia">
@@ -124,45 +178,9 @@
               <span>Mostrar apenas magias da lista de <strong>${esc(spellListClass)}</strong></span>
             </label>
           ` : ""}
-          <div class="scroll-list" id="step8-spell-list" style="max-height:480px;">
-            ${filtered.map((sp) => {
-              const isSelected = (char.spells || []).includes(sp.id);
-              const expanded = uiState.expandedSpells.has(sp.id);
-              const spOut = I.tSpell(sp);
-              return `
-                <div class="spell-card ${isSelected ? "selected" : ""}">
-                  <div class="spell-header">
-                    <div>
-                      <strong>${esc(spOut.name)}</strong>
-                      <span class="badge" style="margin-left:6px;">${sp.level === 0 ? "Truque" : `${sp.level}º`} • ${esc(spOut.school)}</span>
-                      ${sp.concentration ? `<span class="badge badge-blue">C</span>` : ""}
-                      ${sp.ritual ? `<span class="badge badge-green">R</span>` : ""}
-                      <div class="muted" style="font-size:11px;margin-top:2px;">${esc(spOut.time)} • ${esc(spOut.range)} • ${renderBookTag(sp.source)}</div>
-                    </div>
-                    <div style="display:flex;gap:6px;">
-                      <button type="button" class="btn btn-sm btn-secondary" data-toggle-spell-desc="${esc(sp.id)}">${expanded ? "Ocultar" : "Detalhes"}</button>
-                      <button type="button" class="btn btn-sm ${isSelected ? "btn-danger" : "btn-primary"}" data-toggle-spell="${esc(sp.id)}">${isSelected ? "Remover" : "+ Adicionar"}</button>
-                    </div>
-                  </div>
-                  ${expanded ? `
-                    <div class="spell-desc">
-                      <div><strong>Componentes:</strong> ${esc(spOut.components || "-")} | <strong>Duração:</strong> ${esc(spOut.duration)}</div>
-                      <div style="margin-top:6px;">${esc(spOut.description)}</div>
-                    </div>
-                  ` : ""}
-                </div>
-              `;
-            }).join("") || `<p class="muted">Nenhuma magia encontrada para esse filtro.</p>`}
+          <div id="spell-catalog-section">
+            ${renderSpellCatalogSectionHtml(char, filtered, allFiltered, remainingCount)}
           </div>
-          ${remainingCount > 0 ? `
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--border-subtle);">
-              <span class="muted" style="font-size:12px;">Exibindo ${filtered.length} de ${allFiltered.length} magias.</span>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <button type="button" class="btn btn-sm btn-secondary" id="btn-load-more-spells">+ Carregar mais ${Math.min(60, remainingCount)} (${remainingCount} restantes)</button>
-                <button type="button" class="btn btn-sm btn-secondary" id="btn-show-all-spells">Mostrar todas</button>
-              </div>
-            </div>
-          ` : ""}
         </div>
 
         <div class="detail-box">
@@ -211,11 +229,88 @@
     `;
   }
 
+  function toggleSpellDescInPlace(btn, containerSelector, expandedSet, id, showMeta) {
+    const card = btn.closest(containerSelector);
+    if (!card) return;
+    if (expandedSet.has(id)) {
+      expandedSet.delete(id);
+      btn.textContent = "Detalhes";
+      card.querySelector(".spell-desc")?.remove();
+      return;
+    }
+    const sp = R.getSpellById(id);
+    if (!sp) return;
+    const spOut = I.tSpell(sp);
+    expandedSet.add(id);
+    btn.textContent = "Ocultar";
+    const descEl = document.createElement("div");
+    descEl.className = "spell-desc";
+    if (showMeta) descEl.style.marginTop = "4px";
+    descEl.innerHTML = `
+      ${showMeta ? `<div class="muted" style="font-size:11px;">${esc(spOut.school)} • ${esc(spOut.time)} • ${esc(spOut.range)}</div>` : ""}
+      <div><strong>Componentes:</strong> ${esc(spOut.components || "-")} | <strong>Duração:</strong> ${esc(spOut.duration)}</div>
+      <div style="margin-top:${showMeta ? "4px" : "6px"};">${esc(spOut.description)}</div>
+    `;
+    card.appendChild(descEl);
+  }
+
+  function bindSpellCatalogActions(container, char, actions) {
+    const root = container.querySelector("#spell-catalog-section") || container;
+
+    root.querySelector("#btn-load-more-spells")?.addEventListener("click", () => {
+      const listEl = container.querySelector("#step8-spell-list");
+      uiState.spellListScrollTop = listEl ? listEl.scrollTop : 0;
+      uiState.spellVisibleLimit = (uiState.spellVisibleLimit || 60) + 60;
+      actions.renderStepOnly();
+    });
+    root.querySelector("#btn-show-all-spells")?.addEventListener("click", () => {
+      const listEl = container.querySelector("#step8-spell-list");
+      uiState.spellListScrollTop = listEl ? listEl.scrollTop : 0;
+      uiState.spellVisibleLimit = Infinity;
+      actions.renderStepOnly();
+    });
+    root.querySelectorAll("[data-toggle-spell-desc]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        toggleSpellDescInPlace(btn, ".spell-card", uiState.expandedSpells, btn.getAttribute("data-toggle-spell-desc"), false);
+      });
+    });
+    root.querySelectorAll("[data-toggle-spell]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const listEl = container.querySelector("#step8-spell-list");
+        uiState.spellListScrollTop = listEl ? listEl.scrollTop : 0;
+        const id = btn.getAttribute("data-toggle-spell");
+        let list = [...(char.spells || [])];
+        if (list.includes(id)) {
+          list = list.filter((x) => x !== id);
+          char.bonusSpells = (char.bonusSpells || []).filter((x) => x !== id);
+        } else {
+          list.push(id);
+        }
+        char.spells = list;
+        actions.commit();
+      });
+    });
+  }
+
   function bindStep8(container, char, actions) {
+    const debouncedSpellSearch = debounce(() => {
+      const sectionEl = container.querySelector("#spell-catalog-section");
+      if (!sectionEl) {
+        actions.renderStepPreserveFocus("#spell-search");
+        return;
+      }
+      const derived = R.computeDerived(char);
+      const { allFiltered, filtered, remainingCount } = getFilteredSpells(char, derived);
+      const titleEl = container.querySelector("#spell-catalog-title");
+      if (titleEl) titleEl.textContent = `Grimório / Catálogo (${filtered.length} de ${allFiltered.length})`;
+      sectionEl.innerHTML = renderSpellCatalogSectionHtml(char, filtered, allFiltered, remainingCount);
+      bindSpellCatalogActions(container, char, actions);
+    }, 150);
+
     container.querySelector("#spell-search")?.addEventListener("input", (e) => {
       uiState.spellSearch = e.target.value;
       uiState.spellVisibleLimit = 60;
-      actions.renderStepPreserveFocus("#spell-search");
+      debouncedSpellSearch();
     });
     container.querySelector("#spell-level-filter")?.addEventListener("change", (e) => {
       uiState.spellLevel = e.target.value;
@@ -232,48 +327,7 @@
       uiState.spellVisibleLimit = 60;
       actions.renderStepOnly();
     });
-    container.querySelector("#btn-load-more-spells")?.addEventListener("click", () => {
-      const listEl = container.querySelector("#step8-spell-list");
-      uiState.spellListScrollTop = listEl ? listEl.scrollTop : 0;
-      uiState.spellVisibleLimit = (uiState.spellVisibleLimit || 60) + 60;
-      actions.renderStepOnly();
-    });
-    container.querySelector("#btn-show-all-spells")?.addEventListener("click", () => {
-      const listEl = container.querySelector("#step8-spell-list");
-      uiState.spellListScrollTop = listEl ? listEl.scrollTop : 0;
-      uiState.spellVisibleLimit = Infinity;
-      actions.renderStepOnly();
-    });
-    function toggleSpellDescInPlace(btn, containerSelector, expandedSet, id, showMeta) {
-      const card = btn.closest(containerSelector);
-      if (!card) return;
-      if (expandedSet.has(id)) {
-        expandedSet.delete(id);
-        btn.textContent = "Detalhes";
-        card.querySelector(".spell-desc")?.remove();
-        return;
-      }
-      const sp = R.getData().spells.find((x) => x.id === id);
-      if (!sp) return;
-      const spOut = I.tSpell(sp);
-      expandedSet.add(id);
-      btn.textContent = "Ocultar";
-      const descEl = document.createElement("div");
-      descEl.className = "spell-desc";
-      if (showMeta) descEl.style.marginTop = "4px";
-      descEl.innerHTML = `
-        ${showMeta ? `<div class="muted" style="font-size:11px;">${esc(spOut.school)} • ${esc(spOut.time)} • ${esc(spOut.range)}</div>` : ""}
-        <div><strong>Componentes:</strong> ${esc(spOut.components || "-")} | <strong>Duração:</strong> ${esc(spOut.duration)}</div>
-        <div style="margin-top:${showMeta ? "4px" : "6px"};">${esc(spOut.description)}</div>
-      `;
-      card.appendChild(descEl);
-    }
-
-    container.querySelectorAll("[data-toggle-spell-desc]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        toggleSpellDescInPlace(btn, ".spell-card", uiState.expandedSpells, btn.getAttribute("data-toggle-spell-desc"), false);
-      });
-    });
+    bindSpellCatalogActions(container, char, actions);
     container.querySelectorAll("[data-toggle-selected-spell-desc]").forEach((btn) => {
       btn.addEventListener("click", () => {
         toggleSpellDescInPlace(btn, ".selected-spell-item", uiState.expandedSelectedSpells, btn.getAttribute("data-toggle-selected-spell-desc"), true);
@@ -288,22 +342,6 @@
         if (bonus.includes(id)) bonus = bonus.filter((x) => x !== id);
         else bonus.push(id);
         char.bonusSpells = bonus;
-        actions.commit();
-      });
-    });
-    container.querySelectorAll("[data-toggle-spell]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const listEl = container.querySelector("#step8-spell-list");
-        uiState.spellListScrollTop = listEl ? listEl.scrollTop : 0;
-        const id = btn.getAttribute("data-toggle-spell");
-        let list = [...(char.spells || [])];
-        if (list.includes(id)) {
-          list = list.filter((x) => x !== id);
-          char.bonusSpells = (char.bonusSpells || []).filter((x) => x !== id);
-        } else {
-          list.push(id);
-        }
-        char.spells = list;
         actions.commit();
       });
     });

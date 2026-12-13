@@ -288,8 +288,43 @@
     document.title = `${stepLabel} · ${charName} | Forja de Fichas — D&D 5e`;
   }
 
+  const DL = global.DND_DATA_LOADER;
+  let pendingLazyItemsRender = false;
+  let pendingLazySpellsRender = false;
+
+  function ensureRequiredCatalogsForRender(char) {
+    if (!DL) return;
+    const needsItems = currentStep === 3 || currentStep === 7 || currentStep === 10 || (char.equipment && char.equipment.length > 0);
+    const needsSpells = currentStep === 8 || currentStep === 10 || (char.spells && char.spells.length > 0);
+
+    if (needsItems && !DL.isItemsLoaded() && !pendingLazyItemsRender) {
+      pendingLazyItemsRender = true;
+      DL.ensureItemsLoaded()
+        .then(() => {
+          pendingLazyItemsRender = false;
+          renderAll();
+        })
+        .catch(() => {
+          pendingLazyItemsRender = false;
+        });
+    }
+
+    if (needsSpells && !DL.isSpellsLoaded() && !pendingLazySpellsRender) {
+      pendingLazySpellsRender = true;
+      DL.ensureSpellsLoaded()
+        .then(() => {
+          pendingLazySpellsRender = false;
+          renderAll();
+        })
+        .catch(() => {
+          pendingLazySpellsRender = false;
+        });
+    }
+  }
+
   function renderAll() {
     const char = getActiveChar();
+    ensureRequiredCatalogsForRender(char);
     const derived = R.computeDerived(char);
     updateDocumentTitle(char);
     renderTopbarBadge(char, derived);
@@ -621,7 +656,10 @@
     });
 
     document.getElementById("btn-my-chars")?.addEventListener("click", openCharsModal);
-    document.getElementById("chars-search")?.addEventListener("input", renderCharsModalList);
+    const debouncedCharsSearch = global.DND_WIZARD_SHARED?.debounce
+      ? global.DND_WIZARD_SHARED.debounce(renderCharsModalList, 150)
+      : renderCharsModalList;
+    document.getElementById("chars-search")?.addEventListener("input", debouncedCharsSearch);
     document.getElementById("chars-sort")?.addEventListener("change", renderCharsModalList);
     const charsModal = document.getElementById("chars-modal");
     charsModal?.addEventListener("close", () => {
@@ -757,5 +795,11 @@
   document.addEventListener("DOMContentLoaded", () => {
     initTopbarEvents();
     renderAll();
+    DL?.scheduleIdlePreload?.(() => {
+      const char = getActiveChar();
+      if (currentStep === 3 || currentStep === 7 || currentStep === 8 || currentStep === 10 || (char.equipment && char.equipment.length > 0) || (char.spells && char.spells.length > 0)) {
+        renderAll();
+      }
+    });
   });
 })(window);
