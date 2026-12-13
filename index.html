@@ -6,8 +6,21 @@
   <meta name="color-scheme" content="dark light" />
   <script>
     try {
-      if (localStorage.getItem("dnd5e_theme") === "light") {
-        document.documentElement.dataset.theme = "light";
+      var savedTheme = localStorage.getItem("dnd5e_theme");
+      var validThemes = {
+        dark: "dark",
+        light: "light",
+        "catppuccin-latte": "light",
+        "catppuccin-frappe": "dark",
+        "catppuccin-macchiato": "dark",
+        "catppuccin-mocha": "dark"
+      };
+      if (savedTheme && validThemes[savedTheme]) {
+        if (savedTheme !== "dark") {
+          document.documentElement.dataset.theme = savedTheme;
+        }
+        var csMeta = document.querySelector('meta[name="color-scheme"]');
+        if (csMeta) csMeta.setAttribute("content", validThemes[savedTheme]);
       }
     } catch (e) {}
   </script>

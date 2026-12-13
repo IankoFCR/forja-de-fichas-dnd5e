@@ -41,6 +41,8 @@ export function WizardStepContent({ stepId }: { stepId: number }) {
 export function WizardContainer() {
   const { currentStep, setStep, requestPrint } = useApp();
   const stepDef = WIZARD_STEPS.find((s) => s.id === currentStep) || WIZARD_STEPS[0];
+  const stepCode = String(stepDef.id).padStart(2, "0");
+  const totalCode = String(WIZARD_STEPS.length).padStart(2, "0");
 
   const handleGoStep = (next: number) => {
     setStep(next);
@@ -52,9 +54,11 @@ export function WizardContainer() {
   return (
     <div className="content-wrap">
       <div className="wizard-header no-print" id="wizard-header">
-        <div>
-          <div className="brand-sub" style={{ marginBottom: "2px" }}>
-            Etapa {stepDef.id} de {WIZARD_STEPS.length}
+        <div className="wizard-header-copy">
+          <div className="wizard-step-eyebrow">
+            <span className="wizard-step-code">
+              Etapa {stepCode} / {totalCode}
+            </span>
           </div>
           <h2>{stepDef.title}</h2>
           <p>{stepDef.desc}</p>
@@ -77,8 +81,9 @@ export function WizardContainer() {
         >
           ← Anterior
         </button>
-        <div className="muted" style={{ fontSize: "12px" }}>
-          Salvo automaticamente no navegador
+        <div className="autosave-status muted">
+          <span className="autosave-dot" aria-hidden="true" />
+          <span>Salvo automaticamente no navegador</span>
         </div>
         {currentStep < WIZARD_STEPS.length ? (
           <button

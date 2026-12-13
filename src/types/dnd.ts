@@ -3,7 +3,13 @@ export type AbilityKey = "str" | "dex" | "con" | "int" | "wis" | "cha";
 export type AbilityScores = Record<AbilityKey, number>;
 
 export type LangCode = "pt" | "en";
-export type ThemeMode = "dark" | "light";
+export type ThemeMode =
+  | "dark"
+  | "light"
+  | "catppuccin-latte"
+  | "catppuccin-frappe"
+  | "catppuccin-macchiato"
+  | "catppuccin-mocha";
 
 export type Currency = {
   cp: number;

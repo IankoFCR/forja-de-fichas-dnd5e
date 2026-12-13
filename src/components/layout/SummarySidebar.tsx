@@ -97,17 +97,28 @@ export function SummarySidebar() {
             aria-label="Fechar resumo"
             onClick={() => setSummaryDrawerOpen(false)}
           >
-            ✕
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
           </button>
         </div>
 
-        <div className="summary-card">
-          <div className="summary-title">Resumo do Personagem</div>
-          <div style={{ fontSize: "15px", fontWeight: 700, marginBottom: "2px" }}>
-            {activeChar.name || "Sem Nome"}
-          </div>
-          <div className="text-secondary" style={{ fontSize: "12px", marginBottom: "10px" }}>
-            Nível {activeChar.level} • {raceDisplay}
+        <div className="summary-card summary-identity-card">
+          <div className="summary-title">Dossiê do Personagem</div>
+          <div className="summary-char-name">{activeChar.name || "Sem Nome"}</div>
+          <div className="summary-char-sub">
+            Nível {activeChar.level} &middot; {raceDisplay}
             <br />
             {clsDisplay}
             {scDisplay}
@@ -187,9 +198,8 @@ export function SummarySidebar() {
         {currentStep !== 10 && (
           <button
             type="button"
-            className="btn btn-secondary"
+            className="btn btn-secondary summary-sheet-cta"
             id="btn-summary-sheet"
-            style={{ width: "100%" }}
             onClick={() => {
               setStep(10);
               setSummaryDrawerOpen(false);
