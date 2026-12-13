@@ -161,7 +161,7 @@
                       ${choice.type === "feat"
                         ? `
                           <input type="search" aria-label="Filtrar talentos do nível ${lvl}" placeholder="Filtrar talentos..." value="${esc(featSearch)}" data-feat-search="${lvl}" style="margin-bottom:8px;" />
-                          <select data-feat-select="${lvl}">
+                          <select data-feat-select="${lvl}" aria-label="Talento do nível ${lvl}">
                             <option value="">-- Escolha um Talento (${filteredFeats.length}) --</option>
                             ${filteredFeats.map((f) => {
                               const fOut = I.tFeat(f);
@@ -187,7 +187,7 @@
                               ${chosenFeat.ability ? `
                                 <div style="margin-bottom:6px;">
                                   <label class="field-label">Bônus de atributo do talento (+${chosenFeat.ability.amount})</label>
-                                  <select data-feat-ability="${lvl}" style="width:180px;">
+                                  <select data-feat-ability="${lvl}" aria-label="Bônus de atributo do talento do nível ${lvl}" style="width:180px;">
                                     <option value="">-- Escolher --</option>
                                     ${chosenFeat.ability.options.map((ab) => `
                                       <option value="${ab}" ${(choice.featAbility || (chosenFeat.ability.options.length === 1 ? chosenFeat.ability.options[0] : "")) === ab ? "selected" : ""}>${R.ABILITY_LABELS[ab]?.pt || ab.toUpperCase()} (+${chosenFeat.ability.amount})</option>
@@ -207,7 +207,7 @@
                                       ${[0, 1, 2, 3].map((slotIdx) => {
                                         const curVal = selectedWeapons[slotIdx] || "";
                                         return `
-                                          <select data-feat-weapon-slot="${slotIdx}" data-feat-weapon-lvl="${lvl}">
+                                          <select data-feat-weapon-slot="${slotIdx}" data-feat-weapon-lvl="${lvl}" aria-label="Arma proficiente #${slotIdx + 1} do talento Weapon Master (nível ${lvl})">
                                             <option value="">-- Arma ${slotIdx + 1} --</option>
                                             ${baseWeapons.map((w) => `
                                               <option value="${esc(w.id)}" ${curVal === w.id ? "selected" : ""}>${esc(I.tItem(w).name)}</option>
@@ -234,11 +234,11 @@
                               <div class="grid-2-sm">
                                 <div>
                                   <label class="field-label">Atributo +1 (1º)</label>
-                                  ${renderAbilitySelect(`data-asi-slot="asiAb1" data-asi-lvl="${lvl}"`, choice.asiAb1 || "", R.ABILITY_KEYS, asiDup)}
+                                  ${renderAbilitySelect(`data-asi-slot="asiAb1" data-asi-lvl="${lvl}" aria-label="Atributo +1 (1º) do nível ${lvl}"`, choice.asiAb1 || "", R.ABILITY_KEYS, asiDup)}
                                 </div>
                                 <div>
                                   <label class="field-label">Atributo +1 (2º)</label>
-                                  ${renderAbilitySelect(`data-asi-slot="asiAb2" data-asi-lvl="${lvl}"`, choice.asiAb2 || "", R.ABILITY_KEYS, asiDup)}
+                                  ${renderAbilitySelect(`data-asi-slot="asiAb2" data-asi-lvl="${lvl}" aria-label="Atributo +1 (2º) do nível ${lvl}"`, choice.asiAb2 || "", R.ABILITY_KEYS, asiDup)}
                                 </div>
                               </div>
                               ${asiDup ? renderWarning("Os dois bônus de +1 não podem ir para o mesmo atributo. Use o modo '+2 em 1 Atributo' ou escolha atributos diferentes.") : ""}
@@ -246,7 +246,7 @@
                             : `
                               <div style="max-width:240px;">
                                 <label class="field-label">Atributo +2</label>
-                                ${renderAbilitySelect(`data-asi-slot="asiAb1" data-asi-lvl="${lvl}"`, choice.asiAb1 || "", R.ABILITY_KEYS, false)}
+                                ${renderAbilitySelect(`data-asi-slot="asiAb1" data-asi-lvl="${lvl}" aria-label="Atributo +2 do nível ${lvl}"`, choice.asiAb1 || "", R.ABILITY_KEYS, false)}
                               </div>
                             `
                           }

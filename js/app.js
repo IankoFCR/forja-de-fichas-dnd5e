@@ -536,6 +536,37 @@
     }
   }
 
+  const THEME_STORAGE_KEY = "dnd5e_theme";
+
+  function getCurrentTheme() {
+    return document.documentElement.dataset.theme === "light" ? "light" : "dark";
+  }
+
+  function applyTheme(theme) {
+    if (theme === "light") {
+      document.documentElement.dataset.theme = "light";
+    } else {
+      delete document.documentElement.dataset.theme;
+    }
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme === "light" ? "light" : "dark");
+    } catch (err) {
+      console.warn("Erro ao salvar preferência de tema:", err);
+    }
+    updateThemeButton();
+  }
+
+  function updateThemeButton() {
+    const btn = document.getElementById("btn-toggle-theme");
+    if (!btn) return;
+    const isLight = getCurrentTheme() === "light";
+    btn.setAttribute("aria-pressed", String(isLight));
+    const icon = btn.querySelector(".theme-icon");
+    const lbl = btn.querySelector(".theme-label");
+    if (icon) icon.textContent = isLight ? "🌙" : "☀️";
+    if (lbl) lbl.textContent = isLight ? "Tema Escuro" : "Tema Claro";
+  }
+
   function updateLangButton() {
     const btn = document.getElementById("btn-toggle-lang");
     if (btn) {
@@ -548,6 +579,7 @@
 
   function initTopbarEvents() {
     updateLangButton();
+    updateThemeButton();
 
     document.getElementById("btn-toggle-summary")?.addEventListener("click", toggleSummaryDrawer);
     document.getElementById("summary-backdrop")?.addEventListener("click", () => closeSummaryDrawer());
@@ -580,6 +612,12 @@
       updateLangButton();
       renderAll();
       showToast(next === "pt" ? "Idioma alterado para Português (PT-BR)" : "Idioma alterado para Inglês (EN)");
+    });
+
+    document.getElementById("btn-toggle-theme")?.addEventListener("click", () => {
+      const next = getCurrentTheme() === "light" ? "dark" : "light";
+      applyTheme(next);
+      showToast(next === "light" ? "Tema claro ativado" : "Tema escuro ativado");
     });
 
     document.getElementById("btn-my-chars")?.addEventListener("click", openCharsModal);

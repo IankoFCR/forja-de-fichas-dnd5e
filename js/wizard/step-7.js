@@ -31,7 +31,7 @@
           return `
             <div style="min-width:0;flex:1 1 170px;">
               <label class="field-label" style="font-size:10.5px;">${esc(pk.label)}</label>
-              <select data-gear-subpick="${esc(pickKey)}">
+              <select data-gear-subpick="${esc(pickKey)}" aria-label="Escolher ${esc(pk.label)}">
                 <option value="">-- Escolher ${esc(pk.label)} --</option>
                 ${list.map((it) => `<option value="${esc(it.id)}" ${cur === it.id ? "selected" : ""}>${esc(I.tItem(it).name)}</option>`).join("")}
               </select>
@@ -339,15 +339,15 @@
                         ${eqOut.description ? `<div style="margin-top:4px;"><button type="button" class="btn btn-sm btn-secondary" data-toggle-inventory-item="${esc(invKey)}">${expanded ? "Ocultar" : "Detalhes"}</button></div>` : ""}
                       </td>
                       <td>
-                        <input type="number" min="1" value="${eq.qty || 1}" data-eq-qty="${idx}" style="width:58px;padding:4px 6px;" />
+                        <input type="number" min="1" value="${eq.qty || 1}" data-eq-qty="${idx}" aria-label="Quantidade de ${esc(eqOut.name)}" style="width:58px;padding:4px 6px;" />
                       </td>
                       <td>
                         ${(eq.category === "weapon" || eq.category === "armor" || eq.category === "gear")
-                          ? `<input type="checkbox" data-eq-equipped="${idx}" ${eq.equipped ? "checked" : ""} style="width:auto;" />`
+                          ? `<input type="checkbox" data-eq-equipped="${idx}" aria-label="Equipar ${esc(eqOut.name)}" ${eq.equipped ? "checked" : ""} style="width:auto;" />`
                           : `<span class="muted">-</span>`
                         }
                       </td>
-                      <td><button type="button" class="btn btn-sm btn-danger" data-eq-del="${idx}">✕</button></td>
+                      <td><button type="button" class="btn btn-sm btn-danger" data-eq-del="${idx}" aria-label="Remover ${esc(eqOut.name)}">✕</button></td>
                     </tr>
                     ${expanded && eqOut.description ? `
                       <tr class="item-desc-row">
@@ -370,7 +370,7 @@
               ${["pp", "gp", "ep", "sp", "cp"].map((coin) => `
                 <div>
                   <label class="field-label">${coin.toUpperCase()}</label>
-                  <input type="number" min="0" value="${char.currency?.[coin] || 0}" data-coin="${coin}" />
+                  <input type="number" min="0" value="${char.currency?.[coin] || 0}" data-coin="${coin}" aria-label="Moedas ${coin.toUpperCase()}" />
                 </div>
               `).join("")}
             </div>

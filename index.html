@@ -3,7 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="color-scheme" content="dark" />
+  <meta name="color-scheme" content="dark light" />
+  <script>
+    try {
+      if (localStorage.getItem("dnd5e_theme") === "light") {
+        document.documentElement.dataset.theme = "light";
+      }
+    } catch (e) {}
+  </script>
   <title>Forja de Fichas — D&amp;D 5e (2014)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -52,6 +59,10 @@
             <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
           </svg>
           <span class="lang-label">PT-BR</span>
+        </button>
+        <button type="button" class="btn btn-secondary" id="btn-toggle-theme" title="Alternar entre tema escuro e tema claro" aria-pressed="false">
+          <span class="theme-icon" aria-hidden="true">☀️</span>
+          <span class="theme-label">Tema Claro</span>
         </button>
         <button type="button" class="btn btn-secondary" id="btn-my-chars" title="Gerenciar fichas salvas">
           Minhas Fichas

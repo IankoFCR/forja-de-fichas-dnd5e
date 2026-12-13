@@ -96,7 +96,10 @@
                 const sv = derived.saves[k];
                 return `
                   <div class="sheet-line-row">
-                    <span><span class="prof-dot ${sv.proficient ? "filled" : ""}"></span>${R.ABILITY_LABELS[k].pt} (${R.ABILITY_LABELS[k].short})</span>
+                    <span>
+                      <span class="prof-dot ${sv.proficient ? "filled" : ""}" aria-hidden="true"></span>
+                      <span class="visually-hidden">${sv.proficient ? "Proficiente" : "Não proficiente"} — </span>${R.ABILITY_LABELS[k].pt} (${R.ABILITY_LABELS[k].short})
+                    </span>
                     <strong>${R.formatMod(sv.bonus)}</strong>
                   </div>
                 `;
@@ -108,8 +111,8 @@
               ${derived.skills.list.map((sk) => `
                 <div class="sheet-line-row">
                   <span>
-                    <span class="prof-dot ${sk.expertise ? "double" : sk.proficient ? "filled" : ""}"></span>
-                    ${esc(sk.pt)} <span class="muted">(${R.ABILITY_LABELS[sk.ability].short})</span>
+                    <span class="prof-dot ${sk.expertise ? "double" : sk.proficient ? "filled" : ""}" aria-hidden="true"></span>
+                    <span class="visually-hidden">${sk.expertise ? "Especialização" : sk.proficient ? "Proficiente" : "Não proficiente"} — </span>${esc(sk.pt)} <span class="muted">(${R.ABILITY_LABELS[sk.ability].short})</span>
                   </span>
                   <strong>${R.formatMod(sk.bonus)}</strong>
                 </div>
