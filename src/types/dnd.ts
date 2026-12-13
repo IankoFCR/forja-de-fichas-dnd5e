@@ -1,0 +1,430 @@
+export type AbilityKey = "str" | "dex" | "con" | "int" | "wis" | "cha";
+
+export type AbilityScores = Record<AbilityKey, number>;
+
+export type LangCode = "pt" | "en";
+export type ThemeMode = "dark" | "light";
+
+export type Currency = {
+  cp: number;
+  sp: number;
+  ep: number;
+  gp: number;
+  pp: number;
+};
+
+export interface RollPoolEntry {
+  total: number;
+  dice: number[];
+}
+
+export type AbilityMethod = "pointbuy" | "standard" | "roll" | "manual";
+export type TashaMode = "2_1" | "1_1_1";
+export type StartingGearMode = "equipment" | "gold";
+export type HpMethod = "average" | "roll";
+
+export interface TashaPicks {
+  plus2: AbilityKey | "";
+  plus1a: AbilityKey | "";
+  plus1b: AbilityKey | "";
+  plus1c: AbilityKey | "";
+}
+
+export interface AsiChoice {
+  type?: "asi" | "feat";
+  asiMode?: "2" | "1_1";
+  asiAb1?: AbilityKey | "";
+  asiAb2?: AbilityKey | "";
+  abilities?: Partial<AbilityScores>;
+  featId?: string;
+  featAbility?: AbilityKey | "";
+  featWeapons?: string[];
+}
+
+export interface EquipmentItem {
+  uid: string;
+  id: string;
+  name: string;
+  category: string;
+  type?: string;
+  rarity?: string;
+  source?: string;
+  weight?: number | string;
+  value?: string;
+  attunement?: boolean | string;
+  armorType?: string;
+  ac?: number;
+  strength?: string | number;
+  stealth?: boolean;
+  description?: string;
+  weaponCategory?: string;
+  dmg1?: string;
+  dmg2?: string;
+  dmgType?: string;
+  properties?: string[];
+  range?: string;
+  mastery?: string;
+  bonusAc?: number | string;
+  bonusAttack?: number | string;
+  bonusDamage?: number | string;
+  qty: number;
+  equipped: boolean;
+  custom?: boolean;
+  homebrew?: boolean;
+}
+
+export interface CharacterNotes {
+  personality: string;
+  ideals: string;
+  bonds: string;
+  flaws: string;
+  appearance: string;
+  backstory: string;
+}
+
+export interface StartingWealthRoll {
+  total: number;
+  rolls: number[];
+  label: string;
+}
+
+export interface DmgWealthRoll {
+  tier: string;
+  baseGp: number;
+  rolls: number[];
+  bonusGp: number;
+  total: number;
+  isAvg?: boolean;
+}
+
+export interface Character {
+  id: string;
+  updatedAt: number;
+  name: string;
+  playerName: string;
+  level: number;
+  alignment: string;
+  sourceFilter: "ALL" | string[];
+  raceId: string;
+  useTashaAbility: boolean;
+  tashaMode: TashaMode;
+  tashaPicks: TashaPicks;
+  tashaBonuses: AbilityScores;
+  raceChoiceBonuses: AbilityKey[];
+  raceSkillChoices: string[];
+  raceLanguageChoices: string[];
+  classId: string;
+  subclassId: string;
+  asiChoices: Record<string, AsiChoice>;
+  backgroundId: string;
+  abilityMethod: AbilityMethod;
+  baseAbilities: AbilityScores;
+  standardAssignments: AbilityScores;
+  rolledPool: RollPoolEntry[];
+  rolledAssignments: Record<AbilityKey, number | null>;
+  skillProficiencies: string[];
+  skillExpertise: string[];
+  weaponMasteries: string[];
+  languages: string[];
+  extraLanguages: string[];
+  toolProficiencies: string[];
+  extraTools: string[];
+  startingGearMode: StartingGearMode;
+  startingGearChoices: Record<string, string>;
+  startingGearSubPicks: Record<string, string>;
+  lastWealthRoll: StartingWealthRoll | null;
+  lastDmgWealthRoll: DmgWealthRoll | null;
+  equipment: EquipmentItem[];
+  currency: Currency;
+  spells: string[];
+  bonusSpells: string[];
+  hpMethod: HpMethod;
+  hpRolls: Record<string, number>;
+  hpOverride: number | null;
+  acOverride: number | null;
+  notes: CharacterNotes;
+}
+
+export interface CharacterStore {
+  schemaVersion?: number;
+  activeId: string;
+  characters: Character[];
+}
+
+export interface NamedText {
+  name: string;
+  text: string;
+  source?: string;
+}
+
+export interface RaceSkillConfig {
+  fixed: string[];
+  choices: Array<{ from?: string[] | "any"; count?: number }>;
+}
+
+export interface RaceLanguageConfig {
+  fixed: string[];
+  choose: number;
+}
+
+export type RaceAbilityEntry = Partial<Record<AbilityKey, number>> & {
+  choose?: {
+    from?: AbilityKey[];
+    count?: number;
+    amount?: number;
+  };
+};
+
+export interface Race {
+  id: string;
+  name: string;
+  baseName?: string;
+  source: string;
+  size: string[];
+  speed: number;
+  speedText?: string;
+  ability: RaceAbilityEntry[];
+  darkvision: number;
+  skills: RaceSkillConfig;
+  languages: RaceLanguageConfig;
+  resist: string[];
+  traits: NamedText[];
+  armorProficiencies?: string[];
+  weaponProficiencies?: string[];
+  homebrew?: boolean;
+}
+
+export interface SubclassDef {
+  id: string;
+  name: string;
+  shortName?: string;
+  source: string;
+  spellcastingAbility?: AbilityKey | null;
+  casterProgression?: string | null;
+  featuresByLevel?: Record<string, NamedText[]>;
+  tableData?: {
+    cantripsKnown?: number[];
+    spellsKnown?: number[];
+  };
+  armorProficiencies?: string[];
+  weaponProficiencies?: string[];
+  homebrew?: boolean;
+}
+
+export interface ClassDef {
+  id: string;
+  name: string;
+  source: string;
+  hd: number;
+  savingThrows: string[];
+  spellcastingAbility: AbilityKey | null;
+  casterProgression: string | null;
+  armorProficiencies: string[];
+  weaponProficiencies: string[];
+  toolProficiencies: string[];
+  skillChoices: {
+    from: string[] | "any";
+    count: number;
+  };
+  startingEquipment: string[];
+  subclassTitle: string;
+  subclassLevel: number;
+  asiLevels: number[];
+  featuresByLevel: Record<string, NamedText[]>;
+  tableData?: {
+    cantripsKnown?: number[];
+    spellsKnown?: number[];
+  };
+  subclasses: SubclassDef[];
+  homebrew?: boolean;
+}
+
+export interface Background {
+  id: string;
+  name: string;
+  source: string;
+  skills: {
+    fixed: string[];
+    choices?: unknown[];
+  };
+  tools: string[];
+  languageCount: number;
+  languagesFixed: string[];
+  equipment: string;
+  feature: NamedText | null;
+}
+
+export interface Feat {
+  id: string;
+  name: string;
+  source: string;
+  prerequisite?: string;
+  ability?: {
+    options: AbilityKey[];
+    amount: number;
+  } | null;
+  description: string;
+  homebrew?: boolean;
+}
+
+export interface Item {
+  id: string;
+  name: string;
+  source: string;
+  category: string;
+  type: string;
+  rarity: string;
+  weight?: number | string;
+  value?: string;
+  attunement?: boolean | string;
+  armorType?: string;
+  ac?: number;
+  strength?: string | number;
+  stealth?: boolean;
+  description: string;
+  weaponCategory?: string;
+  dmg1?: string;
+  dmg2?: string;
+  dmgType?: string;
+  properties?: string[];
+  range?: string;
+  mastery?: string;
+  bonusAc?: number | string;
+  bonusAttack?: number | string;
+  bonusDamage?: number | string;
+  homebrew?: boolean;
+}
+
+export interface Spell {
+  id: string;
+  name: string;
+  source: string;
+  level: number;
+  school: string;
+  time: string;
+  range: string;
+  components: string;
+  duration: string;
+  concentration: boolean;
+  ritual: boolean;
+  classes: string[];
+  description: string;
+}
+
+export interface CatalogMeta {
+  sources: string[];
+  counts: {
+    races: number;
+    classes: number;
+    subclasses: number;
+    backgrounds: number;
+    feats: number;
+    items: number;
+    spells: number;
+  };
+}
+
+export interface CatalogData {
+  meta: CatalogMeta;
+  races: Race[];
+  classes: ClassDef[];
+  backgrounds: Background[];
+  feats: Feat[];
+  items: Item[];
+  spells: Spell[];
+}
+
+export interface AbilityBreakdown {
+  base: number;
+  race: number;
+  asi: number;
+  total: number;
+  mod: number;
+}
+
+export interface SaveInfo {
+  proficient: boolean;
+  bonus: number;
+}
+
+export interface SkillDefinition {
+  key: string;
+  en: string;
+  pt: string;
+  ability: AbilityKey;
+}
+
+export interface ComputedSkill extends SkillDefinition {
+  proficient: boolean;
+  expertise: boolean;
+  jackOfAllTrades: boolean;
+  sources: string[];
+  bonus: number;
+}
+
+export interface SpellcastingInfo {
+  enabled: boolean;
+  progression?: string | null;
+  ability: AbilityKey | null;
+  saveDC: number | null;
+  attackBonus: number | null;
+  slots: number[];
+  pact: { slots: number; slotLevel: number } | null;
+  cantripsLimit: number;
+  spellsLimit: number;
+  spellsLimitLabel: string;
+  spellbookLimit: number;
+  maxSpellLevel: number;
+}
+
+export interface UnlockedFeature {
+  level: number;
+  sourceType: "class" | "subclass";
+  name: string;
+  text: string;
+  source?: string;
+}
+
+export interface WeaponAttackInfo {
+  proficient: boolean;
+  ability: AbilityKey;
+  attackBonus: number;
+  damageDice: string;
+  damageBonus: number;
+  damageType: string;
+}
+
+export interface ComputedWeapon extends EquipmentItem {
+  masteryName: string;
+  masteryActive: boolean;
+  attack: WeaponAttackInfo;
+}
+
+export interface DerivedCharacter {
+  race: Race | null;
+  cls: ClassDef | null;
+  subclass: SubclassDef | null;
+  bg: Background | null;
+  profBonus: number;
+  abilities: Record<AbilityKey, AbilityBreakdown>;
+  feats: Array<{ level: number; feat: Feat }>;
+  maxHp: number;
+  ac: number;
+  initiative: number;
+  speed: number;
+  speedText: string;
+  saves: Record<AbilityKey, SaveInfo>;
+  skills: {
+    list: ComputedSkill[];
+    passivePerception: number;
+  };
+  spellcasting: SpellcastingInfo;
+  features: UnlockedFeature[];
+  weapons: ComputedWeapon[];
+  weaponMastery: {
+    maxCount: number;
+    ruleLabel: string;
+    selectedIds: string[];
+    weapons: Item[];
+  };
+}
