@@ -1,4 +1,9 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { Topbar } from "../src/components/layout/Topbar";
+import { AppProvider } from "../src/context/AppContext";
+import { createDefaultCharacter } from "../src/domain/state";
 import {
   DEFAULT_THEME,
   THEMES,
@@ -59,5 +64,50 @@ describe("DND_THEMES - Sistema de temas e Catppuccin", () => {
     expect(getOppositeTheme("catppuccin-mocha")).toBe("catppuccin-latte");
     expect(getOppositeTheme("catppuccin-frappe")).toBe("catppuccin-latte");
     expect(getOppositeTheme("catppuccin-macchiato")).toBe("catppuccin-latte");
+  });
+
+  it("renderiza Topbar com os 6 temas, IDs protegidos e sem emojis de tema", () => {
+    const char = createDefaultCharacter({ name: "Eldrin" });
+    const html = renderToStaticMarkup(
+      createElement(
+        AppProvider,
+        {
+          initialStore: { activeId: char.id, characters: [char] },
+          initialStep: 1,
+          skipSideEffects: true,
+        },
+        createElement(Topbar)
+      )
+    );
+
+    const requiredIds = [
+      'id="topbar-char-badge"',
+      'id="btn-toggle-summary"',
+      'id="btn-toggle-actions"',
+      'id="topbar-actions"',
+      'id="btn-toggle-theme"',
+      'id="theme-popover"',
+      'id="btn-toggle-lang"',
+      'id="btn-my-chars"',
+      'id="btn-file-menu"',
+      'id="file-menu-popover"',
+      'id="btn-new-char"',
+      'id="btn-export-json"',
+      'id="btn-export-md"',
+      'id="input-import-json"',
+      'id="btn-print"',
+    ];
+
+    for (const idAttr of requiredIds) {
+      expect(html.includes(idAttr)).toBe(true);
+    }
+
+    for (const def of THEMES) {
+      expect(html.includes(`data-theme-option="${def.id}"`)).toBe(true);
+      expect(html.includes(def.label)).toBe(true);
+    }
+
+    expect(html.includes("🌙")).toBe(false);
+    expect(html.includes("☀️")).toBe(false);
   });
 });
