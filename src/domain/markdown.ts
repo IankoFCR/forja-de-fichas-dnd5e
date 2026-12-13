@@ -32,6 +32,7 @@ export function buildCharacterMarkdown(char: Character, derived: DerivedCharacte
   const langs = [
     ...(derived.race?.languages?.fixed || []),
     ...(derived.bg?.languagesFixed || []),
+    ...R.getSubclassChoiceLanguages(derived.subclassChoices, char.level),
     ...(char.languages || []),
     ...(char.extraLanguages || []),
   ].filter(Boolean);
@@ -52,7 +53,7 @@ export function buildCharacterMarkdown(char: Character, derived: DerivedCharacte
     .filter((sk) => sk.proficient)
     .map((sk) => `${sk.pt} ${R.formatMod(sk.bonus)}${sk.expertise ? " (2x)" : ""}`);
 
-  const resistList = (derived.race?.resist || []).map((r) => I.tResistance(r));
+  const resistList = (derived.resistances || []).map((r) => I.tResistance(r));
 
   const equippedGear = (char.equipment || [])
     .filter((e) => e.equipped)

@@ -26,6 +26,7 @@ export function FinalSheet() {
   const langs = [
     ...(derived.race?.languages?.fixed || []),
     ...(derived.bg?.languagesFixed || []),
+    ...R.getSubclassChoiceLanguages(derived.subclassChoices, activeChar.level),
     ...(activeChar.languages || []),
     ...(activeChar.extraLanguages || []),
   ].filter(Boolean);
@@ -248,17 +249,17 @@ export function FinalSheet() {
                 <span>Deslocamento</span>
                 <strong>{I.tSpeed(derived.speedText)}</strong>
               </div>
-              {Boolean(derived.race?.darkvision) && (
+              {Boolean(derived.darkvision) && (
                 <div className="sheet-line-row">
                   <span>Visão no Escuro</span>
-                  <strong>{I.tSpeedNum(derived.race!.darkvision)}</strong>
+                  <strong>{I.tSpeedNum(derived.darkvision)}</strong>
                 </div>
               )}
-              {Boolean(derived.race?.resist?.length) && (
+              {Boolean(derived.resistances.length) && (
                 <div className="sheet-line-row">
                   <span>Resistências</span>
                   <strong>
-                    {derived.race!.resist.map((r) => I.tResistance(r)).join(", ")}
+                    {derived.resistances.map((r) => I.tResistance(r)).join(", ")}
                   </strong>
                 </div>
               )}
