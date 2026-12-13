@@ -109,6 +109,25 @@
         <button type="submit" class="btn-icon" id="btn-close-modal" aria-label="Fechar" autofocus>✕</button>
       </form>
     </div>
+    <div class="modal-toolbar">
+      <input type="search" id="chars-search" aria-label="Buscar ficha por nome, raça ou classe" placeholder="Buscar por nome, raça ou classe..." />
+      <select id="chars-sort" aria-label="Ordenar fichas">
+        <option value="updated_desc">Mais recentes</option>
+        <option value="name_asc">Nome (A–Z)</option>
+        <option value="level_desc">Maior nível</option>
+        <option value="level_asc">Menor nível</option>
+      </select>
+    </div>
+    <div class="modal-backup-bar">
+      <span class="text-secondary" style="font-size:12px;">Backup da biblioteca completa:</span>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-sm btn-secondary" id="btn-export-backup">Exportar Backup</button>
+        <label class="btn btn-sm btn-secondary file-btn" tabindex="0">
+          Importar Backup
+          <input type="file" id="input-import-backup" accept=".json,application/json" hidden />
+        </label>
+      </div>
+    </div>
     <div class="modal-body" id="chars-modal-list"></div>
   </dialog>
 
