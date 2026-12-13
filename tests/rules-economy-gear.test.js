@@ -143,4 +143,51 @@ describe("DND_RULES - Moedas, Equipamento e Maestria de Armas", () => {
       assert.equal(derived.weapons[0].masteryActive, true);
     });
   });
+
+  describe("Índices Map de Catálogos e Equipamento Inicial", () => {
+    it("consulta raças (incluindo legado), classes, antecedentes, talentos, itens e magias em O(1)", () => {
+      const data = R.getData();
+      const sampleRace = data.races[0];
+      const sampleClass = data.classes[0];
+      const sampleBg = data.backgrounds[0];
+      const sampleFeat = data.feats[0];
+      const sampleItem = data.items[0];
+      const sampleSpell = data.spells[0];
+
+      assert.equal(R.getRaceById(sampleRace.id), sampleRace);
+      assert.equal(R.getRaceById("dragonborn__phb")?.id, "dragonborn-gold__phb");
+      assert.equal(R.getClassById(sampleClass.id), sampleClass);
+      assert.equal(R.getBackgroundById(sampleBg.id), sampleBg);
+      assert.equal(R.getFeatById(sampleFeat.id), sampleFeat);
+      assert.equal(R.getItemById(sampleItem.id), sampleItem);
+      assert.equal(R.getItemByName(sampleItem.name.toUpperCase())?.name.toLowerCase(), sampleItem.name.toLowerCase());
+      assert.equal(R.getSpellById(sampleSpell.id), sampleSpell);
+
+      assert.equal(R.getRaceById("inexistente"), null);
+      assert.equal(R.getClassById(""), null);
+      assert.equal(R.getItemById("inexistente"), null);
+      assert.equal(R.getSpellById("inexistente"), null);
+    });
+
+    it("mantém resolveEquipmentEntries consistente e com cache em chamadas repetidas", () => {
+      const rogue = R.getClassById("rogue__phb");
+      const criminal = R.getBackgroundById("criminal__phb");
+      const char = createDefaultCharacter({
+        classId: rogue.id,
+        backgroundId: criminal.id,
+        startingGearChoices: { "0": "a", "1": "a", "2": "a" },
+      });
+
+      const first = R.resolveEquipmentEntries(char, rogue, criminal);
+      const second = R.resolveEquipmentEntries(char, rogue, criminal);
+
+      assert.ok(first.items.length > 0);
+      assert.deepEqual(
+        first.items.map((i) => ({ id: i.id, qty: i.qty })),
+        second.items.map((i) => ({ id: i.id, qty: i.qty }))
+      );
+      assert.ok(first.items.some((i) => i.name.toLowerCase().includes("dagger") && i.qty === 2));
+      assert.ok(first.items.some((i) => i.name.toLowerCase().includes("thieves")));
+    });
+  });
 });
