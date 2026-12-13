@@ -212,6 +212,17 @@
     return `<div class="inline-warning ${amber ? "warn-amber" : ""}">⚠ ${esc(msg)}</div>`;
   }
 
+  function renderAbilitySelect(attrName, val, allowedKeys, isDuplicate) {
+    return `
+      <select ${attrName} class="${isDuplicate ? "select-duplicate" : ""}">
+        <option value="">-- Escolher --</option>
+        ${allowedKeys.map((k) => `
+          <option value="${k}" ${val === k ? "selected" : ""}>${R.ABILITY_LABELS[k]?.pt || k.toUpperCase()} (${R.ABILITY_LABELS[k]?.short || k.toUpperCase()})</option>
+        `).join("")}
+      </select>
+    `;
+  }
+
   function formatRaceBonusesText(race) {
     const info = R.parseRaceAbilityInfo(race);
     if (info.isFlexibleOnly) return "+2/+1 ou +1/+1/+1 à escolha";
@@ -265,6 +276,7 @@
     groupRacesByBase,
     getDuplicateSet,
     renderWarning,
+    renderAbilitySelect,
     formatRaceBonusesText,
     uiState,
   };

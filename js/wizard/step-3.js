@@ -15,6 +15,7 @@
     groupRacesByBase,
     getDuplicateSet,
     renderWarning,
+    renderAbilitySelect,
     formatRaceBonusesText,
     uiState,
   } = global.DND_WIZARD_SHARED;
