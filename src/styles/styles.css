@@ -667,6 +667,10 @@ p {
   padding: 8px;
 }
 
+.popover-panel[hidden] {
+  display: none;
+}
+
 .popover-panel.open {
   animation: popoverIn 150ms var(--ease-enter);
 }
