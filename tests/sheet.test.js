@@ -75,4 +75,32 @@ describe("DND_SHEET.buildCharacterMarkdown", () => {
     assert.ok(md.includes("#### Descrições das Magias"));
     assert.ok(md.includes(ctx.DND_I18N.tSpell(spells[0]).name));
   });
+
+  it("sanitiza hpOverride e acOverride inválidos em bindFinalSheet", () => {
+    const char = createDefaultCharacter({ name: "Teste", level: 1 });
+    const listeners = {};
+    const fakeInput = (id) => ({
+      addEventListener: (ev, fn) => {
+        listeners[`${id}:${ev}`] = fn;
+      },
+    });
+    const fakeContainer = {
+      querySelector: (sel) => fakeInput(sel),
+    };
+    let commits = 0;
+    SH.bindFinalSheet(fakeContainer, char, { commit: () => { commits += 1; } });
+
+    listeners["#sheet-hp-override:change"]({ target: { value: "abc" } });
+    assert.equal(char.hpOverride, null);
+    listeners["#sheet-hp-override:change"]({ target: { value: "-5" } });
+    assert.equal(char.hpOverride, null);
+    listeners["#sheet-hp-override:change"]({ target: { value: "42" } });
+    assert.equal(char.hpOverride, 42);
+
+    listeners["#sheet-ac-override:change"]({ target: { value: "NaN" } });
+    assert.equal(char.acOverride, null);
+    listeners["#sheet-ac-override:change"]({ target: { value: "19" } });
+    assert.equal(char.acOverride, 19);
+    assert.equal(commits, 5);
+  });
 });

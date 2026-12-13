@@ -274,4 +274,209 @@ describe("DND_RULES - Núcleo de Regras", () => {
       assert.equal(scLock11.slots[5], 1); // Mystic Arcanum 6º círculo
     });
   });
+
+  describe("Regras Avançadas (Issue #31)", () => {
+    const manualAbilities = { str: 16, dex: 14, con: 14, int: 16, wis: 12, cha: 10 };
+    it("calcula ataques de Monge com Destreza e Artes Marciais, bônus mágico e dano versátil", () => {
+      const shortsword = R.getData().items.find((i) => i.name === "Shortsword");
+      const quarterstaff = R.getData().items.find((i) => i.name === "Quarterstaff");
+      const dagger = R.getData().items.find((i) => i.name === "Dagger");
+      const moonSickle = R.getData().items.find((i) => i.name === "+1 Moon Sickle");
+      const monkAbilities = { str: 10, dex: 16, con: 12, int: 10, wis: 14, cha: 8 };
+
+      const charMonk5 = createDefaultCharacter({
+        level: 5,
+        classId: "monk__phb",
+        abilityMethod: "manual",
+        baseAbilities: monkAbilities,
+        equipment: [
+          { ...dagger, uid: "w1", equipped: true },
+          { ...quarterstaff, uid: "w2", equipped: true },
+          { ...shortsword, uid: "w3", equipped: true },
+        ],
+      });
+      const d5 = R.computeDerived(charMonk5);
+      // Adaga (1d4 -> 1d6 Artes Marciais nv 5), DES +3, prof +3
+      assert.equal(d5.weapons[0].attack.hitBonus, 6);
+      assert.ok(d5.weapons[0].attack.dmgStr.startsWith("1d6 + 3"));
+      // Bordão (1d6 / dmg2 1d8), DES +3
+      assert.equal(d5.weapons[1].attack.hitBonus, 6);
+      assert.ok(d5.weapons[1].attack.dmgStr.includes("1d6 + 3 (2M: 1d8 + 3)"));
+
+      // Monge nível 11 usando armadura perde Artes Marciais (usa FOR +0 em Bordão)
+      const leather = R.getData().items.find((i) => i.name === "Leather Armor");
+      const charMonkArmored = createDefaultCharacter({
+        level: 11,
+        classId: "monk__phb",
+        abilityMethod: "manual",
+        baseAbilities: monkAbilities,
+        equipment: [
+          { ...leather, uid: "a1", equipped: true },
+          { ...quarterstaff, uid: "w2", equipped: true },
+        ],
+      });
+      const dArmored = R.computeDerived(charMonkArmored);
+      assert.equal(dArmored.weapons[0].attack.hitBonus, 4); // prof +4 + FOR +0
+      assert.ok(dArmored.weapons[0].attack.dmgStr.includes("1d6 (2M: 1d8)"));
+
+      // Arma mágica +1
+      const charMagic = createDefaultCharacter({
+        level: 5,
+        classId: "fighter__phb",
+        abilityMethod: "manual",
+        baseAbilities: manualAbilities,
+        equipment: [{ ...moonSickle, uid: "w4", equipped: true }],
+      });
+      const dMagic = R.computeDerived(charMagic);
+      // Fighter FOR +3, prof +3, +1 mágico = +7; dano 1d4 + 4
+      assert.equal(dMagic.weapons[0].attack.hitBonus, 7);
+      assert.ok(dMagic.weapons[0].attack.dmgStr.startsWith("1d4 + 4"));
+    });
+
+    it("aplica bônus mágicos de armadura, escudo e itens gear equipados na CA", () => {
+      const chainMail = R.getData().items.find((i) => i.name === "Chain Mail");
+      const shield = R.getData().items.find((i) => i.name === "Shield");
+      const ring = R.getData().items.find((i) => i.name === "Ring of Protection");
+      const cloak = R.getData().items.find((i) => i.name === "Cloak of Protection");
+      const bracers = R.getData().items.find((i) => i.name === "Bracers of Defense");
+
+      const charArmored = createDefaultCharacter({
+        level: 5,
+        classId: "fighter__phb",
+        abilityMethod: "manual",
+        baseAbilities: manualAbilities,
+        equipment: [
+          { ...chainMail, name: "Chain Mail +1", uid: "a1", equipped: true },
+          { ...shield, name: "Shield +2", uid: "s1", equipped: true },
+          { ...ring, uid: "g1", equipped: true },
+          { ...cloak, uid: "g2", equipped: false }, // não equipado não soma
+          { ...bracers, uid: "g3", equipped: true }, // com armadura/escudo não soma
+        ],
+      });
+      // 16 (Chain Mail) + 1 (+1) + 2 (Shield) + 2 (+2) + 1 (Ring) = 22
+      assert.equal(R.computeDerived(charArmored).ac, 22);
+
+      const charMonkBracers = createDefaultCharacter({
+        level: 1,
+        classId: "monk__phb",
+        abilityMethod: "manual",
+        baseAbilities: { str: 10, dex: 16, con: 10, int: 10, wis: 14, cha: 10 },
+        equipment: [{ ...bracers, uid: "g3", equipped: true }],
+      });
+      // 10 + 3 (DES) + 2 (SAB) + 2 (Bracers) = 17
+      assert.equal(R.computeDerived(charMonkBracers).ac, 17);
+    });
+
+    it("calcula deslocamento de Bárbaro/Monge, iniciativa e salvaguardas avançadas", () => {
+      const chainMail = R.getData().items.find((i) => i.name === "Chain Mail");
+      const charBarb = createDefaultCharacter({
+        level: 5,
+        raceId: "human__phb",
+        classId: "barbarian__phb",
+        abilityMethod: "manual",
+        baseAbilities: manualAbilities,
+        equipment: [],
+      });
+      assert.equal(R.computeDerived(charBarb).speed, 40);
+
+      charBarb.equipment = [{ ...chainMail, uid: "a1", equipped: true }];
+      assert.equal(R.computeDerived(charBarb).speed, 30);
+
+      const charMonk14 = createDefaultCharacter({
+        level: 14,
+        raceId: "human__phb",
+        classId: "monk__phb",
+        abilityMethod: "manual",
+        baseAbilities: manualAbilities,
+        equipment: [],
+      });
+      const dMonk14 = R.computeDerived(charMonk14);
+      assert.equal(dMonk14.speed, 55); // 30 + 25 Unarmored Movement
+      assert.equal(dMonk14.saves.cha.proficient, true); // Diamond Soul
+
+      // Bardo nível 2: Jack of All Trades na iniciativa
+      const charBard2 = createDefaultCharacter({
+        level: 2,
+        classId: "bard__phb",
+        abilityMethod: "manual",
+        baseAbilities: manualAbilities, // dex 14 -> +2
+      });
+      assert.equal(R.computeDerived(charBard2).initiative, 3); // +2 + floor(2/2)
+
+      // Guerreiro Campeão nível 7: Remarkable Athlete na iniciativa
+      const fighter = R.getClassById("fighter__phb");
+      const champion = (fighter.subclasses || []).find((s) => s.name.includes("Champion"));
+      const charChamp7 = createDefaultCharacter({
+        level: 7,
+        classId: fighter.id,
+        subclassId: champion.id,
+        abilityMethod: "manual",
+        baseAbilities: manualAbilities, // dex 14 -> +2, prof +3 -> ceil(3/2)=2
+      });
+      assert.equal(R.computeDerived(charChamp7).initiative, 4);
+
+      // Ladino nível 15: Slippery Mind (Sabedoria)
+      const charRogue15 = createDefaultCharacter({
+        level: 15,
+        classId: "rogue__phb",
+        abilityMethod: "manual",
+        baseAbilities: manualAbilities,
+      });
+      assert.equal(R.computeDerived(charRogue15).saves.wis.proficient, true);
+
+      // Paladino nível 6: Aura of Protection (+CAR) + Ring of Protection
+      const ring = R.getData().items.find((i) => i.name === "Ring of Protection");
+      const charPal6 = createDefaultCharacter({
+        level: 6,
+        classId: "paladin__phb",
+        abilityMethod: "manual",
+        baseAbilities: { str: 16, dex: 10, con: 14, int: 8, wis: 10, cha: 16 },
+        equipment: [{ ...ring, uid: "g1", equipped: true }],
+      });
+      const dPal6 = R.computeDerived(charPal6);
+      // FOR (+3) + Aura (+3) + Ring (+1) = +7
+      assert.equal(dPal6.saves.str.bonus, 7);
+      // SAB (+0) + prof (+3) + Aura (+3) + Ring (+1) = +7
+      assert.equal(dPal6.saves.wis.bonus, 7);
+    });
+
+    it("reconhece proficiência de armas por raça, subclasse e talento Weapon Master", () => {
+      const longbow = R.getData().items.find((i) => i.name === "Longbow");
+      const greataxe = R.getData().items.find((i) => i.name === "Greataxe");
+      const highElf = R.getData().races.find((r) => r.name === "Elf (High)");
+      const wizard = R.getClassById("wizard__phb");
+      const bard = R.getClassById("bard__phb");
+      const valor = (bard.subclasses || []).find((s) => s.name.includes("Valor"));
+      const weaponMaster = R.getData().feats.find((f) => f.name === "Weapon Master");
+
+      // Mago High Elf tem proficiência com Longbow (Elf Weapon Training)
+      const charElfWiz = createDefaultCharacter({
+        level: 1,
+        raceId: highElf.id,
+        classId: wizard.id,
+        equipment: [{ ...longbow, uid: "w1", equipped: true }],
+      });
+      assert.equal(R.computeDerived(charElfWiz).weapons[0].attack.proficient, true);
+
+      // Bardo College of Valor nível 3 ganha proficiência com armas marciais
+      const charValor = createDefaultCharacter({
+        level: 3,
+        classId: bard.id,
+        subclassId: valor.id,
+        equipment: [{ ...greataxe, uid: "w2", equipped: true }],
+      });
+      assert.equal(R.computeDerived(charValor).weapons[0].attack.proficient, true);
+
+      // Mago com talento Weapon Master escolhendo Greataxe
+      const charWM = createDefaultCharacter({
+        level: 4,
+        classId: wizard.id,
+        asiChoices: {
+          "4": { type: "feat", featId: weaponMaster.id, featAbility: "str", featWeapons: [greataxe.id] },
+        },
+        equipment: [{ ...greataxe, uid: "w3", equipped: true }],
+      });
+      assert.equal(R.computeDerived(charWM).weapons[0].attack.proficient, true);
+    });
+  });
 });
