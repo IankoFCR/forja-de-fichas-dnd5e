@@ -12,6 +12,7 @@ export function Step3Class() {
   const { activeChar, derived, updateActiveChar, showToast } = useApp();
   const [featSearchInputs, setFeatSearchInputs] = useState<Record<number, string>>({});
   const [featSearchFilters, setFeatSearchFilters] = useState<Record<number, string>>({});
+  const [choiceSearchInputs, setChoiceSearchInputs] = useState<Record<string, string>>({});
 
   useEffect(() => {
     const t = setTimeout(() => setFeatSearchFilters(featSearchInputs), 150);
@@ -32,6 +33,7 @@ export function Step3Class() {
         ...prev,
         classId: newId,
         subclassId: "",
+        subclassChoices: {},
         skillProficiencies: [],
         skillExpertise: [],
         startingGearChoices: {},
@@ -160,7 +162,8 @@ export function Step3Class() {
             value={activeChar.subclassId}
             onChange={(e) => {
               const subclassId = e.target.value;
-              updateActiveChar((prev) => ({ ...prev, subclassId }));
+              setChoiceSearchInputs({});
+              updateActiveChar((prev) => ({ ...prev, subclassId, subclassChoices: {} }));
             }}
           >
             <option value="">
@@ -174,6 +177,250 @@ export function Step3Class() {
             ))}
           </select>
         </div>
+
+        {/* Subclass Choices Picker */}
+        {(() => {
+          const unlockedChoiceGroups =
+            scUnlocked && derived.subclass
+              ? R.getUnlockedSubclassChoiceGroups(selectedCls, derived.subclass, activeChar.level)
+              : [];
+          if (unlockedChoiceGroups.length === 0) return null;
+
+          return (
+            <div
+              style={{
+                background: "var(--bg-input)",
+                padding: "12px",
+                borderRadius: "var(--radius-sm)",
+                border: "1px solid var(--border-subtle)",
+                marginBottom: "14px",
+              }}
+            >
+              <div className="field-label" style={{ marginBottom: "8px" }}>
+                Escolhas da Subclasse ({I.tSubclassName(derived.subclass!)})
+              </div>
+              {unlockedChoiceGroups.map((group) => {
+                const groupOut = I.tSubclassChoiceGroup(group);
+                const maxCount = R.getSubclassChoiceCount(group, activeChar.level);
+                const rawSelected = Array.isArray(activeChar.subclassChoices?.[group.id])
+                  ? activeChar.subclassChoices[group.id]
+                  : [];
+                const eligibleSelected: string[] = [];
+                for (const id of rawSelected) {
+                  if (eligibleSelected.includes(id)) continue;
+                  const opt = group.options.find((o) => o.id === id);
+                  if (!opt || (opt.minLevel || group.level) > activeChar.level) continue;
+                  eligibleSelected.push(id);
+                }
+                const validSelected = eligibleSelected.slice(0, maxCount);
+                const hasStale =
+                  rawSelected.length !== validSelected.length ||
+                  rawSelected.some((id, idx) => validSelected[idx] !== id);
+                const isComplete = validSelected.length >= maxCount;
+
+                const searchVal = choiceSearchInputs[group.id] || "";
+                const searchNorm = normSearch(searchVal);
+                const filteredOptions = group.options.filter((opt) => {
+                  if (!searchNorm) return true;
+                  const optOut = I.tSubclassChoiceOption(group.id, opt);
+                  return (
+                    normSearch(opt.name).includes(searchNorm) ||
+                    normSearch(optOut.name).includes(searchNorm) ||
+                    normSearch(optOut.text).includes(searchNorm)
+                  );
+                });
+
+                const handleSetSingleChoice = (optId: string) => {
+                  updateActiveChar((prev) => {
+                    const nextChoices = { ...(prev.subclassChoices || {}) };
+                    if (optId) nextChoices[group.id] = [optId];
+                    else delete nextChoices[group.id];
+                    return { ...prev, subclassChoices: nextChoices };
+                  });
+                };
+
+                const handleToggleMultiChoice = (optId: string, checked: boolean) => {
+                  if (checked && validSelected.length >= maxCount) {
+                    showToast(`Limite de ${maxCount} escolha(s) em "${groupOut.name}" atingido.`);
+                    return;
+                  }
+                  const nextList = checked
+                    ? [...validSelected, optId]
+                    : validSelected.filter((id) => id !== optId);
+                  updateActiveChar((prev) => {
+                    const nextChoices = { ...(prev.subclassChoices || {}) };
+                    if (nextList.length > 0) nextChoices[group.id] = nextList;
+                    else delete nextChoices[group.id];
+                    return { ...prev, subclassChoices: nextChoices };
+                  });
+                };
+
+                const selectedSingleOpt =
+                  maxCount === 1 && validSelected[0]
+                    ? group.options.find((o) => o.id === validSelected[0]) || null
+                    : null;
+
+                return (
+                  <div
+                    key={group.id}
+                    data-subclass-choice-section={group.id}
+                    style={{
+                      padding: "10px",
+                      borderRadius: "var(--radius-sm)",
+                      border: "1px solid var(--border-subtle)",
+                      background: "var(--bg-card)",
+                      marginBottom: "10px",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: "8px",
+                        flexWrap: "wrap",
+                        marginBottom: "6px",
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                        <strong>{groupOut.name}</strong>
+                        <span className="badge">Nv. {group.level}</span>
+                      </div>
+                      <span className={`badge ${isComplete ? "badge-green" : "badge-gold"}`}>
+                        Escolhidas: {validSelected.length} / {maxCount}
+                      </span>
+                    </div>
+
+                    {groupOut.description && (
+                      <p className="text-secondary" style={{ fontSize: "12px", marginBottom: "8px" }}>
+                        {groupOut.description}
+                      </p>
+                    )}
+
+                    {hasStale && (
+                      <div style={{ marginBottom: "8px" }}>
+                        <InlineWarning
+                          message={`Algumas escolhas salvas em "${groupOut.name}" excedem o limite (${maxCount}) ou exigem nível superior ao nível ${activeChar.level}.`}
+                        />
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-secondary"
+                          style={{ marginTop: "4px" }}
+                          onClick={() =>
+                            updateActiveChar((prev) => {
+                              const nextChoices = { ...(prev.subclassChoices || {}) };
+                              if (validSelected.length > 0) nextChoices[group.id] = validSelected;
+                              else delete nextChoices[group.id];
+                              return { ...prev, subclassChoices: nextChoices };
+                            })
+                          }
+                        >
+                          Ajustar ao nível atual
+                        </button>
+                      </div>
+                    )}
+
+                    {maxCount === 1 ? (
+                      <>
+                        <select
+                          id={`subclass-choice-${group.id}`}
+                          aria-label={groupOut.name}
+                          data-subclass-choice-group={group.id}
+                          value={validSelected[0] || ""}
+                          onChange={(e) => handleSetSingleChoice(e.target.value)}
+                        >
+                          <option value="">-- Selecione: {groupOut.name} --</option>
+                          {group.options.map((opt) => {
+                            const optOut = I.tSubclassChoiceOption(group.id, opt);
+                            const locked = (opt.minLevel || group.level) > activeChar.level;
+                            return (
+                              <option key={opt.id} value={opt.id} disabled={locked}>
+                                {optOut.name}
+                                {locked ? ` [Requer Nv. ${opt.minLevel}]` : ""}
+                              </option>
+                            );
+                          })}
+                        </select>
+                        {selectedSingleOpt && (
+                          <div
+                            className="trait-text"
+                            style={{ marginTop: "8px", fontSize: "12.5px", color: "var(--text-secondary)" }}
+                          >
+                            {I.tSubclassChoiceOption(group.id, selectedSingleOpt).text}
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        {group.options.length > 6 && (
+                          <input
+                            type="search"
+                            aria-label={`Filtrar ${groupOut.name}`}
+                            placeholder={`Filtrar ${groupOut.name.toLowerCase()}...`}
+                            value={searchVal}
+                            data-subclass-choice-search={group.id}
+                            style={{ marginBottom: "8px" }}
+                            onChange={(e) => {
+                              const v = e.target.value;
+                              setChoiceSearchInputs((prev) => ({ ...prev, [group.id]: v }));
+                            }}
+                          />
+                        )}
+                        <div className="skills-grid" style={{ maxHeight: "340px", overflowY: "auto" }}>
+                          {filteredOptions.map((opt) => {
+                            const optOut = I.tSubclassChoiceOption(group.id, opt);
+                            const isChecked = validSelected.includes(opt.id);
+                            const locked = (opt.minLevel || group.level) > activeChar.level;
+                            const disabled = locked || (!isChecked && isComplete);
+                            return (
+                              <label
+                                key={opt.id}
+                                className={`skill-row${isChecked ? " proficient" : ""}`}
+                                style={{
+                                  alignItems: "flex-start",
+                                  cursor: disabled ? "not-allowed" : "pointer",
+                                  opacity: locked || (!isChecked && isComplete) ? 0.55 : 1,
+                                }}
+                              >
+                                <div className="skill-left" style={{ alignItems: "flex-start" }}>
+                                  <input
+                                    type="checkbox"
+                                    data-subclass-choice-group={group.id}
+                                    data-subclass-choice-option={opt.id}
+                                    checked={isChecked}
+                                    disabled={disabled}
+                                    style={{ width: "auto", marginTop: "3px" }}
+                                    onChange={(e) => handleToggleMultiChoice(opt.id, e.target.checked)}
+                                  />
+                                  <div>
+                                    <div style={{ fontSize: "12.5px", fontWeight: 600 }}>
+                                      {optOut.name}
+                                      {opt.minLevel && opt.minLevel > group.level && (
+                                        <span className="badge" style={{ marginLeft: "6px" }}>
+                                          Nv. {opt.minLevel}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div
+                                      className="text-secondary"
+                                      style={{ fontSize: "11.5px", marginTop: "2px", lineHeight: 1.35 }}
+                                    >
+                                      {optOut.text}
+                                    </div>
+                                  </div>
+                                </div>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })()}
 
         {/* Class Skills Picker */}
         <div

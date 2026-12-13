@@ -1,4 +1,5 @@
 import { getData } from "../data/catalog";
+import { getChoiceGroupsForSubclass } from "../data/subclassChoices";
 import type {
   AbilityBreakdown,
   AbilityKey,
@@ -15,12 +16,14 @@ import type {
   Feat,
   Item,
   Race,
+  ResolvedSubclassChoice,
   RollPoolEntry,
   SaveInfo,
   SkillDefinition,
   Spell,
   SpellcastingInfo,
   StartingWealthRoll,
+  SubclassChoiceGroup,
   SubclassDef,
   UnlockedFeature,
   WeaponAttackInfo,
@@ -475,6 +478,110 @@ export function getSubclass(cls: ClassDef | null | undefined, subclassId: string
   return (cls.subclasses || []).find((s) => s.id === subclassId) || null;
 }
 
+export function getSubclassChoiceCount(group: SubclassChoiceGroup, level: number): number {
+  if (typeof group.count === "number") return group.count;
+  const lvl = Number(level) || 1;
+  let best = 0;
+  for (const [k, v] of Object.entries(group.count)) {
+    const req = Number(k);
+    if (Number.isFinite(req) && lvl >= req && v > best) {
+      best = v;
+    }
+  }
+  return best;
+}
+
+export function getUnlockedSubclassChoiceGroups(
+  cls: ClassDef | null | undefined,
+  subclass: SubclassDef | null | undefined,
+  level: number
+): SubclassChoiceGroup[] {
+  if (!cls || !subclass) return [];
+  const lvl = Number(level) || 1;
+  if (lvl < (cls.subclassLevel || 3)) return [];
+  return getChoiceGroupsForSubclass(subclass.id).filter((g) => lvl >= g.level);
+}
+
+export function resolveSubclassChoices(
+  char: Character,
+  cls: ClassDef | null | undefined,
+  subclass: SubclassDef | null | undefined
+): ResolvedSubclassChoice[] {
+  const groups = getUnlockedSubclassChoiceGroups(cls, subclass, char.level);
+  if (groups.length === 0) return [];
+  const rawChoices = char.subclassChoices || {};
+  const resolved: ResolvedSubclassChoice[] = [];
+  const lvl = Number(char.level) || 1;
+
+  for (const group of groups) {
+    const maxCount = getSubclassChoiceCount(group, lvl);
+    if (maxCount <= 0) continue;
+    const pickedIds = Array.isArray(rawChoices[group.id]) ? rawChoices[group.id] : [];
+    const seen = new Set<string>();
+    let added = 0;
+
+    for (const optId of pickedIds) {
+      if (added >= maxCount) break;
+      if (seen.has(optId)) continue;
+      const opt = group.options.find((o) => o.id === optId);
+      if (!opt) continue;
+      if ((opt.minLevel || group.level) > lvl) continue;
+      seen.add(optId);
+      resolved.push({
+        groupId: group.id,
+        groupName: group.name,
+        groupLevel: group.level,
+        option: opt,
+      });
+      added++;
+    }
+  }
+  return resolved;
+}
+
+function collectActiveSubclassChoiceEffects(resolved: ResolvedSubclassChoice[], level: number) {
+  const lvl = Number(level) || 1;
+  const resistances: string[] = [];
+  const skills = new Set<string>();
+  const languages: string[] = [];
+  let speedBonus = 0;
+  let darkvision = 0;
+
+  for (const ch of resolved) {
+    const eff = ch.option.effects;
+    if (!eff) continue;
+    const minLvl = eff.minLevel ?? ch.groupLevel;
+    if (lvl < minLvl) continue;
+    if (Array.isArray(eff.resistances)) {
+      for (const r of eff.resistances) {
+        if (!resistances.includes(r)) resistances.push(r);
+      }
+    }
+    if (Array.isArray(eff.skills)) {
+      for (const sk of eff.skills) {
+        skills.add(sk.toLowerCase());
+      }
+    }
+    if (Array.isArray(eff.languages)) {
+      for (const lang of eff.languages) {
+        if (!languages.includes(lang)) languages.push(lang);
+      }
+    }
+    if (typeof eff.speedBonus === "number") {
+      speedBonus += eff.speedBonus;
+    }
+    if (typeof eff.darkvision === "number" && eff.darkvision > darkvision) {
+      darkvision = eff.darkvision;
+    }
+  }
+
+  return { resistances, skills, languages, speedBonus, darkvision };
+}
+
+export function getSubclassChoiceLanguages(resolved: ResolvedSubclassChoice[], level: number): string[] {
+  return collectActiveSubclassChoiceEffects(resolved, level).languages;
+}
+
 export function getBackgroundById(id: string | null | undefined): Background | null {
   if (!id) return null;
   return ensureCatalogIndexes().backgroundsById.get(id) || null;
@@ -852,7 +959,9 @@ function computeSkills(
   cls: ClassDef | null,
   bg: Background | null,
   abilities: Record<AbilityKey, AbilityBreakdown>,
-  profBonus: number
+  profBonus: number,
+  subclassSkills: Set<string> = new Set(),
+  subclassLabel?: string
 ) {
   const raceFixed = new Set((race?.skills?.fixed || []).map((s) => s.toLowerCase()));
   const racePicked = new Set((char.raceSkillChoices || []).map((s) => s.toLowerCase()));
@@ -867,7 +976,8 @@ function computeSkills(
     const fromRace = raceFixed.has(k) || racePicked.has(k);
     const fromBg = bgFixed.has(k);
     const fromClass = classPicked.has(k);
-    const proficient = fromRace || fromBg || fromClass;
+    const fromSubclass = subclassSkills.has(k);
+    const proficient = fromRace || fromBg || fromClass || fromSubclass;
     const expertise = proficient && expertiseSet.has(k);
 
     let bonus = abilities[sk.ability].mod;
@@ -888,6 +998,7 @@ function computeSkills(
         fromRace ? "Raça" : null,
         fromBg ? "Antecedente" : null,
         fromClass ? "Classe" : null,
+        fromSubclass ? (subclassLabel || "Subclasse") : null,
       ].filter((x): x is string => Boolean(x)),
       bonus,
     };
@@ -1379,7 +1490,12 @@ function computeWeaponAttack(
   };
 }
 
-function getUnlockedFeatures(char: Character, cls: ClassDef | null, subclass: SubclassDef | null): UnlockedFeature[] {
+function getUnlockedFeatures(
+  char: Character,
+  cls: ClassDef | null,
+  subclass: SubclassDef | null,
+  resolvedChoices: ResolvedSubclassChoice[] = []
+): UnlockedFeature[] {
   const features: UnlockedFeature[] = [];
   if (cls && cls.featuresByLevel) {
     for (let lvl = 1; lvl <= char.level; lvl++) {
@@ -1395,6 +1511,18 @@ function getUnlockedFeatures(char: Character, cls: ClassDef | null, subclass: Su
       for (const f of list) {
         features.push({ level: lvl, source: subclass.shortName || subclass.name, isSubclass: true, ...f });
       }
+    }
+    for (const ch of resolvedChoices) {
+      features.push({
+        level: Math.max(ch.groupLevel, ch.option.minLevel || ch.groupLevel),
+        source: subclass.shortName || subclass.name,
+        isSubclass: true,
+        isSubclassChoice: true,
+        choiceGroupId: ch.groupId,
+        choiceOptionId: ch.option.id,
+        name: `${ch.groupName}: ${ch.option.name}`,
+        text: ch.option.text,
+      });
     }
   }
   features.sort((a, b) => a.level - b.level);
@@ -1641,7 +1769,11 @@ export function computeDerived(char: Character): DerivedCharacter {
   if (jackOfAllTrades) initiative += Math.floor(profBonus / 2);
   else if (remarkableAthlete) initiative += Math.ceil(profBonus / 2);
 
-  let speed = race?.speed || 30;
+  const subclassChoices = resolveSubclassChoices(char, cls, subclass);
+  const choiceEffects = collectActiveSubclassChoiceEffects(subclassChoices, char.level);
+
+  const baseWalkSpeed = race?.speed || 30;
+  let speed = baseWalkSpeed;
   if (cls?.name === "Barbarian" && (char.level || 1) >= 5 && !hasHeavyArmor) {
     speed += 10;
   }
@@ -1653,6 +1785,19 @@ export function computeDerived(char: Character): DerivedCharacter {
     else if (lvl >= 6) speed += 15;
     else speed += 10;
   }
+  speed += choiceEffects.speedBonus;
+
+  let speedText = race?.speedText || `${speed} ft.`;
+  if (speed !== baseWalkSpeed) {
+    if (race?.speedText && /^\d+\s*ft\.?/i.test(race.speedText.trim())) {
+      speedText = race.speedText.replace(/^\d+(\s*ft\.?)/i, `${speed}$1`);
+    } else {
+      speedText = `${speed} ft.`;
+    }
+  }
+
+  const darkvision = Math.max(race?.darkvision || 0, choiceEffects.darkvision);
+  const resistances = [...new Set([...(race?.resist || []), ...choiceEffects.resistances])];
 
   const saves = {} as Record<AbilityKey, SaveInfo>;
   const classSaves = new Set((cls?.savingThrows || []).map((s) => s.toLowerCase()));
@@ -1676,9 +1821,18 @@ export function computeDerived(char: Character): DerivedCharacter {
     };
   }
 
-  const skills = computeSkills(char, race, cls, bg, abilities, profBonus);
+  const skills = computeSkills(
+    char,
+    race,
+    cls,
+    bg,
+    abilities,
+    profBonus,
+    choiceEffects.skills,
+    subclass?.shortName || subclass?.name
+  );
   const spellcasting = computeSpellcasting(char, cls, subclass, abilities, profBonus);
-  const features = getUnlockedFeatures(char, cls, subclass);
+  const features = getUnlockedFeatures(char, cls, subclass, subclassChoices);
 
   const masteryConfig = getWeaponMasteryConfig(char, cls, subclass, abilities, { race, feats });
   const masterySelectedIds = masteryConfig.maxCount > 0
@@ -1716,7 +1870,10 @@ export function computeDerived(char: Character): DerivedCharacter {
     ac,
     initiative,
     speed,
-    speedText: race?.speedText || `${speed} ft.`,
+    speedText,
+    darkvision,
+    resistances,
+    subclassChoices,
     saves,
     skills,
     spellcasting,

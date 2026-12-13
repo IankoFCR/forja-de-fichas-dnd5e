@@ -26,6 +26,7 @@ export function createDefaultCharacter(overrides: Partial<Character> = {}): Char
     raceLanguageChoices: [],
     classId: "",
     subclassId: "",
+    subclassChoices: {},
     asiChoices: {},
     backgroundId: "",
     abilityMethod: "pointbuy",
@@ -95,6 +96,18 @@ export function normalizeCharacter(raw: unknown): Character {
   if (!Array.isArray(merged.raceSkillChoices)) merged.raceSkillChoices = [];
   if (!Array.isArray(merged.raceLanguageChoices)) merged.raceLanguageChoices = [];
   if (!Array.isArray(merged.rolledPool)) merged.rolledPool = [];
+  if (!merged.subclassChoices || typeof merged.subclassChoices !== "object" || Array.isArray(merged.subclassChoices)) {
+    merged.subclassChoices = {};
+  } else {
+    const clean: Record<string, string[]> = {};
+    for (const [k, v] of Object.entries(merged.subclassChoices)) {
+      if (Array.isArray(v)) {
+        const filtered = [...new Set(v.filter((x): x is string => typeof x === "string" && x.trim().length > 0))];
+        if (filtered.length > 0) clean[k] = filtered;
+      }
+    }
+    merged.subclassChoices = clean;
+  }
   if (!merged.asiChoices || typeof merged.asiChoices !== "object" || Array.isArray(merged.asiChoices)) {
     merged.asiChoices = {};
   }
