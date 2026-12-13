@@ -65,6 +65,7 @@ export interface EquipmentItem {
   range?: string;
   mastery?: string;
   bonusAc?: number | string;
+  bonusWeapon?: number | string;
   bonusAttack?: number | string;
   bonusDamage?: number | string;
   qty: number;
@@ -95,6 +96,7 @@ export interface DmgWealthRoll {
   bonusGp: number;
   total: number;
   isAvg?: boolean;
+  formulaLabel?: string;
 }
 
 export interface Character {
@@ -290,6 +292,7 @@ export interface Item {
   range?: string;
   mastery?: string;
   bonusAc?: number | string;
+  bonusWeapon?: number | string;
   bonusAttack?: number | string;
   bonusDamage?: number | string;
   homebrew?: boolean;
@@ -379,19 +382,16 @@ export interface SpellcastingInfo {
 
 export interface UnlockedFeature {
   level: number;
-  sourceType: "class" | "subclass";
+  source: string;
+  isSubclass?: boolean;
   name: string;
   text: string;
-  source?: string;
 }
 
 export interface WeaponAttackInfo {
+  hitBonus: number;
+  dmgStr: string;
   proficient: boolean;
-  ability: AbilityKey;
-  attackBonus: number;
-  damageDice: string;
-  damageBonus: number;
-  damageType: string;
 }
 
 export interface ComputedWeapon extends EquipmentItem {
