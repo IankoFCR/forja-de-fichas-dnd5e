@@ -28,16 +28,35 @@ export function StepperSidebar() {
         {WIZARD_STEPS.map((st) => {
           const active = st.id === currentStep;
           const done = !active && R.isStepCompleted(st.id, activeChar, derived);
+          const stepCode = String(st.id).padStart(2, "0");
           return (
             <button
               key={st.id}
               type="button"
               className={`step-btn${active ? " active" : ""}${done ? " completed" : ""}`}
               data-goto-step={st.id}
+              aria-current={active ? "step" : undefined}
               onClick={() => setStep(st.id)}
             >
-              <span className="step-num">{done ? "✓" : st.id}</span>
-              <span>{st.title}</span>
+              <span className="step-num" aria-hidden="true">
+                {done ? (
+                  <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                ) : (
+                  stepCode
+                )}
+              </span>
+              <span className="step-title">{st.title}</span>
             </button>
           );
         })}

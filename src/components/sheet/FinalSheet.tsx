@@ -49,40 +49,28 @@ export function FinalSheet() {
 
   return (
     <>
-      <div
-        className="no-print"
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: "12px",
-          marginBottom: "14px",
-          flexWrap: "wrap",
-        }}
-      >
-        <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
-          <label style={{ fontSize: "12px", display: "flex", alignItems: "center", gap: "6px" }}>
+      <div className="sheet-toolbar no-print">
+        <div className="sheet-toolbar-overrides">
+          <label className="sheet-override-field">
             <span className="text-secondary">PV Máx (override):</span>
             <input
               type="number"
               id="sheet-hp-override"
               placeholder={String(derived.maxHp)}
               value={activeChar.hpOverride ?? ""}
-              style={{ width: "76px", padding: "4px 8px" }}
               onChange={(e) => {
                 const val = parseNumericOverride(e.target.value);
                 updateActiveChar((prev) => ({ ...prev, hpOverride: val }));
               }}
             />
           </label>
-          <label style={{ fontSize: "12px", display: "flex", alignItems: "center", gap: "6px" }}>
+          <label className="sheet-override-field">
             <span className="text-secondary">CA (override):</span>
             <input
               type="number"
               id="sheet-ac-override"
               placeholder={String(derived.ac)}
               value={activeChar.acOverride ?? ""}
-              style={{ width: "76px", padding: "4px 8px" }}
               onChange={(e) => {
                 const val = parseNumericOverride(e.target.value);
                 updateActiveChar((prev) => ({ ...prev, acOverride: val }));
@@ -90,7 +78,7 @@ export function FinalSheet() {
             />
           </label>
         </div>
-        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+        <div className="sheet-toolbar-actions">
           <button
             type="button"
             className="btn btn-secondary"
