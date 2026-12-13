@@ -2,8 +2,26 @@
   "name": "forja-de-fichas-dnd5e",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "Criador de fichas D&D 5e (2014) 100% client-side",
   "scripts": {
-    "test": "node --test"
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.3",
+    "vite": "^6.2.0",
+    "vitest": "^3.0.8"
   }
 }
