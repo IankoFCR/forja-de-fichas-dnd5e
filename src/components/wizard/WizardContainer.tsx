@@ -1,5 +1,10 @@
 import { useApp } from "../../context/AppContext";
 import { WIZARD_STEPS } from "../../domain/wizardHelpers";
+import { Step1Concept } from "./Step1Concept";
+import { Step2Race } from "./Step2Race";
+import { Step3Class } from "./Step3Class";
+import { Step4Background } from "./Step4Background";
+import { Step5AbilitiesHp } from "./Step5AbilitiesHp";
 
 function StepPlaceholder({ stepId, title }: { stepId: number; title: string }) {
   return (
@@ -8,10 +13,29 @@ function StepPlaceholder({ stepId, title }: { stepId: number; title: string }) {
         Etapa {stepId}: {title}
       </div>
       <p className="text-secondary">
-        Componente desta etapa será conectado nas próximas etapas da migração.
+        Componente desta etapa será conectado na próxima etapa da migração.
       </p>
     </div>
   );
+}
+
+export function WizardStepContent({ stepId }: { stepId: number }) {
+  switch (stepId) {
+    case 1:
+      return <Step1Concept />;
+    case 2:
+      return <Step2Race />;
+    case 3:
+      return <Step3Class />;
+    case 4:
+      return <Step4Background />;
+    case 5:
+      return <Step5AbilitiesHp />;
+    default: {
+      const stepDef = WIZARD_STEPS.find((s) => s.id === stepId) || WIZARD_STEPS[0];
+      return <StepPlaceholder stepId={stepDef.id} title={stepDef.title} />;
+    }
+  }
 }
 
 export function WizardContainer() {
@@ -38,7 +62,7 @@ export function WizardContainer() {
       </div>
 
       <div key={currentStep} className="wizard-body step-enter" id="wizard-body">
-        <StepPlaceholder stepId={stepDef.id} title={stepDef.title} />
+        <WizardStepContent stepId={currentStep} />
       </div>
 
       <div className="wizard-footer no-print" id="wizard-footer">
