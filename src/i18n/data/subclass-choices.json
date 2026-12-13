@@ -1,0 +1,730 @@
+{
+  "groups": {
+    "totem-spirit": {
+      "name": "Espírito Totêmico",
+      "description": "Escolha um animal totêmico cuja bênção fortalece sua fúria no 3º nível."
+    },
+    "aspect-of-the-beast": {
+      "name": "Aspecto da Fera",
+      "description": "Escolha um animal totêmico para receber um benefício sobrenatural permanente no 6º nível."
+    },
+    "totemic-attunement": {
+      "name": "Sintonia Totêmica",
+      "description": "Escolha um animal totêmico cuja sintonia aprimora sua fúria no 14º nível."
+    },
+    "storm-aura": {
+      "name": "Aura da Tempestade",
+      "description": "Escolha o ambiente da sua aura da tempestade (Deserto, Mar ou Tundra). Concede resistência elemental permanente no 6º nível."
+    },
+    "mutant-formulas": {
+      "name": "Fórmulas de Mutágeno",
+      "description": "Selecione suas fórmulas de mutágeno conhecidas: 4 no 3º nível, 5 no 7º, 6 no 11º, 7 no 15º e 8 no 18º."
+    },
+    "profane-soul-patron": {
+      "name": "Patrono Sobrenatural",
+      "description": "Escolha seu patrono de Bruxo, definindo os benefícios de Foco do Rito (3º), Arcano Revelado (7º) e Arcano Desvendado (15º)."
+    },
+    "swords-fighting-style": {
+      "name": "Estilo de Luta",
+      "description": "Escolha um Estilo de Luta no 3º nível."
+    },
+    "land-terrain": {
+      "name": "Magias de Círculo (Terreno)",
+      "description": "Escolha o terreno ligado ao seu círculo druídico para determinar suas Magias de Círculo sempre preparadas."
+    },
+    "battle-master-maneuvers": {
+      "name": "Manobras",
+      "description": "Selecione as manobras de Mestre de Batalha: 3 no 3º nível, 5 no 7º, 7 no 10º e 9 no 15º."
+    },
+    "arcane-archer-lore": {
+      "name": "Tradição do Arqueiro Arcano",
+      "description": "Receba proficiência em Arcanismo ou Natureza (além do truque Prestidigitação ou Druidismo)."
+    },
+    "arcane-shots": {
+      "name": "Opções de Tiro Arcano",
+      "description": "Selecione seus Tiros Arcanos conhecidos: 2 no 3º nível, 3 no 7º, 4 no 10º, 5 no 15º e 6 no 18º."
+    },
+    "rune-knight-runes": {
+      "name": "Runas Conhecidas (Entalhador de Runas)",
+      "description": "Selecione as runas conhecidas: 2 no 3º nível, 3 no 7º, 4 no 10º e 5 no 15º."
+    },
+    "champion-fighting-style": {
+      "name": "Estilo de Luta Adicional",
+      "description": "Escolha um segundo Estilo de Luta no 10º nível."
+    },
+    "gunslinger-trick-shots": {
+      "name": "Tiros Especiais (Trick Shots)",
+      "description": "Selecione os Tiros Especiais conhecidos: 2 no 3º nível, 3 no 7º, 4 no 10º, 5 no 15º e 6 no 18º."
+    },
+    "four-elements-disciplines": {
+      "name": "Disciplinas Elementais",
+      "description": "Além de Sintonia Elemental, selecione suas Disciplinas Elementais: 1 no 3º nível, 2 no 6º, 3 no 11º e 4 no 17º."
+    },
+    "hunters-prey": {
+      "name": "Presa do Caçador",
+      "description": "Escolha uma característica de Presa do Caçador no 3º nível."
+    },
+    "defensive-tactics": {
+      "name": "Táticas Defensivas",
+      "description": "Escolha uma característica de Táticas Defensivas no 7º nível."
+    },
+    "multiattack": {
+      "name": "Ataque Múltiplo",
+      "description": "Escolha uma característica de Ataque Múltiplo no 11º nível."
+    },
+    "superior-hunters-defense": {
+      "name": "Defesa Superior do Caçador",
+      "description": "Escolha uma característica de Defesa Superior do Caçador no 15º nível."
+    },
+    "dragon-ancestor": {
+      "name": "Ancestral Dracônico",
+      "description": "Escolha o tipo de dragão da sua ancestralidade, definindo o tipo de dano da Afinidade Elemental."
+    },
+    "divine-magic-affinity": {
+      "name": "Afinidade de Magia Divina",
+      "description": "Escolha a afinidade de tendência da sua fonte divina, definindo sua magia conhecida extra."
+    },
+    "genie-kind": {
+      "name": "Tipo de Gênio",
+      "description": "Escolha o tipo do seu patrono gênio. Concede dano elemental extra, magias expandidas e resistência permanente no 6º nível."
+    },
+    "armorer-model": {
+      "name": "Modelo de Armadura",
+      "description": "Escolha a configuração ativa da sua Armadura Arcana (Guardião ou Infiltrador)."
+    }
+  },
+  "options": {
+    "totem-spirit:bear": {
+      "name": "Urso",
+      "text": "Em fúria, você tem resistência a todos os tipos de dano, exceto dano psíquico."
+    },
+    "totem-spirit:eagle": {
+      "name": "Águia",
+      "text": "Em fúria sem armadura pesada, ataques de oportunidade contra você têm desvantagem e você pode usar Disparada como ação bônus."
+    },
+    "totem-spirit:elk": {
+      "name": "Alce",
+      "text": "Em fúria sem armadura pesada, seu deslocamento de caminhada aumenta em 4,5 m (15 ft)."
+    },
+    "totem-spirit:tiger": {
+      "name": "Tigre",
+      "text": "Em fúria, você adiciona 3 m (10 ft) ao seu salto em distância e 0,9 m (3 ft) ao seu salto em altura."
+    },
+    "totem-spirit:wolf": {
+      "name": "Lobo",
+      "text": "Em fúria, seus aliados têm vantagem nas jogadas de ataque corpo a corpo contra qualquer criatura hostil a até 1,5 m (5 ft) de você."
+    },
+    "aspect-of-the-beast:bear": {
+      "name": "Urso",
+      "text": "Sua capacidade de carga é dobrada e você tem vantagem em testes de Força para empurrar, puxar, erguer ou quebrar objetos."
+    },
+    "aspect-of-the-beast:eagle": {
+      "name": "Águia",
+      "text": "Você enxerga claramente a até 1,5 km (1 milha) e penumbra não impõe desvantagem em testes de Sabedoria (Percepção)."
+    },
+    "aspect-of-the-beast:elk": {
+      "name": "Alce",
+      "text": "Seu ritmo de viagem é dobrado para você e até dez companheiros enquanto viajarem a pé."
+    },
+    "aspect-of-the-beast:tiger": {
+      "name": "Tigre",
+      "text": "Você ganha proficiência em duas perícias escolhidas entre Atletismo, Acrobacia, Furtividade e Sobrevivência."
+    },
+    "aspect-of-the-beast:wolf": {
+      "name": "Lobo",
+      "text": "Você pode rastrear criaturas viajando em ritmo rápido e mover-se furtivamente viajando em ritmo normal."
+    },
+    "totemic-attunement:bear": {
+      "name": "Urso",
+      "text": "Em fúria, criaturas hostis a até 1,5 m (5 ft) têm desvantagem em jogadas de ataque contra outros alvos que não sejam você."
+    },
+    "totemic-attunement:eagle": {
+      "name": "Águia",
+      "text": "Em fúria, você recebe deslocamento de voo igual ao seu deslocamento de caminhada, caindo se terminar seu turno no ar."
+    },
+    "totemic-attunement:elk": {
+      "name": "Alce",
+      "text": "Em fúria, você pode usar uma ação bônus para atravessar o espaço de uma criatura Grande ou menor, derrubando-a e causando 1d12 + FOR de dano contundente se ela falhar em um TR de Força."
+    },
+    "totemic-attunement:tiger": {
+      "name": "Tigre",
+      "text": "Em fúria, se mover ao menos 6 m (20 ft) em linha reta até uma criatura e acertá-la com um ataque corpo a corpo com arma, pode fazer um ataque corpo a corpo adicional como ação bônus."
+    },
+    "totemic-attunement:wolf": {
+      "name": "Lobo",
+      "text": "Em fúria, você pode usar uma ação bônus no seu turno para derrubar (Caído) uma criatura Grande ou menor ao acertá-la com um ataque corpo a corpo com arma."
+    },
+    "storm-aura:desert": {
+      "name": "Deserto",
+      "text": "A Aura da Tempestade causa dano ígneo às criaturas na aura de 3 m (10 ft). No 6º nível, você recebe resistência a dano ígneo e imunidade a calor extremo."
+    },
+    "storm-aura:sea": {
+      "name": "Mar",
+      "text": "A Aura da Tempestade atinge uma criatura na aura de 3 m (10 ft) com dano elétrico. No 6º nível, você recebe resistência a dano elétrico, respiração subaquática e deslocamento de natação de 9 m (30 ft)."
+    },
+    "storm-aura:tundra": {
+      "name": "Tundra",
+      "text": "A Aura da Tempestade concede PV temporários aos aliados na aura de 3 m (10 ft). No 6º nível, você recebe resistência a dano gélido e imunidade a frio extremo."
+    },
+    "mutant-formulas:aether": {
+      "name": "Éter (Aether)",
+      "text": "Requer 11º nível. Concede deslocamento de voo de 6 m (20 ft) por 1 hora, mas impõe desvantagem em testes de Força e Destreza."
+    },
+    "mutant-formulas:alluring": {
+      "name": "Sedutor (Alluring)",
+      "text": "Concede vantagem em testes de Carisma, mas impõe desvantagem em jogadas de iniciativa."
+    },
+    "mutant-formulas:celerity": {
+      "name": "Celeridade (Celerity)",
+      "text": "Seu valor e máximo de Destreza aumentam em +3 (+4 no 11º nível, +5 no 18º nível), mas você sofre desvantagem em salvaguardas de Sabedoria."
+    },
+    "mutant-formulas:conversant": {
+      "name": "Erudito (Conversant)",
+      "text": "Concede vantagem em testes de Inteligência, mas impõe desvantagem em testes de Sabedoria."
+    },
+    "mutant-formulas:cruelty": {
+      "name": "Crueldade (Cruelty)",
+      "text": "Requer 11º nível. Ao usar a ação Atacar, pode fazer um ataque extra com arma como ação bônus, mas sofre desvantagem em salvaguardas de INT, SAB e CAR."
+    },
+    "mutant-formulas:deftness": {
+      "name": "Destreza Fina (Deftness)",
+      "text": "Concede vantagem em testes de Destreza, mas impõe desvantagem em testes de Sabedoria."
+    },
+    "mutant-formulas:embers": {
+      "name": "Brasas (Embers)",
+      "text": "Concede resistência a dano ígneo, mas impõe vulnerabilidade a dano gélido."
+    },
+    "mutant-formulas:gelid": {
+      "name": "Gélido (Gelid)",
+      "text": "Concede resistência a dano gélido, mas impõe vulnerabilidade a dano ígneo."
+    },
+    "mutant-formulas:impermeable": {
+      "name": "Impermeável (Impermeable)",
+      "text": "Concede resistência a dano perfurante, mas impõe vulnerabilidade a dano cortante."
+    },
+    "mutant-formulas:mobile": {
+      "name": "Móvel (Mobile)",
+      "text": "Concede imunidade às condições agarrado e contido (e paralisado no 11º nível), mas impõe desvantagem em testes de Força."
+    },
+    "mutant-formulas:nighteye": {
+      "name": "Olho Noturno (Nighteye)",
+      "text": "Concede Visão no Escuro de 18 m (60 ft) ou aumenta o alcance existente em +18 m (+60 ft), mas impõe Sensibilidade à Luz Solar."
+    },
+    "mutant-formulas:percipient": {
+      "name": "Perspicaz (Percipient)",
+      "text": "Concede vantagem em testes de Sabedoria, mas impõe desvantagem em testes de Carisma."
+    },
+    "mutant-formulas:potency": {
+      "name": "Potência (Potency)",
+      "text": "Seu valor e máximo de Força aumentam em +3 (+4 no 11º nível, +5 no 18º nível), mas você sofre desvantagem em salvaguardas de Destreza."
+    },
+    "mutant-formulas:precision": {
+      "name": "Precisão (Precision)",
+      "text": "Requer 11º nível. Seus ataques com armas causam acerto crítico com 19 ou 20 no d20, mas você sofre desvantagem em salvaguardas de Força."
+    },
+    "mutant-formulas:rapidity": {
+      "name": "Rapidez (Rapidity)",
+      "text": "Seu deslocamento aumenta em 3 m (10 ft) (4,5 m / 15 ft no 15º nível), mas você sofre desvantagem em testes de Inteligência."
+    },
+    "mutant-formulas:reconstruction": {
+      "name": "Reconstrução (Reconstruction)",
+      "text": "Requer 7º nível. Por 1 hora, recupera PV igual ao seu bônus de proficiência no início do turno enquanto estiver abaixo da metade dos PV (mínimo 1 PV), mas seu deslocamento reduz em 3 m (10 ft)."
+    },
+    "mutant-formulas:sagacity": {
+      "name": "Sagacidade (Sagacity)",
+      "text": "Seu valor e máximo de Inteligência aumentam em +3 (+4 no 11º nível, +5 no 18º nível), mas você sofre desvantagem em salvaguardas de Carisma."
+    },
+    "mutant-formulas:shielded": {
+      "name": "Blindado (Shielded)",
+      "text": "Concede resistência a dano cortante, mas impõe vulnerabilidade a dano contundente."
+    },
+    "mutant-formulas:unbreakable": {
+      "name": "Inquebrável (Unbreakable)",
+      "text": "Concede resistência a dano contundente, mas impõe vulnerabilidade a dano perfurante."
+    },
+    "mutant-formulas:vermillion": {
+      "name": "Vermilhão (Vermillion)",
+      "text": "Concede um uso adicional de Maldição de Sangue, mas impõe desvantagem em salvaguardas contra a morte."
+    },
+    "profane-soul-patron:archfey": {
+      "name": "A Arquifada",
+      "text": "Foco do Rito: inimigos feridos pelo rito emitem luz fraca e não se beneficiam de cobertura ou invisibilidade até seu próximo turno. Arcano Revelado (7º): Nublar. Arcano Desvendado (15º): Lentidão."
+    },
+    "profane-soul-patron:celestial": {
+      "name": "O Celestial",
+      "text": "Foco do Rito: ação bônus + uso de Maldição de Sangue cura uma criatura a até 18 m em 1 dado de hemocraft + mod. Hemocraft. Arcano Revelado (7º): Restauração Menor. Arcano Desvendado (15º): Revivificar."
+    },
+    "profane-soul-patron:fathomless": {
+      "name": "O Insondável",
+      "text": "Foco do Rito: respira debaixo d'água e reduz o deslocamento do alvo em 3 m (10 ft) 1x/turno ao acertar com o rito. Arcano Revelado (7º): Lufada de Vento. Arcano Desvendado (15º): Relâmpago."
+    },
+    "profane-soul-patron:fiend": {
+      "name": "O Corruptor",
+      "text": "Foco do Rito: rerrola resultados 1 e 2 nos dados de dano extra do Rito da Chama. Arcano Revelado (7º): Raio Ardente. Arcano Desvendado (15º): Bola de Fogo."
+    },
+    "profane-soul-patron:genie": {
+      "name": "O Gênio",
+      "text": "Foco do Rito: ação bônus + uso de Maldição de Sangue concede deslocamento de voo de 9 m (30 ft) por rodadas igual ao mod. Hemocraft. Arcano Revelado (7º): Força Fantasmagórica. Arcano Desvendado (15º): Proteção contra Energia."
+    },
+    "profane-soul-patron:great-old-one": {
+      "name": "O Grande Antigo",
+      "text": "Foco do Rito: acertos críticos amedrontam o alvo e criaturas escolhidas a até 3 m até seu próximo turno. Arcano Revelado (7º): Detectar Pensamentos. Arcano Desvendado (15º): Velocidade."
+    },
+    "profane-soul-patron:hexblade": {
+      "name": "A Lâmina Maldita",
+      "text": "Foco do Rito: próximo acerto em um alvo sob maldição de sangue causa dano extra igual ao bônus de proficiência. Arcano Revelado (7º): Destruição Marcante. Arcano Desvendado (15º): Piscar."
+    },
+    "profane-soul-patron:undead": {
+      "name": "O Morto-Vivo",
+      "text": "Foco do Rito: reação para reduzir à metade o dano necrótico sofrido; sua aparência reflete o patrono durante o rito. Arcano Revelado (7º): Cegueira/Surdez. Arcano Desvendado (15º): Falar com os Mortos."
+    },
+    "profane-soul-patron:undying": {
+      "name": "O Imortal",
+      "text": "Foco do Rito: recupera 1 dado de hemocraft em PV ao reduzir um inimigo relevante a 0 PV. Arcano Revelado (7º): Silêncio. Arcano Desvendado (15º): Rogar Maldição."
+    },
+    "swords-fighting-style:dueling": {
+      "name": "Duelismo",
+      "text": "Ao empunhar uma arma corpo a corpo em uma mão e nenhuma outra arma, recebe +2 nas jogadas de dano com essa arma."
+    },
+    "swords-fighting-style:two-weapon-fighting": {
+      "name": "Combate com Duas Armas",
+      "text": "Ao lutar com duas armas, adiciona seu modificador de atributo ao dano do ataque da ação bônus."
+    },
+    "land-terrain:arctic": {
+      "name": "Ártico",
+      "text": "3º: Imobilizar Pessoa, Crescer Espinhos | 5º: Tempestade de Neve, Lentidão | 7º: Movimentação Livre, Tempestade de Gelo | 9º: Comunhão com a Natureza, Cone de Frio."
+    },
+    "land-terrain:coast": {
+      "name": "Costa",
+      "text": "3º: Reflexos, Passo Nebuloso | 5º: Respirar na Água, Andar na Água | 7º: Controlar a Água, Movimentação Livre | 9º: Conjurar Elemental, Vidência."
+    },
+    "land-terrain:desert": {
+      "name": "Deserto",
+      "text": "3º: Nublar, Silêncio | 5º: Criar Alimentos, Proteção contra Energia | 7º: Malogro, Terreno Ilusório | 9º: Praga de Insetos, Muralha de Pedra."
+    },
+    "land-terrain:forest": {
+      "name": "Floresta",
+      "text": "3º: Pele de Árvore, Patas de Aranha | 5º: Convocar Relâmpagos, Crescer Plantas | 7º: Adivinhação, Movimentação Livre | 9º: Comunhão com a Natureza, Caminhar em Árvores."
+    },
+    "land-terrain:grassland": {
+      "name": "Planície",
+      "text": "3º: Invisibilidade, Passos sem Pegadas | 5º: Luz do Dia, Velocidade | 7º: Adivinhação, Movimentação Livre | 9º: Sonho, Praga de Insetos."
+    },
+    "land-terrain:mountain": {
+      "name": "Montanha",
+      "text": "3º: Patas de Aranha, Crescer Espinhos | 5º: Relâmpago, Mesclar-se às Rochas | 7º: Moldar Rochas, Pele de Pedra | 9º: Criar Passagem, Muralha de Pedra."
+    },
+    "land-terrain:swamp": {
+      "name": "Pântano",
+      "text": "3º: Escuridão, Flecha Ácida de Melf | 5º: Andar na Água, Névoa Fétida | 7º: Movimentação Livre, Localizar Criatura | 9º: Praga de Insetos, Vidência."
+    },
+    "land-terrain:underdark": {
+      "name": "Subterrâneo",
+      "text": "3º: Patas de Aranha, Teia | 5º: Forma Gasosa, Névoa Fétida | 7º: Invisibilidade Maior, Moldar Rochas | 9º: Névoa Mortal, Praga de Insetos."
+    },
+    "battle-master-maneuvers:ambush": {
+      "name": "Emboscada (Ambush)",
+      "text": "Gaste 1 dado de superioridade para somar o resultado a um teste de Furtividade ou iniciativa."
+    },
+    "battle-master-maneuvers:bait-and-switch": {
+      "name": "Isca e Troca (Bait and Switch)",
+      "text": "Troque de lugar com um aliado voluntário a até 1,5 m; gaste 1 dado para somar à CA até o próximo turno."
+    },
+    "battle-master-maneuvers:brace": {
+      "name": "Preparar-se (Brace)",
+      "text": "Reação + 1 dado para fazer um ataque corpo a corpo com dano extra do dado quando uma criatura entra no seu alcance."
+    },
+    "battle-master-maneuvers:commanders-strike": {
+      "name": "Ataque do Comandante (Commander's Strike)",
+      "text": "Abdique de um ataque e use ação bônus + 1 dado para um aliado atacar como reação com dano extra."
+    },
+    "battle-master-maneuvers:commanding-presence": {
+      "name": "Presença Comandante (Commanding Presence)",
+      "text": "Gaste 1 dado de superioridade para somá-lo a um teste de Intimidação, Atuação ou Persuasão."
+    },
+    "battle-master-maneuvers:disarming-attack": {
+      "name": "Ataque Desarmante (Disarming Attack)",
+      "text": "Some 1 dado ao dano da arma; o alvo faz TR de Força ou derruba um item que esteja segurando."
+    },
+    "battle-master-maneuvers:distracting-strike": {
+      "name": "Golpe Distrativo (Distracting Strike)",
+      "text": "Some 1 dado ao dano da arma; o próximo ataque de outra criatura contra o alvo tem vantagem."
+    },
+    "battle-master-maneuvers:evasive-footwork": {
+      "name": "Jogo de Pés Evasivo (Evasive Footwork)",
+      "text": "Gaste 1 dado enquanto se move para somar o resultado à sua CA até parar de se mover."
+    },
+    "battle-master-maneuvers:feinting-attack": {
+      "name": "Ataque Fintado (Feinting Attack)",
+      "text": "Ação bônus + 1 dado para ter vantagem no próximo ataque contra um alvo a até 1,5 m e somar o dado ao dano."
+    },
+    "battle-master-maneuvers:goading-attack": {
+      "name": "Ataque Provocante (Goading Attack)",
+      "text": "Some 1 dado ao dano da arma; o alvo faz TR de Sabedoria ou tem desvantagem em ataques contra outros."
+    },
+    "battle-master-maneuvers:grappling-strike": {
+      "name": "Golpe Agarrador (Grappling Strike)",
+      "text": "Após acertar corpo a corpo, ação bônus + 1 dado para agarrar o alvo somando o dado em Atletismo."
+    },
+    "battle-master-maneuvers:lunging-attack": {
+      "name": "Ataque com Investida (Lunging Attack)",
+      "text": "Gaste 1 dado para aumentar o alcance corpo a corpo em +1,5 m em um ataque e somar o dado ao dano."
+    },
+    "battle-master-maneuvers:maneuvering-attack": {
+      "name": "Ataque de Manobra (Maneuvering Attack)",
+      "text": "Some 1 dado ao dano da arma; um aliado move-se até metade do deslocamento como reação sem provocar ataques de oportunidade do alvo."
+    },
+    "battle-master-maneuvers:menacing-attack": {
+      "name": "Ataque Ameaçador (Menacing Attack)",
+      "text": "Some 1 dado ao dano da arma; o alvo faz TR de Sabedoria ou fica amedrontado até o fim do seu próximo turno."
+    },
+    "battle-master-maneuvers:parry": {
+      "name": "Aparar (Parry)",
+      "text": "Reação + 1 dado ao sofrer dano corpo a corpo para reduzir o dano pelo resultado do dado + mod. de Destreza."
+    },
+    "battle-master-maneuvers:precision-attack": {
+      "name": "Ataque Preciso (Precision Attack)",
+      "text": "Gaste 1 dado de superioridade para somá-lo a uma jogada de ataque com arma."
+    },
+    "battle-master-maneuvers:pushing-attack": {
+      "name": "Ataque Empurrante (Pushing Attack)",
+      "text": "Some 1 dado ao dano da arma; alvo Grande ou menor faz TR de Força ou é empurrado até 4,5 m (15 ft)."
+    },
+    "battle-master-maneuvers:quick-toss": {
+      "name": "Arremesso Rápido (Quick Toss)",
+      "text": "Ação bônus + 1 dado para sacar e arremessar uma arma, somando o dado ao dano."
+    },
+    "battle-master-maneuvers:rally": {
+      "name": "Reagrupar (Rally)",
+      "text": "Ação bônus + 1 dado para conceder a um aliado PV temporários iguais ao dado + mod. de Carisma."
+    },
+    "battle-master-maneuvers:riposte": {
+      "name": "Ripostar (Riposte)",
+      "text": "Reação + 1 dado quando uma criatura errar um ataque corpo a corpo em você para contra-atacar com dano extra do dado."
+    },
+    "battle-master-maneuvers:sweeping-attack": {
+      "name": "Ataque Varredor (Sweeping Attack)",
+      "text": "Ao acertar corpo a corpo, gaste 1 dado para causar o resultado do dado em dano a outra criatura a até 1,5 m se o ataque original a acertaria."
+    },
+    "battle-master-maneuvers:tactical-assessment": {
+      "name": "Avaliação Tática (Tactical Assessment)",
+      "text": "Gaste 1 dado de superioridade para somá-lo a um teste de História, Intuição ou Investigação."
+    },
+    "battle-master-maneuvers:trip-attack": {
+      "name": "Ataque Derrubante (Trip Attack)",
+      "text": "Some 1 dado ao dano da arma; alvo Grande ou menor faz TR de Força ou cai Caído."
+    },
+    "arcane-archer-lore:arcana": {
+      "name": "Arcanismo (+ Prestidigitação)",
+      "text": "Você ganha proficiência na perícia Arcanismo e aprende o truque Prestidigitação."
+    },
+    "arcane-archer-lore:nature": {
+      "name": "Natureza (+ Druidismo)",
+      "text": "Você ganha proficiência na perícia Natureza e aprende o truque Druidismo."
+    },
+    "arcane-shots:banishing-arrow": {
+      "name": "Flecha Banidora",
+      "text": "TR de Carisma ou o alvo é banido para um semiplano inofensivo até o fim do próximo turno dele (2d6 de dano de energia no 18º nível)."
+    },
+    "arcane-shots:beguiling-arrow": {
+      "name": "Flecha Sedutora",
+      "text": "+2d6 de dano psíquico (+4d6 no 18º) e TR de Sabedoria ou o alvo fica enfeitiçado por um aliado escolhido até seu próximo turno."
+    },
+    "arcane-shots:bursting-arrow": {
+      "name": "Flecha Explosiva",
+      "text": "O alvo e todas as criaturas a até 3 m (10 ft) sofrem 2d6 de dano de energia (4d6 no 18º nível)."
+    },
+    "arcane-shots:enfeebling-arrow": {
+      "name": "Flecha Debilitante",
+      "text": "+2d6 de dano necrótico (+4d6 no 18º) e TR de Constituição ou o alvo causa metade do dano com armas até seu próximo turno."
+    },
+    "arcane-shots:grasping-arrow": {
+      "name": "Flecha Agarradora",
+      "text": "+2d6 de dano venenoso (+4d6 no 18º), deslocamento reduzido em 3 m (10 ft) e sofre 2d6 de dano cortante ao se mover até ser removida."
+    },
+    "arcane-shots:piercing-arrow": {
+      "name": "Flecha Perfurante",
+      "text": "Disparo em linha de 9 m (30 ft); criaturas fazem TR de Destreza ou sofrem dano da arma + 1d6 perfurante (+2d6 no 18º)."
+    },
+    "arcane-shots:seeking-arrow": {
+      "name": "Flecha Guiada",
+      "text": "Ignora meia cobertura e três quartos; TR de Destreza ou sofre dano da arma + 1d6 de energia (+2d6 no 18º) e tem posição revelada."
+    },
+    "arcane-shots:shadow-arrow": {
+      "name": "Flecha Sombria",
+      "text": "+2d6 de dano psíquico (+4d6 no 18º) e TR de Sabedoria ou o alvo não enxerga além de 1,5 m (5 ft) até seu próximo turno."
+    },
+    "rune-knight-runes:cloud-rune": {
+      "name": "Runa da Nuvem",
+      "text": "Passivo: vantagem em Prestidigitação e Enganação. Ativo (Reação): redireciona um acerto a até 9 m (30 ft) para outra criatura."
+    },
+    "rune-knight-runes:fire-rune": {
+      "name": "Runa do Fogo",
+      "text": "Passivo: dobra o bônus de proficiência com ferramentas proficientes. Ativo (Acerto): +2d6 ígneo e TR de Força ou o alvo fica contido sofrendo 2d6 ígneo por turno."
+    },
+    "rune-knight-runes:frost-rune": {
+      "name": "Runa da Geada",
+      "text": "Passivo: vantagem em Lidar com Animais e Intimidação. Ativo (Ação Bônus): +2 em testes e salvaguardas de Força e Constituição por 10 minutos."
+    },
+    "rune-knight-runes:stone-rune": {
+      "name": "Runa da Pedra",
+      "text": "Passivo: vantagem em Intuição e Visão no Escuro de 36 m (120 ft). Ativo (Reação): enfeitiça criatura a até 9 m (TR de Sabedoria) e a incapacita."
+    },
+    "rune-knight-runes:hill-rune": {
+      "name": "Runa da Colina",
+      "text": "Requer 7º nível. Passivo: vantagem contra envenenado e resistência a veneno. Ativo (Ação Bônus): resistência a dano contundente, perfurante e cortante por 1 minuto."
+    },
+    "rune-knight-runes:storm-rune": {
+      "name": "Runa da Tempestade",
+      "text": "Requer 7º nível. Passivo: vantagem em Arcanismo e não pode ser surpreendido consciente. Ativo (Ação Bônus): estado profético por 1 minuto para dar vantagem/desvantagem como reação."
+    },
+    "champion-fighting-style:archery": {
+      "name": "Arquearia",
+      "text": "Você recebe +2 nas jogadas de ataque feitas com armas à distância."
+    },
+    "champion-fighting-style:defense": {
+      "name": "Defesa",
+      "text": "Enquanto estiver vestindo armadura, você recebe +1 de bônus na CA."
+    },
+    "champion-fighting-style:dueling": {
+      "name": "Duelismo",
+      "text": "Ao empunhar uma arma corpo a corpo em uma mão e nenhuma outra arma, recebe +2 nas jogadas de dano com ela."
+    },
+    "champion-fighting-style:great-weapon-fighting": {
+      "name": "Combate com Armas Grandes",
+      "text": "Permite rerrolar resultados 1 e 2 nos dados de dano de armas corpo a corpo empunhadas com duas mãos."
+    },
+    "champion-fighting-style:protection": {
+      "name": "Proteção",
+      "text": "Use sua reação com um escudo para impor desvantagem em um ataque contra um aliado a até 1,5 m."
+    },
+    "champion-fighting-style:two-weapon-fighting": {
+      "name": "Combate com Duas Armas",
+      "text": "Adiciona seu modificador de atributo ao dano do ataque da ação bônus com a outra arma."
+    },
+    "gunslinger-trick-shots:bullying-shot": {
+      "name": "Tiro Intimidador (Bullying Shot)",
+      "text": "Gaste 1 ponto de determinação (grit) para obter vantagem em um teste de Carisma (Intimidação)."
+    },
+    "gunslinger-trick-shots:dazing-shot": {
+      "name": "Tiro Atordoante (Dazing Shot)",
+      "text": "Gaste 1 ponto de determinação em um ataque com arma de fogo; ao acertar, TR de Constituição ou o alvo tem desvantagem nos ataques até o fim do próximo turno."
+    },
+    "gunslinger-trick-shots:deadeye-shot": {
+      "name": "Tiro Certeiro (Deadeye Shot)",
+      "text": "Gaste 1 ponto de determinação para obter vantagem em uma jogada de ataque com arma de fogo."
+    },
+    "gunslinger-trick-shots:disarming-shot": {
+      "name": "Tiro Desarmante (Disarming Shot)",
+      "text": "Gaste 1 ponto de determinação em um ataque com arma de fogo; ao acertar, TR de Força ou o alvo larga 1 objeto segurado a 3 m (10 ft) de distância."
+    },
+    "gunslinger-trick-shots:forceful-shot": {
+      "name": "Tiro Impactante (Forceful Shot)",
+      "text": "Gaste 1 ponto de determinação em um ataque com arma de fogo; ao acertar, TR de Força ou o alvo é empurrado 4,5 m (15 ft)."
+    },
+    "gunslinger-trick-shots:piercing-shot": {
+      "name": "Tiro Perfurante (Piercing Shot)",
+      "text": "Gaste 1 ponto de determinação (+1 falha/misfire); ao acertar, faz ataques com desvantagem contra criaturas em linha atrás do alvo no primeiro alcance."
+    },
+    "gunslinger-trick-shots:winging-shot": {
+      "name": "Tiro Rasteiro (Winging Shot)",
+      "text": "Gaste 1 ponto de determinação em um ataque com arma de fogo; ao acertar, TR de Força ou o alvo cai Caído."
+    },
+    "gunslinger-trick-shots:violent-shot": {
+      "name": "Tiro Violento (Violent Shot)",
+      "text": "Gaste 1+ pontos de determinação (+2 falha/misfire por ponto) para adicionar 1 dado de dano extra da arma por ponto gasto ao acertar."
+    },
+    "four-elements-disciplines:fangs-of-the-fire-snake": {
+      "name": "Presas da Serpente de Fogo",
+      "text": "1 ki: ataques desarmados ganham +3 m (10 ft) de alcance e causam dano ígneo (+1d10 ígneo ao acertar por 1 ki extra)."
+    },
+    "four-elements-disciplines:fist-of-four-thunders": {
+      "name": "Punho dos Quatro Trovões",
+      "text": "2 ki: conjura Onda Trovejante (Thunderwave)."
+    },
+    "four-elements-disciplines:fist-of-unbroken-air": {
+      "name": "Punho do Ar Contínuo",
+      "text": "2+ ki: ação, alcance 9 m, TR de Força ou 3d10 contundente (+1d10/ki), empurrado 6 m e derrubado."
+    },
+    "four-elements-disciplines:rush-of-the-gale-spirits": {
+      "name": "Ímpeto dos Espíritos da Ventania",
+      "text": "2 ki: conjura Lufada de Vento (Gust of Wind)."
+    },
+    "four-elements-disciplines:shape-the-flowing-river": {
+      "name": "Moldar o Rio Corrente",
+      "text": "1 ki: congela, derrete ou molda água/gelo a até 36 m (cubo de 9 m)."
+    },
+    "four-elements-disciplines:sweeping-cinder-strike": {
+      "name": "Golpe de Cinzas Varredoras",
+      "text": "2 ki: conjura Mãos Flamejantes (Burning Hands)."
+    },
+    "four-elements-disciplines:water-whip": {
+      "name": "Chicote de Água",
+      "text": "2+ ki: ação, alcance 9 m, TR de Destreza ou 3d10 contundente (+1d10/ki) e puxado 7,5 m ou derrubado."
+    },
+    "four-elements-disciplines:clench-of-the-north-wind": {
+      "name": "Garra do Vento Norte",
+      "text": "Requer 6º nível. 3 ki: conjura Imobilizar Pessoa (Hold Person)."
+    },
+    "four-elements-disciplines:gong-of-the-summit": {
+      "name": "Gongo do Cume",
+      "text": "Requer 6º nível. 3 ki: conjura Despedaçar (Shatter)."
+    },
+    "four-elements-disciplines:flames-of-the-phoenix": {
+      "name": "Chamas da Fênix",
+      "text": "Requer 11º nível. 4 ki: conjura Bola de Fogo (Fireball)."
+    },
+    "four-elements-disciplines:mist-stance": {
+      "name": "Postura da Névoa",
+      "text": "Requer 11º nível. 4 ki: conjura Forma Gasosa em si mesmo."
+    },
+    "four-elements-disciplines:ride-the-wind": {
+      "name": "Cavalgar o Vento",
+      "text": "Requer 11º nível. 4 ki: conjura Voo em si mesmo."
+    },
+    "four-elements-disciplines:breath-of-winter": {
+      "name": "Sopro do Inverno",
+      "text": "Requer 17º nível. 6 ki: conjura Cone de Frio (Cone of Cold)."
+    },
+    "four-elements-disciplines:eternal-mountain-defense": {
+      "name": "Defesa da Montanha Eterna",
+      "text": "Requer 17º nível. 5 ki: conjura Pele de Pedra (Stoneskin) em si mesmo."
+    },
+    "four-elements-disciplines:river-of-hungry-flame": {
+      "name": "Rio de Chamas Famintas",
+      "text": "Requer 17º nível. 5 ki: conjura Muralha de Fogo (Wall of Fire)."
+    },
+    "four-elements-disciplines:wave-of-rolling-earth": {
+      "name": "Onda de Terra Rolante",
+      "text": "Requer 17º nível. 6 ki: conjura Muralha de Pedra (Wall of Stone)."
+    },
+    "hunters-prey:colossus-slayer": {
+      "name": "Matador de Colossos",
+      "text": "Uma vez por turno, causa 1d8 de dano extra com arma se o alvo estiver abaixo de seus PV máximos."
+    },
+    "hunters-prey:giant-killer": {
+      "name": "Matador de Gigantes",
+      "text": "Quando uma criatura Grande ou maior a até 1,5 m acertar ou errar um ataque em você, use sua reação para atacá-la."
+    },
+    "hunters-prey:horde-breaker": {
+      "name": "Destruidor de Hordas",
+      "text": "Uma vez por turno ao fazer um ataque com arma, faça outro ataque com a mesma arma contra outra criatura a até 1,5 m dela."
+    },
+    "defensive-tactics:escape-the-horde": {
+      "name": "Escapar da Horda",
+      "text": "Ataques de oportunidade contra você são feitos com desvantagem."
+    },
+    "defensive-tactics:multiattack-defense": {
+      "name": "Defesa contra Ataques Múltiplos",
+      "text": "Quando uma criatura acertá-lo, você recebe +4 na CA contra todos os ataques subsequentes dela neste turno."
+    },
+    "defensive-tactics:steel-will": {
+      "name": "Vontade de Aço",
+      "text": "Você tem vantagem em salvaguardas contra ficar amedrontado."
+    },
+    "multiattack:volley": {
+      "name": "Saraivada (Volley)",
+      "text": "Use sua ação para fazer um ataque à distância contra qualquer número de criaturas a até 3 m (10 ft) de um ponto visível."
+    },
+    "multiattack:whirlwind-attack": {
+      "name": "Ataque Redemoinho",
+      "text": "Use sua ação para fazer um ataque corpo a corpo contra qualquer número de criaturas a até 1,5 m (5 ft) de você."
+    },
+    "superior-hunters-defense:evasion": {
+      "name": "Evasão",
+      "text": "Não sofre dano em um TR de Destreza bem-sucedido para metade do dano, e apenas metade em caso de falha."
+    },
+    "superior-hunters-defense:stand-against-the-tide": {
+      "name": "Resistir à Maré",
+      "text": "Quando uma criatura hostil errar um ataque corpo a corpo contra você, use sua reação para forçá-la a repetir o ataque contra outra criatura."
+    },
+    "superior-hunters-defense:uncanny-dodge": {
+      "name": "Esquiva Sobrenatural",
+      "text": "Use sua reação para reduzir à metade o dano de um ataque que o acerte de um atacante visível."
+    },
+    "dragon-ancestor:black": {
+      "name": "Negro (Ácido)",
+      "text": "Tipo de dano: Ácido. Fala, lê e escreve Dracônico; dobra proficiência em testes de Carisma ao interagir com dragões."
+    },
+    "dragon-ancestor:blue": {
+      "name": "Azul (Elétrico)",
+      "text": "Tipo de dano: Elétrico. Fala, lê e escreve Dracônico; dobra proficiência em testes de Carisma ao interagir com dragões."
+    },
+    "dragon-ancestor:brass": {
+      "name": "Latão (Ígneo)",
+      "text": "Tipo de dano: Ígneo. Fala, lê e escreve Dracônico; dobra proficiência em testes de Carisma ao interagir com dragões."
+    },
+    "dragon-ancestor:bronze": {
+      "name": "Bronze (Elétrico)",
+      "text": "Tipo de dano: Elétrico. Fala, lê e escreve Dracônico; dobra proficiência em testes de Carisma ao interagir com dragões."
+    },
+    "dragon-ancestor:copper": {
+      "name": "Cobre (Ácido)",
+      "text": "Tipo de dano: Ácido. Fala, lê e escreve Dracônico; dobra proficiência em testes de Carisma ao interagir com dragões."
+    },
+    "dragon-ancestor:gold": {
+      "name": "Ouro (Ígneo)",
+      "text": "Tipo de dano: Ígneo. Fala, lê e escreve Dracônico; dobra proficiência em testes de Carisma ao interagir com dragões."
+    },
+    "dragon-ancestor:green": {
+      "name": "Verde (Veneno)",
+      "text": "Tipo de dano: Veneno. Fala, lê e escreve Dracônico; dobra proficiência em testes de Carisma ao interagir com dragões."
+    },
+    "dragon-ancestor:red": {
+      "name": "Vermelho (Ígneo)",
+      "text": "Tipo de dano: Ígneo. Fala, lê e escreve Dracônico; dobra proficiência em testes de Carisma ao interagir com dragões."
+    },
+    "dragon-ancestor:silver": {
+      "name": "Prata (Gélido)",
+      "text": "Tipo de dano: Gélido. Fala, lê e escreve Dracônico; dobra proficiência em testes de Carisma ao interagir com dragões."
+    },
+    "dragon-ancestor:white": {
+      "name": "Branco (Gélido)",
+      "text": "Tipo de dano: Gélido. Fala, lê e escreve Dracônico; dobra proficiência em testes de Carisma ao interagir com dragões."
+    },
+    "divine-magic-affinity:good": {
+      "name": "Bom (Good)",
+      "text": "Aprende a magia Curar Ferimentos (Cure Wounds), que conta como magia de feiticeiro sem ocupar o limite de magias conhecidas."
+    },
+    "divine-magic-affinity:evil": {
+      "name": "Mau (Evil)",
+      "text": "Aprende a magia Infligir Ferimentos (Inflict Wounds), que conta como magia de feiticeiro sem ocupar o limite de magias conhecidas."
+    },
+    "divine-magic-affinity:law": {
+      "name": "Ordem (Law)",
+      "text": "Aprende a magia Bênção (Bless), que conta como magia de feiticeiro sem ocupar o limite de magias conhecidas."
+    },
+    "divine-magic-affinity:chaos": {
+      "name": "Caos (Chaos)",
+      "text": "Aprende a magia Perdição (Bane), que conta como magia de feiticeiro sem ocupar o limite de magias conhecidas."
+    },
+    "divine-magic-affinity:neutrality": {
+      "name": "Neutralidade (Neutrality)",
+      "text": "Aprende a magia Proteção contra o Bem e Mal, que conta como magia de feiticeiro sem ocupar o limite de magias conhecidas."
+    },
+    "genie-kind:dao": {
+      "name": "Dao (Terra)",
+      "text": "Ira do Gênio causa dano contundente. Magias expandidas incluem Santuário, Crescer Espinhos, Mesclar-se às Rochas, Moldar Rochas, Muralha de Pedra. No 6º nível, ganha resistência a dano contundente."
+    },
+    "genie-kind:djinni": {
+      "name": "Djinni (Ar)",
+      "text": "Ira do Gênio causa dano trovejante. Magias expandidas incluem Onda Trovejante, Lufada de Vento, Muralha de Vento, Invisibilidade Maior, Aparência. No 6º nível, ganha resistência a dano trovejante."
+    },
+    "genie-kind:efreeti": {
+      "name": "Efreeti (Fogo)",
+      "text": "Ira do Gênio causa dano ígneo. Magias expandidas incluem Mãos Flamejantes, Raio Ardente, Bola de Fogo, Escudo de Fogo, Coluna de Chamas. No 6º nível, ganha resistência a dano ígneo."
+    },
+    "genie-kind:marid": {
+      "name": "Marid (Água)",
+      "text": "Ira do Gênio causa dano gélido. Magias expandidas incluem Névoa Obscurecente, Nublar, Tempestade de Neve, Controlar a Água, Cone de Frio. No 6º nível, ganha resistência a dano gélido."
+    },
+    "armorer-model:guardian": {
+      "name": "Guardião",
+      "text": "Manoplas Trovejantes (1d8 trovejante, impõe desvantagem em ataques contra outros) e Campo Defensivo (ação bônus concede PV temporários iguais ao nível de artífice)."
+    },
+    "armorer-model:infiltrator": {
+      "name": "Infiltrador",
+      "text": "Lançador de Relâmpagos (1d6 elétrico, +1d6 uma vez por turno), +1,5 m (+5 ft) no deslocamento de caminhada e vantagem em testes de Furtividade."
+    }
+  }
+}

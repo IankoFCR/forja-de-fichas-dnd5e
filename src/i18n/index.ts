@@ -6,11 +6,15 @@ import type {
   NamedText,
   Race,
   Spell,
+  SubclassChoiceGroup,
+  SubclassChoiceOption,
   SubclassDef,
+  UnlockedFeature,
 } from "../types/dnd";
 import raceTraitsData from "./data/race-traits.json";
 import classFeaturesData from "./data/class-features.json";
 import subclassFeaturesData from "./data/subclass-features.json";
+import subclassChoicesData from "./data/subclass-choices.json";
 import featsData from "./data/feats.json";
 
 export interface TranslationEntry {
@@ -27,6 +31,10 @@ export interface TranslationEntry {
 const raceTraitsMap = raceTraitsData as Record<string, { name: string; text: string }>;
 const classFeaturesMap = classFeaturesData as Record<string, { name: string; text: string }>;
 const subclassFeaturesMap = subclassFeaturesData as Record<string, { name: string; text: string }>;
+const subclassChoicesMap = subclassChoicesData as {
+  groups: Record<string, { name: string; description?: string }>;
+  options: Record<string, { name: string; text: string }>;
+};
 const featsMap = featsData as Record<string, { name?: string; prerequisite?: string; description?: string }>;
 
 let itemsMap: Record<string, { name?: string; description?: string }> | null = null;
@@ -989,8 +997,47 @@ export function tBgFeature(feat: NamedText | null | undefined): NamedText | null
   return feat;
 }
 
+export function tSubclassChoiceGroup(group: SubclassChoiceGroup): { name: string; description: string } {
+  if (!group || !isPt()) {
+    return { name: group?.name || "", description: group?.description || "" };
+  }
+  const hit = subclassChoicesMap.groups[group.id];
+  return {
+    name: hit?.name || group.name,
+    description: hit?.description || group.description || "",
+  };
+}
+
+export function tSubclassChoiceOption(groupId: string, opt: SubclassChoiceOption): { name: string; text: string } {
+  if (!opt || !isPt()) {
+    return { name: opt?.name || "", text: opt?.text || "" };
+  }
+  const hit = subclassChoicesMap.options[`${groupId}:${opt.id}`];
+  return {
+    name: hit?.name || opt.name,
+    text: hit?.text || opt.text,
+  };
+}
+
 export function tClassFeature<T extends NamedText>(f: T): T {
   if (!f || !isPt() || f.source === "Xyleff") return f;
+  const uf = f as unknown as UnlockedFeature;
+  if (uf.isSubclassChoice && uf.choiceGroupId && uf.choiceOptionId) {
+    const grpHit = subclassChoicesMap.groups[uf.choiceGroupId];
+    const optHit = subclassChoicesMap.options[`${uf.choiceGroupId}:${uf.choiceOptionId}`];
+    if (grpHit || optHit) {
+      const colonIdx = f.name.indexOf(":");
+      const origGroup = colonIdx >= 0 ? f.name.slice(0, colonIdx).trim() : "";
+      const origOpt = colonIdx >= 0 ? f.name.slice(colonIdx + 1).trim() : f.name;
+      const gName = grpHit?.name || origGroup;
+      const oName = optHit?.name || origOpt;
+      return {
+        ...f,
+        name: gName ? `${gName}: ${oName}` : oName,
+        text: optHit?.text || f.text,
+      };
+    }
+  }
   const exactKey = `${f.name || ""}\u0000${f.text || ""}`;
   const exactHit = classFeaturesMap[exactKey] || subclassFeaturesMap[exactKey];
   if (exactHit) {

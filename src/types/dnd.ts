@@ -127,6 +127,7 @@ export interface Character {
   raceLanguageChoices: string[];
   classId: string;
   subclassId: string;
+  subclassChoices: Record<string, string[]>;
   asiChoices: Record<string, AsiChoice>;
   backgroundId: string;
   abilityMethod: AbilityMethod;
@@ -390,10 +391,48 @@ export interface SpellcastingInfo {
   maxSpellLevel: number;
 }
 
+export interface SubclassChoiceMechanicalEffect {
+  minLevel?: number;
+  resistances?: string[];
+  skills?: string[];
+  languages?: string[];
+  speedBonus?: number;
+  darkvision?: number;
+}
+
+export interface SubclassChoiceOption {
+  id: string;
+  name: string;
+  text: string;
+  minLevel?: number;
+  source?: string;
+  effects?: SubclassChoiceMechanicalEffect;
+}
+
+export interface SubclassChoiceGroup {
+  id: string;
+  subclassId: string;
+  name: string;
+  description?: string;
+  level: number;
+  count: number | Record<number, number>;
+  options: SubclassChoiceOption[];
+}
+
+export interface ResolvedSubclassChoice {
+  groupId: string;
+  groupName: string;
+  groupLevel: number;
+  option: SubclassChoiceOption;
+}
+
 export interface UnlockedFeature {
   level: number;
   source: string;
   isSubclass?: boolean;
+  isSubclassChoice?: boolean;
+  choiceGroupId?: string;
+  choiceOptionId?: string;
   name: string;
   text: string;
 }
@@ -423,6 +462,9 @@ export interface DerivedCharacter {
   initiative: number;
   speed: number;
   speedText: string;
+  darkvision: number;
+  resistances: string[];
+  subclassChoices: ResolvedSubclassChoice[];
   saves: Record<AbilityKey, SaveInfo>;
   skills: {
     list: ComputedSkill[];
