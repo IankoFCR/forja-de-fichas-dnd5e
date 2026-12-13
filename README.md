@@ -1,20 +1,29 @@
 # Forja de Fichas — D&D 5e (2014)
 
-Criador de fichas de personagens para **D&D 5e (regras 2014)** construído em **HTML, CSS e JavaScript puros** (sem dependências ou etapa de build), funcionando tanto diretamente via `file://` quanto em qualquer servidor estático ou GitHub Pages.
+Criador de fichas de personagens para **D&D 5e (regras 2014)** construído com **React, Vite e TypeScript**, 100% *client-side* e compatível com hospedagem estática gratuita no **GitHub Pages**.
 
 ## Funcionalidades
 - **Assistente em 10 etapas:** Conceito & Nível (1–20), Raça, Classe & Subclasse, Antecedente, Atributos & PV, Proficiências, Equipamento, Magias, Personalidade e Ficha Final.
-- **Cálculos automáticos:** modificadores, bônus de proficiência, PV (Média ou Rolagem por nível), CA (armaduras, escudos e defesas sem armadura), salvaguardas, 18 perícias (incluindo Especialização e Versatilidade), ataques com armas e espaços de magia / CD / bônus de ataque.
+- **Cálculos automáticos:** modificadores, bônus de proficiência, PV (Média ou Rolagem por nível), CA (armaduras, escudos e defesas sem armadura), salvaguardas, 18 perícias (incluindo Especialização e Versatilidade), ataques com armas, Maestria de Armas e espaços de magia / CD / bônus de ataque.
 - **Métodos de atributos:** Point Buy (27 pts), Standard Array, Rolagem 4d6 (descarta menor) e Manual.
-- **Bilíngue (PT-BR / EN):** tradução de raças, classes, subclasses, antecedentes e descrições do PHB com botão rápido no topo.
-- **Dados do 5etools (2014) + Homebrews locais:** inclui livros oficiais de 2014, Blood Hunter (2022) & Gunslinger (Matthew Mercer) e raças/classes homebrew em `data/homebrew/`.
-- **Exportação e Persistência:** salvamento automático no `localStorage`, múltiplas fichas, Exportar/Importar JSON, Exportar Markdown (`.md` no formato Obsidian) e versão limpa para Impressão / PDF.
+- **Bilíngue (PT-BR / EN) & Tema Claro/Escuro:** tradução de raças, classes, subclasses, antecedentes, talentos, itens e magias com alternância rápida no topo.
+- **Dados do 5etools (2014) + Homebrews locais:** inclui livros oficiais de 2014, Blood Hunter (2022) & Gunslinger (Matthew Mercer) e raças/classes homebrew em `data/homebrew/`, com carregamento sob demanda para catálogos pesados.
+- **Exportação e Persistência:** salvamento automático no `localStorage`, múltiplas fichas, Exportar/Importar JSON, Backup completo da biblioteca, Exportar Markdown (`.md` no formato Obsidian) e versão limpa para Impressão / PDF.
 
-## Como usar
-Abra o arquivo `index.html` diretamente no navegador ou inicie um servidor local:
+## Desenvolvimento e Build
+
+Requisitos: Node.js 20+ e npm.
+
 ```bash
-python3 -m http.server 8000
+npm install
+npm run dev       # Inicia servidor de desenvolvimento Vite
+npm run typecheck # Verifica tipos TypeScript
+npm test          # Executa a suíte de testes com Vitest
+npm run build     # Gera os arquivos estáticos em dist/
 ```
+
+## Deploy (GitHub Pages)
+O projeto está configurado com `base: "/forja-de-fichas-dnd5e/"` em `vite.config.ts` e workflow automático em `.github/workflows/deploy.yml` para publicar `dist/` no GitHub Pages a cada push na branch `main`.
 
 ## Adicionando novos Homebrews
 Coloque arquivos `.json` no formato 5etools dentro de `data/homebrew/` (veja `data/FORMATOS_JSON.md`) e execute:

@@ -155,7 +155,7 @@ function triggerBlobDownload(content: string, mimeType: string, filename: string
 }
 
 export interface AppProviderProps {
-  children: React.ReactNode;
+  children?: React.ReactNode;
   initialStore?: CharacterStore;
   initialStep?: number;
   skipSideEffects?: boolean;
