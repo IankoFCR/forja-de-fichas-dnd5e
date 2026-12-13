@@ -2,6 +2,7 @@
   "use strict";
 
   const STORAGE_KEY = "dnd5e_sheet_creator_v1";
+  const SCHEMA_VERSION = 1;
 
   function generateId() {
     return "char_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
@@ -48,6 +49,7 @@
       equipment: [], // { uid, id, name, category, qty, equipped, custom, ... }
       currency: { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 },
       spells: [], // array of spell IDs
+      bonusSpells: [], // array of spell IDs always prepared / bonus (excluded from class limits)
       hpMethod: "average", // "average" | "roll"
       hpRolls: {}, // { "2": 5, "3": 7, ... }
       hpOverride: null,
@@ -81,6 +83,7 @@
     merged.level = Math.max(1, Math.min(20, Number(merged.level) || 1));
     if (!Array.isArray(merged.equipment)) merged.equipment = [];
     if (!Array.isArray(merged.spells)) merged.spells = [];
+    if (!Array.isArray(merged.bonusSpells)) merged.bonusSpells = [];
     if (!Array.isArray(merged.skillProficiencies)) merged.skillProficiencies = [];
     if (!Array.isArray(merged.skillExpertise)) merged.skillExpertise = [];
     if (!Array.isArray(merged.weaponMasteries)) merged.weaponMasteries = [];
@@ -121,19 +124,88 @@
     };
   }
 
+  function isPlainObject(val) {
+    return Boolean(val) && typeof val === "object" && !Array.isArray(val);
+  }
+
+  function isValidCharacterLike(obj) {
+    if (!isPlainObject(obj)) return false;
+    return (
+      typeof obj.name === "string" ||
+      typeof obj.raceId === "string" ||
+      typeof obj.classId === "string" ||
+      typeof obj.level === "number" ||
+      isPlainObject(obj.baseAbilities)
+    );
+  }
+
+  function exportSingleCharacter(char) {
+    return {
+      schemaVersion: SCHEMA_VERSION,
+      ...char,
+    };
+  }
+
+  function exportLibraryBackup(store) {
+    return {
+      schemaVersion: SCHEMA_VERSION,
+      type: "dnd5e-library-backup",
+      exportedAt: Date.now(),
+      activeId: store.activeId,
+      characters: store.characters,
+    };
+  }
+
+  function validateImportPayload(raw) {
+    if (!isPlainObject(raw)) {
+      return { ok: false, error: "Arquivo JSON inválido: esperado objeto de ficha ou backup." };
+    }
+    if (Array.isArray(raw.characters)) {
+      if (raw.characters.length === 0 || !raw.characters.every(isValidCharacterLike)) {
+        return { ok: false, error: "Backup JSON inválido ou sem fichas válidas." };
+      }
+      return {
+        ok: true,
+        kind: "backup",
+        schemaVersion: Number(raw.schemaVersion) || 1,
+        characters: raw.characters,
+      };
+    }
+    if (!isValidCharacterLike(raw)) {
+      return { ok: false, error: "Arquivo JSON não corresponde a uma ficha D&D 5e válida." };
+    }
+    return {
+      ok: true,
+      kind: "single",
+      schemaVersion: Number(raw.schemaVersion) || 1,
+      characters: [raw],
+    };
+  }
+
   function saveStore(store) {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+      const payload = {
+        schemaVersion: SCHEMA_VERSION,
+        activeId: store.activeId,
+        characters: store.characters,
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      return { ok: true };
     } catch (err) {
       console.warn("Erro ao salvar localStorage:", err);
+      return { ok: false, error: err };
     }
   }
 
   global.DND_STATE = {
+    SCHEMA_VERSION,
     createDefaultCharacter,
     normalizeCharacter,
     loadStore,
     saveStore,
     generateId,
+    exportSingleCharacter,
+    exportLibraryBackup,
+    validateImportPayload,
   };
 })(window);
