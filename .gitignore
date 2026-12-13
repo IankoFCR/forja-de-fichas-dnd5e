@@ -7,6 +7,7 @@ doc-proj/
 
 # Node & Python caches
 node_modules/
+dist/
 __pycache__/
 *.py[cod]
 *$py.class

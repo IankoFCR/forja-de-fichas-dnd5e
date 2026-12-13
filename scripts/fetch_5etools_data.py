@@ -15,7 +15,6 @@ BASE_URL = "https://raw.githubusercontent.com/5etools-mirror-3/5etools-2014-src/
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 JSON_OUT_DIR = ROOT_DIR / "data" / "json"
-JS_OUT_DIR = ROOT_DIR / "data" / "js"
 HOMEBREW_DIR = ROOT_DIR / "data" / "homebrew"
 
 # Official 2014 WotC books/adventures/supplements to allow (explicit allowlist + prefix exclusion)
@@ -1803,18 +1802,10 @@ def load_existing_json(key: str):
 
 def save_dataset(key: str, data):
     JSON_OUT_DIR.mkdir(parents=True, exist_ok=True)
-    JS_OUT_DIR.mkdir(parents=True, exist_ok=True)
 
     json_path = JSON_OUT_DIR / f"{key}.json"
-    js_path = JS_OUT_DIR / f"{key}.js"
-
-    serialized = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     json_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-    js_path.write_text(
-        f"window.DND_DATA = window.DND_DATA || {{}};\nwindow.DND_DATA[{json.dumps(key)}] = {serialized};\n",
-        encoding="utf-8",
-    )
-    print(f"Saved {key}: {len(data) if isinstance(data, list) else 'meta'} items -> {js_path.stat().st_size / 1024:.1f} KB")
+    print(f"Saved {key}: {len(data) if isinstance(data, list) else 'meta'} items -> {json_path.stat().st_size / 1024:.1f} KB")
 
 
 def main():

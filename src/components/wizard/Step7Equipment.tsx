@@ -1,0 +1,1124 @@
+import { Fragment, useEffect, useMemo, useState } from "react";
+import { useApp } from "../../context/AppContext";
+import { isItemsLoaded } from "../../data/catalog";
+import * as R from "../../domain/rules";
+import { normSearch } from "../../domain/wizardHelpers";
+import * as I from "../../i18n";
+import type { Currency, EquipmentItem } from "../../types/dnd";
+import { BookTag } from "../common/BookBadge";
+
+const RARITY_KEY_MAP: Record<string, string> = {
+  Comum: "common",
+  Incomum: "uncommon",
+  Raro: "rare",
+  "Muito Raro": "very rare",
+  "Lendário": "legendary",
+};
+
+export function Step7Equipment() {
+  const { activeChar, derived, itemsLoaded, updateActiveChar, showToast } = useApp();
+
+  const [itemSearchInput, setItemSearchInput] = useState("");
+  const [itemSearch, setItemSearch] = useState("");
+  const [itemCat, setItemCat] = useState("ALL");
+  const [itemRarity, setItemRarity] = useState("ALL");
+  const [customItemName, setCustomItemName] = useState("");
+  const [customItemCat, setCustomItemCat] = useState("gear");
+  const [catalogAlert, setCatalogAlert] = useState("");
+  const [dmgMagicDrafts, setDmgMagicDrafts] = useState<Record<string, string>>({});
+  const [expandedCatalogItems, setExpandedCatalogItems] = useState<Set<string>>(() => new Set());
+  const [expandedInventoryItems, setExpandedInventoryItems] = useState<Set<string>>(() => new Set());
+
+  useEffect(() => {
+    const t = setTimeout(() => setItemSearch(itemSearchInput), 150);
+    return () => clearTimeout(t);
+  }, [itemSearchInput]);
+
+  const items = R.getData().items;
+  const loaded = itemsLoaded || isItemsLoaded();
+
+  const filteredCatalog = useMemo(() => {
+    const q = normSearch(itemSearch);
+    return items
+      .filter((it) => {
+        if (itemCat !== "ALL" && it.category !== itemCat) return false;
+        const itRarity = it.rarity || "none";
+        if (itemRarity !== "ALL" && itRarity !== itemRarity) return false;
+        if (q) {
+          const itOut = I.tItem(it);
+          if (!normSearch(it.name).includes(q) && !normSearch(itOut.name).includes(q)) return false;
+        }
+        return true;
+      })
+      .slice(0, 80);
+  }, [items, itemCat, itemRarity, itemSearch]);
+
+  if (!loaded) {
+    return (
+      <div className="panel">
+        <p className="muted">Carregando catálogo de equipamentos...</p>
+      </div>
+    );
+  }
+
+  const cls = derived.cls;
+  const bg = derived.bg;
+  const gearMode = activeChar.startingGearMode || "equipment";
+  const parsedGear = R.parseStartingEquipment(cls);
+  const wealthCfg = cls ? R.STARTING_WEALTH[cls.name] : null;
+  const dmgTier = R.getHigherLevelWealthTier(activeChar.level);
+  const totalCp = R.getTotalCurrencyCp(activeChar.currency);
+
+  const toggleSetKey = (setter: React.Dispatch<React.SetStateAction<Set<string>>>, key: string) => {
+    setter((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const renderWildcardPickers = (pickers: R.WildcardPicker[], prefix: string) => {
+    if (!pickers || !pickers.length) return null;
+    return (
+      <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", margin: "6px 0 4px 22px" }}>
+        {pickers.map((pk) => {
+          const list = R.getItemsForPickerKind(pk.kind);
+          const pickKey = `${prefix}_${pk.suffix}`;
+          const cur = activeChar.startingGearSubPicks?.[pickKey] || "";
+          return (
+            <div key={pickKey} style={{ minWidth: 0, flex: "1 1 170px" }}>
+              <label className="field-label" style={{ fontSize: "10.5px" }}>
+                {pk.label}
+              </label>
+              <select
+                data-gear-subpick={pickKey}
+                aria-label={`Escolher ${pk.label}`}
+                value={cur}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  updateActiveChar((prev) => ({
+                    ...prev,
+                    startingGearSubPicks: {
+                      ...(prev.startingGearSubPicks || {}),
+                      [pickKey]: val,
+                    },
+                  }));
+                }}
+              >
+                <option value="">-- Escolher {pk.label} --</option>
+                {list.map((it) => (
+                  <option key={it.id} value={it.id}>
+                    {I.tItem(it).name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
+
+  const dmgSlots = dmgTier
+    ? (dmgTier.magicItems || []).flatMap((group) =>
+        Array.from({ length: group.count }, (_, idx) => {
+          const i = idx + 1;
+          return {
+            key: `${dmgTier.tier}_${group.rarity}_${i}`,
+            rarity: group.rarity,
+            label: group.count > 1 ? `Item ${group.rarity} ${i}` : `Item ${group.rarity}`,
+          };
+        })
+      )
+    : [];
+
+  const openDmgSlotsCount = dmgSlots.filter(
+    (s) => !activeChar.equipment.some((e) => e.dmgSlotKey === s.key)
+  ).length;
+
+  const handleBuyItem = (itemId: string) => {
+    const it = R.getItemById(itemId);
+    if (!it) return;
+    const costCp = R.parseItemCostCp(it.value);
+    if (costCp === null) return;
+    const res = R.deductCurrencyCp(activeChar.currency, costCp);
+    if (!res.ok) {
+      const msg = `Saldo insuficiente para comprar "${I.tItem(it).name}" (${it.value}). Faltam ${R.formatCpAsCoins(res.missingCp)}.`;
+      setCatalogAlert(msg);
+      showToast(msg);
+      return;
+    }
+    setCatalogAlert("");
+    updateActiveChar((prev) => {
+      const existingIdx = prev.equipment.findIndex((e) => e.id === it.id);
+      let nextEq: EquipmentItem[];
+      if (existingIdx >= 0) {
+        nextEq = prev.equipment.map((e, i) =>
+          i === existingIdx
+            ? {
+                ...e,
+                qty: (e.qty || 1) + 1,
+                purchasedQty: (e.purchasedQty || 0) + 1,
+                unitCostCp: costCp,
+              }
+            : e
+        );
+      } else {
+        nextEq = [
+          ...prev.equipment,
+          {
+            ...it,
+            uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+            qty: 1,
+            purchasedQty: 1,
+            unitCostCp: costCp,
+            equipped: it.category === "weapon" || it.category === "armor",
+          },
+        ];
+      }
+      return { ...prev, currency: res.currency, equipment: nextEq };
+    });
+    showToast(`Comprado: ${I.tItem(it).name} (-${R.formatCpAsCoins(costCp)})`);
+  };
+
+  const handleAddItem = (itemId: string) => {
+    const it = R.getItemById(itemId);
+    if (!it) return;
+    setCatalogAlert("");
+    updateActiveChar((prev) => {
+      const existingIdx = prev.equipment.findIndex((e) => e.id === it.id);
+      const nextEq =
+        existingIdx >= 0
+          ? prev.equipment.map((e, i) =>
+              i === existingIdx ? { ...e, qty: (e.qty || 1) + 1 } : e
+            )
+          : [
+              ...prev.equipment,
+              {
+                ...it,
+                uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+                qty: 1,
+                equipped: it.category === "weapon" || it.category === "armor",
+              },
+            ];
+      return { ...prev, equipment: nextEq };
+    });
+  };
+
+  const handleAddDmgSlot = (slotKey: string, rarity: string) => {
+    const itemId = (dmgMagicDrafts[slotKey] || "").trim();
+    if (!itemId) return;
+    const it = R.getItemById(itemId);
+    if (!it) return;
+    if (activeChar.equipment.some((e) => e.dmgSlotKey === slotKey)) return;
+
+    updateActiveChar((prev) => {
+      if (prev.equipment.some((e) => e.dmgSlotKey === slotKey)) return prev;
+      return {
+        ...prev,
+        equipment: [
+          ...prev.equipment,
+          {
+            ...it,
+            uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+            magic: true,
+            dmgSlotKey: slotKey,
+            qty: 1,
+            equipped: it.category === "weapon" || it.category === "armor",
+          },
+        ],
+      };
+    });
+    setDmgMagicDrafts((prev) => {
+      const next = { ...prev };
+      delete next[slotKey];
+      return next;
+    });
+    showToast(`Item mágico "${I.tItem(it).name}" (${rarity}) adicionado ao inventário!`);
+  };
+
+  const handleAddAllDmgSlots = () => {
+    const toAdd: EquipmentItem[] = [];
+    const consumedKeys: string[] = [];
+    for (const slot of dmgSlots) {
+      if (activeChar.equipment.some((e) => e.dmgSlotKey === slot.key)) continue;
+      const itemId = (dmgMagicDrafts[slot.key] || "").trim();
+      if (!itemId) continue;
+      const it = R.getItemById(itemId);
+      if (!it) continue;
+      toAdd.push({
+        ...it,
+        uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + toAdd.length,
+        magic: true,
+        dmgSlotKey: slot.key,
+        qty: 1,
+        equipped: it.category === "weapon" || it.category === "armor",
+      });
+      consumedKeys.push(slot.key);
+    }
+    if (toAdd.length === 0) return;
+
+    updateActiveChar((prev) => ({
+      ...prev,
+      equipment: [...prev.equipment, ...toAdd],
+    }));
+    setDmgMagicDrafts((prev) => {
+      const next = { ...prev };
+      for (const k of consumedKeys) delete next[k];
+      return next;
+    });
+    showToast(
+      `${toAdd.length} ${
+        toAdd.length === 1 ? "item mágico adicionado" : "itens mágicos adicionados"
+      } ao inventário!`
+    );
+  };
+
+  return (
+    <>
+      {(cls || bg) && (
+        <div className="panel">
+          <div className="panel-title">
+            <span>Equipamento Inicial vs. Ouro Inicial</span>
+            <div style={{ display: "flex", gap: "6px" }}>
+              <button
+                type="button"
+                className={`btn btn-sm ${gearMode === "equipment" ? "btn-primary" : "btn-secondary"}`}
+                data-gear-mode="equipment"
+                onClick={() =>
+                  updateActiveChar((prev) => ({ ...prev, startingGearMode: "equipment" }))
+                }
+              >
+                Equipamento da Classe
+              </button>
+              <button
+                type="button"
+                className={`btn btn-sm ${gearMode === "gold" ? "btn-primary" : "btn-secondary"}`}
+                data-gear-mode="gold"
+                onClick={() => updateActiveChar((prev) => ({ ...prev, startingGearMode: "gold" }))}
+              >
+                Ouro Inicial (PHB)
+              </button>
+            </div>
+          </div>
+
+          {gearMode === "equipment" ? (
+            <>
+              {parsedGear.map((grp) => {
+                if (grp.type === "fixed") {
+                  return (
+                    <div className="choice-group" key={grp.index}>
+                      <div>
+                        <strong>Item fixo:</strong> {grp.text}
+                      </div>
+                      {renderWildcardPickers(grp.pickers, String(grp.index))}
+                    </div>
+                  );
+                }
+                const chosenKey =
+                  activeChar.startingGearChoices?.[String(grp.index)] || grp.options[0]?.key;
+                return (
+                  <div className="choice-group" key={grp.index}>
+                    <div className="field-label" style={{ marginBottom: "4px" }}>
+                      Escolha uma opção:
+                    </div>
+                    {grp.options.map((opt) => {
+                      const active = chosenKey === opt.key;
+                      return (
+                        <div key={opt.key}>
+                          <label className="choice-opt">
+                            <input
+                              type="radio"
+                              name={`gear-grp-${grp.index}`}
+                              data-gear-choice={grp.index}
+                              value={opt.key}
+                              checked={active}
+                              onChange={() =>
+                                updateActiveChar((prev) => ({
+                                  ...prev,
+                                  startingGearChoices: {
+                                    ...(prev.startingGearChoices || {}),
+                                    [String(grp.index)]: opt.key,
+                                  },
+                                }))
+                              }
+                            />
+                            <span>
+                              <strong>({opt.key})</strong> {opt.text}
+                            </span>
+                          </label>
+                          {active && renderWildcardPickers(opt.pickers, `${grp.index}_${opt.key}`)}
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })}
+
+              {bg?.equipment && (
+                <div className="text-secondary" style={{ fontSize: "12.5px", margin: "8px 0" }}>
+                  <strong>Do Antecedente ({bg.name}):</strong> {bg.equipment}
+                </div>
+              )}
+
+              <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginTop: "10px" }}>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  id="btn-apply-chosen-gear"
+                  onClick={() => {
+                    const { items: resolvedItems, bgGp } = R.resolveEquipmentEntries(
+                      activeChar,
+                      cls,
+                      bg
+                    );
+                    updateActiveChar((prev) => {
+                      const keptMagic = (prev.equipment || []).filter((e) => e.magic);
+                      const nextCurrency =
+                        bgGp > 0
+                          ? { ...(prev.currency || { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 }), gp: bgGp }
+                          : prev.currency;
+                      return {
+                        ...prev,
+                        equipment: [...resolvedItems, ...keptMagic],
+                        currency: nextCurrency,
+                      };
+                    });
+                    showToast(
+                      `${resolvedItems.length} itens aplicados ao inventário${
+                        bgGp ? ` + ${bgGp} PO do antecedente` : ""
+                      }!`
+                    );
+                  }}
+                >
+                  Aplicar Equipamento Escolhido ao Inventário
+                </button>
+              </div>
+            </>
+          ) : (
+            <div
+              style={{
+                background: "var(--bg-input)",
+                padding: "12px",
+                borderRadius: "var(--radius-sm)",
+                border: "1px solid var(--border-subtle)",
+              }}
+            >
+              {wealthCfg && cls ? (
+                <>
+                  <div style={{ marginBottom: "10px" }}>
+                    Pela regra opcional do PHB, um(a) <strong>{cls.name}</strong> começa com{" "}
+                    <strong>{wealthCfg.label}</strong> (média: {wealthCfg.avg} PO) para comprar seus
+                    equipamentos no catálogo abaixo.
+                  </div>
+                  <div
+                    style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}
+                  >
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-primary"
+                      id="btn-roll-wealth"
+                      onClick={() => {
+                        const res = R.rollStartingWealth(cls.name);
+                        setCatalogAlert("");
+                        updateActiveChar((prev) => ({
+                          ...prev,
+                          lastWealthRoll: res,
+                          currency: { cp: 0, sp: 0, ep: 0, gp: res.total, pp: 0 },
+                        }));
+                        showToast(`Ouro inicial rolado: ${res.total} PO!`);
+                      }}
+                    >
+                      Rolar {wealthCfg.label}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-secondary"
+                      id="btn-avg-wealth"
+                      onClick={() => {
+                        setCatalogAlert("");
+                        updateActiveChar((prev) => ({
+                          ...prev,
+                          lastWealthRoll: null,
+                          currency: { cp: 0, sp: 0, ep: 0, gp: wealthCfg.avg, pp: 0 },
+                        }));
+                        showToast(`Ouro inicial definido para a média: ${wealthCfg.avg} PO!`);
+                      }}
+                    >
+                      Usar Média ({wealthCfg.avg} PO)
+                    </button>
+                    {activeChar.lastWealthRoll && (
+                      <span className="badge badge-gold">
+                        Última rolagem: {activeChar.lastWealthRoll.total} PO (
+                        {activeChar.lastWealthRoll.rolls.join(" + ")})
+                      </span>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <p className="muted">
+                  Selecione uma Classe na Etapa 3 para ver a fórmula de Ouro Inicial.
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {dmgTier && (
+        <div className="panel">
+          <div className="panel-title">
+            <span>
+              Riqueza Inicial de Nível {activeChar.level} (DMG 2014 — {dmgTier.labelTier})
+            </span>
+            <span className="badge badge-gold">{dmgTier.formulaLabel}</span>
+          </div>
+          <div className="text-secondary" style={{ fontSize: "13px", marginBottom: "10px" }}>
+            Pela tabela do DMG 2014, além do equipamento/ouro inicial normal, personagens de{" "}
+            <strong>{dmgTier.labelTier}</strong> recebem <strong>{dmgTier.formulaLabel}</strong>{" "}
+            (média: {dmgTier.avg.toLocaleString("pt-BR")} PO). O valor aplicado é somado ao seu ouro
+            atual.
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              gap: "8px",
+              flexWrap: "wrap",
+              alignItems: "center",
+              marginBottom: "12px",
+            }}
+          >
+            <button
+              type="button"
+              className="btn btn-sm btn-primary"
+              id="btn-roll-dmg-wealth"
+              onClick={() => {
+                const res = R.rollHigherLevelWealth(activeChar.level);
+                if (!res) return;
+                setCatalogAlert("");
+                const nextGp = (Number(activeChar.currency?.gp) || 0) + res.total;
+                updateActiveChar((prev) => ({
+                  ...prev,
+                  lastDmgWealthRoll: { ...res, isAvg: false },
+                  currency: {
+                    ...(prev.currency || { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 }),
+                    gp: (Number(prev.currency?.gp) || 0) + res.total,
+                  },
+                }));
+                showToast(
+                  `+${res.total.toLocaleString("pt-BR")} PO (DMG) somados! Total: ${nextGp.toLocaleString("pt-BR")} PO.`
+                );
+              }}
+            >
+              Rolar e Somar ({dmgTier.formulaLabel})
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm btn-secondary"
+              id="btn-avg-dmg-wealth"
+              onClick={() => {
+                setCatalogAlert("");
+                const nextGp = (Number(activeChar.currency?.gp) || 0) + dmgTier.avg;
+                updateActiveChar((prev) => ({
+                  ...prev,
+                  lastDmgWealthRoll: {
+                    tier: dmgTier.tier,
+                    baseGp: dmgTier.baseGp,
+                    rolls: [],
+                    bonusGp: dmgTier.avg - dmgTier.baseGp,
+                    total: dmgTier.avg,
+                    isAvg: true,
+                  },
+                  currency: {
+                    ...(prev.currency || { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 }),
+                    gp: (Number(prev.currency?.gp) || 0) + dmgTier.avg,
+                  },
+                }));
+                showToast(
+                  `+${dmgTier.avg.toLocaleString("pt-BR")} PO (média DMG) somados! Total: ${nextGp.toLocaleString("pt-BR")} PO.`
+                );
+              }}
+            >
+              Somar Média ({dmgTier.avg.toLocaleString("pt-BR")} PO)
+            </button>
+            {activeChar.lastDmgWealthRoll && (
+              <span className="badge badge-gold">
+                {activeChar.lastDmgWealthRoll.isAvg
+                  ? `Última aplicação (média): +${activeChar.lastDmgWealthRoll.total.toLocaleString("pt-BR")} PO`
+                  : `Última rolagem (${activeChar.lastDmgWealthRoll.tier}): +${activeChar.lastDmgWealthRoll.total.toLocaleString("pt-BR")} PO (${activeChar.lastDmgWealthRoll.baseGp} + ${activeChar.lastDmgWealthRoll.rolls.join("+")} × ${dmgTier.mult})`}
+              </span>
+            )}
+          </div>
+
+          <div style={{ paddingTop: "10px", borderTop: "1px solid var(--border-subtle)" }}>
+            <div
+              style={{
+                display: "flex",
+                gap: "8px",
+                flexWrap: "wrap",
+                alignItems: "center",
+                marginBottom: "8px",
+              }}
+            >
+              <strong style={{ fontSize: "12.5px" }}>Itens Mágicos Sugeridos:</strong>
+              {dmgTier.magicItems.map((m) => (
+                <span key={m.label} className="badge badge-gold">
+                  {m.label}
+                </span>
+              ))}
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+              {dmgSlots.map((slot) => {
+                const addedItem = activeChar.equipment.find((e) => e.dmgSlotKey === slot.key);
+                if (addedItem) {
+                  return (
+                    <div
+                      key={slot.key}
+                      style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}
+                    >
+                      <span
+                        className="badge badge-gold"
+                        style={{ minWidth: "120px", textAlign: "center" }}
+                      >
+                        {slot.label}
+                      </span>
+                      <span className="badge badge-green">✓ {I.tItem(addedItem).name}</span>
+                      <span className="muted" style={{ fontSize: "11.5px" }}>
+                        (remova do inventário para alterar)
+                      </span>
+                    </div>
+                  );
+                }
+                const rarityKey = RARITY_KEY_MAP[slot.rarity] || "uncommon";
+                const pool = items
+                  .filter((it) => (it.rarity || "none") === rarityKey)
+                  .slice()
+                  .sort((a, b) => I.tItem(a).name.localeCompare(I.tItem(b).name, "pt-BR"));
+                const selectedId = dmgMagicDrafts[slot.key] || "";
+                return (
+                  <div
+                    key={slot.key}
+                    style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}
+                  >
+                    <span
+                      className="badge badge-gold"
+                      style={{ minWidth: "120px", textAlign: "center" }}
+                    >
+                      {slot.label}
+                    </span>
+                    <select
+                      data-dmg-slot-select={slot.key}
+                      aria-label={slot.label}
+                      style={{ flex: 1, minWidth: "200px" }}
+                      value={selectedId}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setDmgMagicDrafts((prev) => ({ ...prev, [slot.key]: val }));
+                      }}
+                    >
+                      <option value="">-- Selecione um item ({slot.rarity}) --</option>
+                      {pool.map((it) => (
+                        <option key={it.id} value={it.id}>
+                          {I.tItem(it).name} ({it.source})
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-secondary"
+                      data-dmg-slot-add={slot.key}
+                      data-dmg-slot-rarity={slot.rarity}
+                      onClick={() => handleAddDmgSlot(slot.key, slot.rarity)}
+                    >
+                      + Adicionar
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            {openDmgSlotsCount > 1 && (
+              <div style={{ marginTop: "10px" }}>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-primary"
+                  id="btn-add-all-dmg-magic-items"
+                  onClick={handleAddAllDmgSlots}
+                >
+                  Adicionar Todos Selecionados
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className="split-view">
+        {/* Catalog Panel */}
+        <div className="panel">
+          <div className="panel-title">
+            <span>Catálogo de Equipamentos (5e 2014)</span>
+            <span
+              className={`badge ${totalCp > 0 ? "badge-gold" : ""}`}
+              id="catalog-balance-badge"
+            >
+              Saldo: {R.formatCpAsCoins(totalCp)}
+            </span>
+          </div>
+
+          <search className="filter-bar" aria-label="Filtrar equipamentos">
+            <input
+              type="search"
+              id="item-search"
+              aria-label="Buscar arma, armadura ou item"
+              placeholder="Buscar arma, armadura ou item..."
+              value={itemSearchInput}
+              onChange={(e) => setItemSearchInput(e.target.value)}
+            />
+            <select
+              id="item-cat-filter"
+              aria-label="Filtrar categoria de equipamento"
+              value={itemCat}
+              onChange={(e) => setItemCat(e.target.value)}
+            >
+              <option value="ALL">Todas categorias</option>
+              <option value="weapon">Armas</option>
+              <option value="armor">Armaduras &amp; Escudos</option>
+              <option value="gear">Itens &amp; Ferramentas</option>
+            </select>
+            <select
+              id="item-rarity-filter"
+              aria-label="Filtrar raridade do item"
+              value={itemRarity}
+              onChange={(e) => setItemRarity(e.target.value)}
+            >
+              <option value="ALL">Todas raridades</option>
+              <option value="none">Não mágico</option>
+              <option value="common">Comum</option>
+              <option value="uncommon">Incomum</option>
+              <option value="rare">Raro</option>
+              <option value="very rare">Muito Raro</option>
+              <option value="legendary">Lendário</option>
+              <option value="artifact">Artefato</option>
+              <option value="varies">Variável</option>
+              <option value="unknown (magic)">Mágico (Desconhecida)</option>
+              <option value="unknown">Desconhecida</option>
+            </select>
+          </search>
+
+          {catalogAlert && (
+            <div className="catalog-alert" role="alert">
+              <span>{catalogAlert}</span>
+              <button
+                type="button"
+                className="btn btn-sm btn-secondary"
+                id="btn-dismiss-catalog-alert"
+                aria-label="Fechar alerta"
+                onClick={() => setCatalogAlert("")}
+              >
+                ✕
+              </button>
+            </div>
+          )}
+
+          <div className="scroll-list table-scroll" style={{ maxHeight: "420px" }}>
+            <table className="list-table">
+              <caption className="visually-hidden">Catálogo de equipamentos</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Item</th>
+                  <th scope="col">Detalhes</th>
+                  <th scope="col">Preço</th>
+                  <th scope="col">
+                    <span className="visually-hidden">Ação</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="item-catalog-tbody">
+                {filteredCatalog.map((it) => {
+                  const itOut = I.tItem(it);
+                  const expanded = expandedCatalogItems.has(it.id);
+                  const detail =
+                    it.category === "weapon"
+                      ? `${it.dmg1 || "-"} ${it.dmgType || ""} (${
+                          (it.properties || []).join(", ") || "Normal"
+                        })`
+                      : it.category === "armor"
+                        ? `CA ${it.ac}${
+                            it.armorType === "S"
+                              ? " (+2 Escudo)"
+                              : ` (${I.tItemType(it.type)})`
+                          }`
+                        : I.tItemType(it.type);
+                  const rarityTag =
+                    it.rarity && it.rarity !== "none" ? ` · ${I.tItemRarity(it.rarity)}` : "";
+                  const attuneTag = it.attunement ? " · Sintonização" : "";
+                  const costCp = R.parseItemCostCp(it.value);
+                  const canAfford = costCp !== null && totalCp >= costCp;
+
+                  return (
+                    <Fragment key={it.id}>
+                      <tr>
+                        <td>
+                          <strong>{itOut.name}</strong>
+                          <div className="muted" style={{ fontSize: "11px" }}>
+                            <BookTag source={it.source} />
+                            {rarityTag}
+                            {attuneTag}
+                          </div>
+                        </td>
+                        <td className="text-secondary">{detail}</td>
+                        <td className={costCp !== null ? "item-price" : "muted"}>{it.value}</td>
+                        <td>
+                          <div className="catalog-actions">
+                            {Boolean(itOut.description) && (
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-secondary"
+                                data-toggle-catalog-item={it.id}
+                                onClick={() => toggleSetKey(setExpandedCatalogItems, it.id)}
+                              >
+                                {expanded ? "Ocultar" : "Detalhes"}
+                              </button>
+                            )}
+                            {costCp !== null && (
+                              <button
+                                type="button"
+                                className={`btn btn-sm ${
+                                  canAfford ? "btn-primary" : "btn-secondary btn-insufficient"
+                                }`}
+                                data-buy-item={it.id}
+                                title={
+                                  canAfford
+                                    ? `Comprar por ${it.value}`
+                                    : `Saldo insuficiente (${it.value})`
+                                }
+                                onClick={() => handleBuyItem(it.id)}
+                              >
+                                Comprar
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-secondary"
+                              data-add-item={it.id}
+                              title="Adicionar gratuitamente ao inventário"
+                              onClick={() => handleAddItem(it.id)}
+                            >
+                              + Add
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                      {expanded && Boolean(itOut.description) && (
+                        <tr className="item-desc-row">
+                          <td colSpan={4} style={{ paddingTop: "6px", paddingBottom: "10px" }}>
+                            <div className="trait-text">{itOut.description}</div>
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          <div
+            style={{
+              marginTop: "14px",
+              paddingTop: "12px",
+              borderTop: "1px solid var(--border-subtle)",
+              display: "flex",
+              gap: "8px",
+              flexWrap: "wrap",
+            }}
+          >
+            <input
+              type="text"
+              id="custom-item-name"
+              placeholder="Item personalizado..."
+              value={customItemName}
+              style={{ flex: 2 }}
+              onChange={(e) => setCustomItemName(e.target.value)}
+            />
+            <select
+              id="custom-item-cat"
+              style={{ flex: 1 }}
+              value={customItemCat}
+              onChange={(e) => setCustomItemCat(e.target.value)}
+            >
+              <option value="gear">Equipamento</option>
+              <option value="weapon">Arma</option>
+              <option value="armor">Armadura</option>
+            </select>
+            <button
+              type="button"
+              className="btn btn-sm btn-primary"
+              id="btn-add-custom-item"
+              onClick={() => {
+                const name = customItemName.trim();
+                if (!name) return;
+                updateActiveChar((prev) => ({
+                  ...prev,
+                  equipment: [
+                    ...prev.equipment,
+                    {
+                      uid: Date.now().toString(36),
+                      id: "custom_" + Date.now(),
+                      name,
+                      category: customItemCat,
+                      qty: 1,
+                      equipped: false,
+                      custom: true,
+                    },
+                  ],
+                }));
+                setCustomItemName("");
+              }}
+            >
+              Criar Item
+            </button>
+          </div>
+        </div>
+
+        {/* Inventory Panel */}
+        <div className="panel">
+          <div className="panel-title">
+            <span>Inventário ({activeChar.equipment.length})</span>
+            <span className="badge badge-gold">CA Atual: {derived.ac}</span>
+          </div>
+
+          {activeChar.equipment.length === 0 ? (
+            <p className="muted">
+              Nenhum item no inventário. Escolha seu equipamento inicial acima ou adicione itens do
+              catálogo.
+            </p>
+          ) : (
+            <div className="table-scroll">
+              <table className="list-table">
+                <caption className="visually-hidden">Inventário do personagem</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Item</th>
+                    <th scope="col">Qtd</th>
+                    <th scope="col">Equipar</th>
+                    <th scope="col">
+                      <span className="visually-hidden">Remover</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {activeChar.equipment.map((eq, idx) => {
+                    const eqOut = I.tItem(eq);
+                    const invKey = String(eq.uid || eq.id || idx);
+                    const expanded = expandedInventoryItems.has(invKey);
+                    return (
+                      <Fragment key={invKey}>
+                        <tr>
+                          <td>
+                            <strong>{eqOut.name}</strong>
+                            {eq.rarity && eq.rarity !== "none" && (
+                              <span
+                                className="badge badge-gold"
+                                style={{ fontSize: "10px", marginLeft: "6px" }}
+                              >
+                                {I.tItemRarity(eq.rarity)}
+                              </span>
+                            )}
+                            {(eq.purchasedQty || 0) > 0 && (
+                              <span
+                                className="badge badge-green"
+                                style={{ fontSize: "10px", marginLeft: "6px" }}
+                                title="Item comprado — ao remover, o valor será estornado automaticamente"
+                              >
+                                Comprado
+                                {eq.purchasedQty! > 1 ? ` ×${eq.purchasedQty}` : ""}
+                              </span>
+                            )}
+                            {eq.category === "weapon" && (
+                              <div className="muted" style={{ fontSize: "11px" }}>
+                                {eq.dmg1 || ""} {eq.dmgType || ""}
+                              </div>
+                            )}
+                            {eq.category === "armor" && (
+                              <div className="muted" style={{ fontSize: "11px" }}>
+                                CA {eq.ac} ({eq.armorType})
+                              </div>
+                            )}
+                            {Boolean(eqOut.description) && (
+                              <div style={{ marginTop: "4px" }}>
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-secondary"
+                                  data-toggle-inventory-item={invKey}
+                                  onClick={() => toggleSetKey(setExpandedInventoryItems, invKey)}
+                                >
+                                  {expanded ? "Ocultar" : "Detalhes"}
+                                </button>
+                              </div>
+                            )}
+                          </td>
+                          <td>
+                            <input
+                              type="number"
+                              min={1}
+                              value={eq.qty || 1}
+                              data-eq-qty={idx}
+                              aria-label={`Quantidade de ${eqOut.name}`}
+                              style={{ width: "58px", padding: "4px 6px" }}
+                              onChange={(e) => {
+                                const newQty = Math.max(1, parseInt(e.target.value, 10) || 1);
+                                let refundMsg: string | null = null;
+                                if ((eq.purchasedQty || 0) > newQty && (eq.unitCostCp || 0) > 0) {
+                                  const diff = eq.purchasedQty! - newQty;
+                                  const refundCp = diff * eq.unitCostCp!;
+                                  refundMsg = `Estornado ${R.formatCpAsCoins(refundCp)} (${diff}× ${eqOut.name}).`;
+                                }
+                                updateActiveChar((prev) => {
+                                  const target = prev.equipment[idx];
+                                  if (!target) return prev;
+                                  let nextCurrency = prev.currency;
+                                  let nextPurchased = target.purchasedQty;
+                                  if ((target.purchasedQty || 0) > newQty && (target.unitCostCp || 0) > 0) {
+                                    const diff = target.purchasedQty! - newQty;
+                                    const refundCp = diff * target.unitCostCp!;
+                                    nextCurrency = R.addCurrencyCp(prev.currency, refundCp);
+                                    nextPurchased = newQty;
+                                  }
+                                  const nextEq = prev.equipment.map((item, i) =>
+                                    i === idx
+                                      ? { ...item, qty: newQty, purchasedQty: nextPurchased }
+                                      : item
+                                  );
+                                  return { ...prev, currency: nextCurrency, equipment: nextEq };
+                                });
+                                if (refundMsg) {
+                                  setCatalogAlert("");
+                                  showToast(refundMsg);
+                                }
+                              }}
+                            />
+                          </td>
+                          <td>
+                            {eq.category === "weapon" ||
+                            eq.category === "armor" ||
+                            eq.category === "gear" ? (
+                              <input
+                                type="checkbox"
+                                data-eq-equipped={idx}
+                                aria-label={`Equipar ${eqOut.name}`}
+                                checked={Boolean(eq.equipped)}
+                                style={{ width: "auto" }}
+                                onChange={(e) => {
+                                  const checked = e.target.checked;
+                                  updateActiveChar((prev) => ({
+                                    ...prev,
+                                    equipment: prev.equipment.map((item, i) =>
+                                      i === idx ? { ...item, equipped: checked } : item
+                                    ),
+                                  }));
+                                }}
+                              />
+                            ) : (
+                              <span className="muted">-</span>
+                            )}
+                          </td>
+                          <td>
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-danger"
+                              data-eq-del={idx}
+                              aria-label={`Remover ${eqOut.name}`}
+                              onClick={() => {
+                                const refundable = Math.min(eq.qty || 1, eq.purchasedQty || 0);
+                                let refundMsg: string | null = null;
+                                if (refundable > 0 && (eq.unitCostCp || 0) > 0) {
+                                  const refundCp = refundable * eq.unitCostCp!;
+                                  refundMsg = `Removido: ${eqOut.name} (+${R.formatCpAsCoins(refundCp)} estornados).`;
+                                }
+                                updateActiveChar((prev) => {
+                                  const target = prev.equipment[idx];
+                                  let nextCurrency = prev.currency;
+                                  const refCnt = Math.min(
+                                    target?.qty || 1,
+                                    target?.purchasedQty || 0
+                                  );
+                                  if (refCnt > 0 && (target?.unitCostCp || 0) > 0) {
+                                    nextCurrency = R.addCurrencyCp(
+                                      prev.currency,
+                                      refCnt * target.unitCostCp!
+                                    );
+                                  }
+                                  return {
+                                    ...prev,
+                                    currency: nextCurrency,
+                                    equipment: prev.equipment.filter((_, i) => i !== idx),
+                                  };
+                                });
+                                if (refundMsg) {
+                                  setCatalogAlert("");
+                                  showToast(refundMsg);
+                                }
+                              }}
+                            >
+                              ✕
+                            </button>
+                          </td>
+                        </tr>
+                        {expanded && Boolean(eqOut.description) && (
+                          <tr className="item-desc-row">
+                            <td colSpan={4} style={{ paddingTop: "6px", paddingBottom: "10px" }}>
+                              <div className="trait-text">{eqOut.description}</div>
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <div
+            style={{
+              marginTop: "16px",
+              paddingTop: "12px",
+              borderTop: "1px solid var(--border-subtle)",
+            }}
+          >
+            <div className="field-label" style={{ marginBottom: "8px" }}>
+              Moedas
+            </div>
+            <div className="currency-grid">
+              {(["pp", "gp", "ep", "sp", "cp"] as Array<keyof Currency>).map((coin) => (
+                <div key={coin}>
+                  <label className="field-label">{coin.toUpperCase()}</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={activeChar.currency?.[coin] || 0}
+                    data-coin={coin}
+                    aria-label={`Moedas ${coin.toUpperCase()}`}
+                    onChange={(e) => {
+                      const val = Math.max(0, parseInt(e.target.value, 10) || 0);
+                      setCatalogAlert("");
+                      updateActiveChar((prev) => ({
+                        ...prev,
+                        currency: { ...prev.currency, [coin]: val },
+                      }));
+                    }}
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
