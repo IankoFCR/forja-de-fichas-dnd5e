@@ -1,23 +1,15 @@
 import { useApp } from "../../context/AppContext";
 import { WIZARD_STEPS } from "../../domain/wizardHelpers";
+import { FinalSheet } from "../sheet/FinalSheet";
 import { Step1Concept } from "./Step1Concept";
 import { Step2Race } from "./Step2Race";
 import { Step3Class } from "./Step3Class";
 import { Step4Background } from "./Step4Background";
 import { Step5AbilitiesHp } from "./Step5AbilitiesHp";
-
-function StepPlaceholder({ stepId, title }: { stepId: number; title: string }) {
-  return (
-    <div className="panel">
-      <div className="panel-title">
-        Etapa {stepId}: {title}
-      </div>
-      <p className="text-secondary">
-        Componente desta etapa será conectado na próxima etapa da migração.
-      </p>
-    </div>
-  );
-}
+import { Step6Proficiencies } from "./Step6Proficiencies";
+import { Step7Equipment } from "./Step7Equipment";
+import { Step8Spells } from "./Step8Spells";
+import { Step9Personality } from "./Step9Personality";
 
 export function WizardStepContent({ stepId }: { stepId: number }) {
   switch (stepId) {
@@ -31,10 +23,18 @@ export function WizardStepContent({ stepId }: { stepId: number }) {
       return <Step4Background />;
     case 5:
       return <Step5AbilitiesHp />;
-    default: {
-      const stepDef = WIZARD_STEPS.find((s) => s.id === stepId) || WIZARD_STEPS[0];
-      return <StepPlaceholder stepId={stepDef.id} title={stepDef.title} />;
-    }
+    case 6:
+      return <Step6Proficiencies />;
+    case 7:
+      return <Step7Equipment />;
+    case 8:
+      return <Step8Spells />;
+    case 9:
+      return <Step9Personality />;
+    case 10:
+      return <FinalSheet />;
+    default:
+      return <Step1Concept />;
   }
 }
 

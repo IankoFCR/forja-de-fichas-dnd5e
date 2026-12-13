@@ -72,6 +72,10 @@ export interface EquipmentItem {
   equipped: boolean;
   custom?: boolean;
   homebrew?: boolean;
+  magic?: boolean;
+  dmgSlotKey?: string;
+  purchasedQty?: number;
+  unitCostCp?: number;
 }
 
 export interface CharacterNotes {
