@@ -101,6 +101,9 @@
 
   // --- STEP 8: Magias ---
   function renderStep8(char, derived) {
+    if (global.DND_DATA_LOADER && !global.DND_DATA_LOADER.isSpellsLoaded()) {
+      return `<div class="panel"><p class="muted">Carregando grimório de magias...</p></div>`;
+    }
     const sc = derived.spellcasting;
     const { allSpells, spellListClass, allFiltered, filtered, remainingCount } = getFilteredSpells(char, derived);
     const schools = [...new Set(allSpells.map((s) => s.school).filter(Boolean))].sort();
