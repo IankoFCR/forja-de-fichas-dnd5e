@@ -227,7 +227,7 @@ describe("Multiclasse (Issue #33)", () => {
       const d44 = R.computeDerived(ftr4Rog4);
       expect(d44.abilities.str.total).toBe(16);
       expect(d44.abilities.dex.total).toBe(16);
-      expect(R.isStepCompleted(3, ftr4Rog4, d44)).toBe(true);
+      expect(R.isStepCompleted(4, ftr4Rog4, d44)).toBe(true);
     });
 
     it("aplica salvaguardas apenas da 1ª classe, proficiências parciais da 2ª e especialização combinada", () => {
@@ -406,12 +406,12 @@ describe("Multiclasse (Issue #33)", () => {
       });
 
       const step1Html = renderStepHtml(mcChar, 1);
-      expect(step1Html).toContain("Ajustar níveis na Etapa 3");
+      expect(step1Html).toContain("Ajustar níveis na Etapa 4");
 
-      const step3Html = renderStepHtml(mcChar, 3);
-      expect(step3Html).toContain("Nível Total: 5 / 20");
-      expect(step3Html).toContain("1ª Classe (Inicial)");
-      expect(step3Html).toContain("Multiclasse");
+      const step4Html = renderStepHtml(mcChar, 4);
+      expect(step4Html).toContain("Nível Total: 5 / 20");
+      expect(step4Html).toContain("1ª Classe (Inicial)");
+      expect(step4Html).toContain("Multiclasse");
 
       const step5Html = renderStepHtml(mcChar, 5);
       expect(step5Html).toContain("5d8");

@@ -537,7 +537,7 @@ describe("DND_RULES - Núcleo de Regras", () => {
       expect(R.evaluateFeatPrerequisite(squatNimbleness, halflingChar, derivedHalf).status).toBe("met");
     });
 
-    it("isStepCompleted valida pendências reais nas Etapas 3, 5 e 6", () => {
+    it("isStepCompleted valida pendências reais nas Etapas 3, 4, 5 e 6", () => {
       const data = R.getData();
       const fighter = data.classes.find((c) => c.name === "Fighter" && c.source === "PHB")!;
       const champion = fighter.subclasses.find((s) => s.name.includes("Champion"))!;
@@ -560,20 +560,26 @@ describe("DND_RULES - Núcleo de Regras", () => {
       });
       expect(R.isStepCompleted(5, incompleteRoll, R.computeDerived(incompleteRoll))).toBe(false);
 
-      const incompleteStep3 = createDefaultCharacter({
+      const withoutBg = createDefaultCharacter({ backgroundId: "" });
+      expect(R.isStepCompleted(3, withoutBg, R.computeDerived(withoutBg))).toBe(false);
+
+      const withBg = createDefaultCharacter({ backgroundId: acolyte.id });
+      expect(R.isStepCompleted(3, withBg, R.computeDerived(withBg))).toBe(true);
+
+      const incompleteStep4 = createDefaultCharacter({
         level: 4,
         classId: fighter.id,
       });
-      expect(R.isStepCompleted(3, incompleteStep3, R.computeDerived(incompleteStep3))).toBe(false);
+      expect(R.isStepCompleted(4, incompleteStep4, R.computeDerived(incompleteStep4))).toBe(false);
 
-      const completeStep3 = createDefaultCharacter({
+      const completeStep4 = createDefaultCharacter({
         level: 4,
         classId: fighter.id,
         subclassId: champion.id,
         skillProficiencies: ["athletics", "perception"],
         asiChoices: { "4": { type: "asi", asiMode: "2", asiAb1: "str" } },
       });
-      expect(R.isStepCompleted(3, completeStep3, R.computeDerived(completeStep3))).toBe(true);
+      expect(R.isStepCompleted(4, completeStep4, R.computeDerived(completeStep4))).toBe(true);
 
       const incompleteStep6 = createDefaultCharacter({
         raceId: human.id,

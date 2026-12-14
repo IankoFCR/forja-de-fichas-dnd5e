@@ -259,7 +259,7 @@ describe("Escolhas em Subclasses", () => {
         "aspect-of-the-beast": ["eagle"],
       },
     });
-    const totemHtml = renderStepHtml(totemChar, 3);
+    const totemHtml = renderStepHtml(totemChar, 4);
     expect(totemHtml).toContain('data-subclass-choice-group="totem-spirit"');
     expect(totemHtml).toContain('data-subclass-choice-group="aspect-of-the-beast"');
     expect(totemHtml).not.toContain('data-subclass-choice-group="totemic-attunement"');
@@ -272,7 +272,7 @@ describe("Escolhas em Subclasses", () => {
         "mutant-formulas": ["celerity", "aether"], // aether exige nível 11 -> dispara aviso de ajuste
       },
     });
-    const mutantHtml = renderStepHtml(mutantChar, 3);
+    const mutantHtml = renderStepHtml(mutantChar, 4);
     expect(mutantHtml).toContain('data-subclass-choice-option="celerity"');
     expect(mutantHtml).toContain('data-subclass-choice-option="aether"');
     expect(mutantHtml).toContain("Ajustar ao nível atual");
