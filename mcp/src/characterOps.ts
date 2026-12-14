@@ -320,14 +320,14 @@ export function updateCharacter(
             ...(prev.session?.deathSaves || { successes: 0, failures: 0 }),
             ...(patch.session.deathSaves || {}),
           },
-          hitDiceSpent: {
-            ...(prev.session?.hitDiceSpent || {}),
-            ...(patch.session.hitDiceSpent || {}),
-          },
-          spellSlotsSpent: {
-            ...(prev.session?.spellSlotsSpent || {}),
-            ...(patch.session.spellSlotsSpent || {}),
-          },
+          hitDiceSpent:
+            patch.session.hitDiceSpent !== undefined
+              ? patch.session.hitDiceSpent
+              : prev.session?.hitDiceSpent || {},
+          spellSlotsSpent:
+            patch.session.spellSlotsSpent !== undefined
+              ? patch.session.spellSlotsSpent
+              : prev.session?.spellSlotsSpent || {},
         }
       : prev.session,
   };
