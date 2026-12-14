@@ -1,4 +1,4 @@
-import type { AsiChoice, Character, CharacterClassEntry, CharacterStore } from "../types/dnd";
+import type { AsiChoice, Character, CharacterClassEntry, CharacterStore, RaceFeatChoice } from "../types/dnd";
 
 export const STORAGE_KEY = "dnd5e_sheet_creator_v1";
 export const SCHEMA_VERSION = 1;
@@ -21,6 +21,22 @@ function sanitizeChoicesMap(raw: unknown): Record<string, string[]> {
 
 function sanitizeSubclassChoicesMap(raw: unknown): Record<string, string[]> {
   return sanitizeChoicesMap(raw);
+}
+
+function sanitizeRaceFeatChoice(raw: unknown): RaceFeatChoice | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const r = raw as Partial<RaceFeatChoice>;
+  const featId = typeof r.featId === "string" ? r.featId.trim() : "";
+  if (!featId) return null;
+  const featAbility = typeof r.featAbility === "string" ? (r.featAbility.trim() as RaceFeatChoice["featAbility"]) : "";
+  const featWeapons = Array.isArray(r.featWeapons)
+    ? [...new Set(r.featWeapons.filter((w): w is string => typeof w === "string" && w.trim().length > 0))]
+    : undefined;
+  return {
+    featId,
+    ...(featAbility ? { featAbility } : {}),
+    ...(featWeapons && featWeapons.length > 0 ? { featWeapons } : {}),
+  };
 }
 
 function sanitizeAsiChoicesMap(raw: unknown): Record<string, AsiChoice> {
@@ -190,6 +206,10 @@ export function createDefaultCharacter(overrides: Partial<Character> = {}): Char
     raceChoiceBonuses: [],
     raceSkillChoices: [],
     raceLanguageChoices: [],
+    raceFeatChoice: null,
+    raceSizeChoice: "",
+    raceCantripChoice: "",
+    raceToolChoice: "",
     classId: "",
     subclassId: "",
     classChoices: {},
@@ -264,6 +284,10 @@ export function normalizeCharacter(raw: unknown): Character {
   if (!Array.isArray(merged.raceChoiceBonuses)) merged.raceChoiceBonuses = [];
   if (!Array.isArray(merged.raceSkillChoices)) merged.raceSkillChoices = [];
   if (!Array.isArray(merged.raceLanguageChoices)) merged.raceLanguageChoices = [];
+  merged.raceFeatChoice = sanitizeRaceFeatChoice(merged.raceFeatChoice);
+  merged.raceSizeChoice = typeof merged.raceSizeChoice === "string" ? merged.raceSizeChoice.trim() : "";
+  merged.raceCantripChoice = typeof merged.raceCantripChoice === "string" ? merged.raceCantripChoice.trim() : "";
+  merged.raceToolChoice = typeof merged.raceToolChoice === "string" ? merged.raceToolChoice.trim() : "";
   if (!Array.isArray(merged.rolledPool)) merged.rolledPool = [];
   merged.classChoices = sanitizeChoicesMap(merged.classChoices);
   merged.subclassChoices = sanitizeSubclassChoicesMap(merged.subclassChoices);
