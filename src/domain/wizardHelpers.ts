@@ -1,4 +1,5 @@
 import * as I from "../i18n";
+import { getCharacterRaceDisplay } from "./ancestryCulture";
 import * as R from "./rules";
 import { getCharacterClasses } from "./state";
 import type { Character, DerivedCharacter, Race } from "../types/dnd";
@@ -11,7 +12,7 @@ export interface WizardStepMeta {
 
 export const WIZARD_STEPS: WizardStepMeta[] = [
   { id: 1, title: "Conceito & Nível", desc: "Defina nome, nível (1–20), alinhamento e livros oficiais permitidos." },
-  { id: 2, title: "Raça", desc: "Escolha sua raça/sub-raça, bônus de atributos (tradicional ou Tasha) e perícias raciais." },
+  { id: 2, title: "Raça", desc: "Escolha sua raça/sub-raça (ou Ancestralidade & Cultura / Mestiço), bônus de atributos e perícias." },
   { id: 3, title: "Antecedente", desc: "Escolha o antecedente para ganhar perícias, ferramentas, idiomas e característica." },
   { id: 4, title: "Classe & Nível", desc: "Selecione classe, subclasse, perícias da classe, ASI e talentos (Feats)." },
   { id: 5, title: "Atributos", desc: "Defina seus 6 atributos por Point Buy, Standard Array, Rolagem 4d6 ou Manual." },
@@ -201,4 +202,22 @@ export function formatCharClassesRaw(char: Character, emptyFallback = "Sem Class
     parts.push(entries.length > 1 ? `${I.tClassName(cls)}${subLabel} ${e.level}` : `${I.tClassName(cls)}${subLabel}`);
   }
   return parts.length > 0 ? parts.join(" / ") : emptyFallback;
+}
+
+/** Format the character's displayed race/lineage label for traditional or Ancestry & Culture mode. */
+export function formatRaceDisplayLabel(
+  char: Pick<Character, "raceId" | "ancestryCulture">,
+  derived?: Pick<DerivedCharacter, "race" | "ancestryCulture"> | null,
+  emptyFallback = ""
+): string {
+  if (derived?.ancestryCulture?.enabled) {
+    return derived.ancestryCulture.displayName || emptyFallback;
+  }
+  if (char.ancestryCulture?.enabled) {
+    return getCharacterRaceDisplay(char, R.getRaceById, emptyFallback);
+  }
+  if (derived?.race) {
+    return I.tRaceName(derived.race) || emptyFallback;
+  }
+  return getCharacterRaceDisplay(char, R.getRaceById, emptyFallback);
 }

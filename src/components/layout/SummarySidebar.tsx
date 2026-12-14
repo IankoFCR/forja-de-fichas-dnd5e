@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useApp } from "../../context/AppContext";
 import * as R from "../../domain/rules";
-import { formatClassesLabel } from "../../domain/wizardHelpers";
+import { formatClassesLabel, formatRaceDisplayLabel } from "../../domain/wizardHelpers";
 import * as I from "../../i18n";
 
 export function SummarySidebar() {
@@ -73,7 +73,7 @@ export function SummarySidebar() {
   }, [summaryDrawerOpen, setSummaryDrawerOpen]);
 
   const sc = derived.spellcasting;
-  const raceDisplay = derived.race ? I.tRaceName(derived.race) : "Escolha uma Raça";
+  const raceDisplay = formatRaceDisplayLabel(activeChar, derived, "Escolha uma Raça");
   const classesDisplay = formatClassesLabel(derived, activeChar.level, "Escolha uma Classe");
   const casters = sc.casters || [];
 

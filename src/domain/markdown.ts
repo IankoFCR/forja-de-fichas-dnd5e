@@ -1,6 +1,6 @@
 import * as I from "../i18n";
 import * as R from "./rules";
-import { formatClassesLabel } from "./wizardHelpers";
+import { formatClassesLabel, formatRaceDisplayLabel } from "./wizardHelpers";
 import type { Character, DerivedCharacter } from "../types/dnd";
 
 function yamlQuote(val: unknown): string {
@@ -27,8 +27,13 @@ export function buildCharacterMarkdown(char: Character, derived: DerivedCharacte
   const bonusSpellSet = new Set(char.bonusSpells || []);
 
   const charName = (char.name || "Novo Aventureiro").trim();
-  const raceDisplay = derived.race ? I.tRaceName(derived.race) : "";
-  const raceBaseDisplay = derived.race ? I.tRaceBaseName(derived.race) : "";
+  const acInfo = derived.ancestryCulture;
+  const raceDisplay = formatRaceDisplayLabel(char, derived, "");
+  const raceBaseDisplay = acInfo?.enabled
+    ? acInfo.autoLabel || ""
+    : derived.race
+      ? I.tRaceBaseName(derived.race)
+      : "";
   const classDisplay = derived.cls ? I.tClassName(derived.cls) : "";
   const subDisplay = derived.subclass && char.level >= (derived.cls?.subclassLevel || 3)
     ? I.tSubclassName(derived.subclass)
@@ -82,13 +87,26 @@ export function buildCharacterMarkdown(char: Character, derived: DerivedCharacte
     `Nível ${char.level}`,
   ].filter(Boolean).join(" • ");
 
-  const raceTraitsLines = (derived.race?.traits || [])
-    .filter((t) => !["Age", "Alignment", "Size", "Language"].includes(t.name))
-    .map((t) => {
-      const trOut = I.tRaceTrait(t);
-      const cleanTxt = String(trOut.text || "").replace(/\s+/g, " ").trim();
-      return `  - **${trOut.name}:** ${cleanTxt}`;
-    });
+  const raceTraitsLines = acInfo?.enabled
+    ? [
+        ...acInfo.ancestryTraits.map((entry) => {
+          const trOut = I.tRaceTrait(entry.trait);
+          const cleanTxt = String(trOut.text || "").replace(/\s+/g, " ").trim();
+          return `  - **${trOut.name}** *(Ancestralidade: ${entry.originLabel})*: ${cleanTxt}`;
+        }),
+        ...acInfo.cultureTraits.map((entry) => {
+          const trOut = I.tRaceTrait(entry.trait);
+          const cleanTxt = String(trOut.text || "").replace(/\s+/g, " ").trim();
+          return `  - **${trOut.name}** *(Cultura: ${entry.originLabel})*: ${cleanTxt}`;
+        }),
+      ]
+    : (derived.race?.traits || [])
+        .filter((t) => !["Age", "Alignment", "Size", "Language"].includes(t.name))
+        .map((t) => {
+          const trOut = I.tRaceTrait(t);
+          const cleanTxt = String(trOut.text || "").replace(/\s+/g, " ").trim();
+          return `  - **${trOut.name}:** ${cleanTxt}`;
+        });
 
   const classFeaturesLines = (derived.features || []).map((f) => {
     const fOut = I.tClassFeature(f);

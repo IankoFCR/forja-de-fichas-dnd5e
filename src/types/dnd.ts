@@ -126,6 +126,23 @@ export interface RaceFeatChoice {
   featWeapons?: string[];
 }
 
+export type AncestryCultureOriginSource = "primary" | "secondary";
+export type AncestryCultureAbilitySource = "flexible" | "primary" | "secondary" | "culture";
+
+export interface AncestryCultureConfig {
+  enabled: boolean;
+  isMixed: boolean;
+  primaryAncestryId: string;
+  secondaryAncestryId: string;
+  cultureRaceId: string;
+  customLabel?: string;
+  abilitySource?: AncestryCultureAbilitySource;
+  sizeFrom?: AncestryCultureOriginSource;
+  speedFrom?: AncestryCultureOriginSource;
+  selectedAncestryTraits: string[];
+  selectedCultureTraits: string[];
+}
+
 export interface DeathSaveState {
   successes: number;
   failures: number;
@@ -160,6 +177,7 @@ export interface Character {
   raceSizeChoice: string;
   raceCantripChoice: string;
   raceToolChoice: string;
+  ancestryCulture?: AncestryCultureConfig;
   classId: string;
   subclassId: string;
   classChoices: Record<string, string[]>;
@@ -574,8 +592,47 @@ export interface ComputedWeapon extends EquipmentItem {
   attack: WeaponAttackInfo;
 }
 
+export interface AncestryCultureTraitEntry {
+  key: string;
+  origin: "primary" | "secondary" | "culture";
+  originLabel: string;
+  category: "ancestry" | "culture";
+  trait: NamedText;
+  grantsDarkvision?: number;
+  grantsResistances?: string[];
+}
+
+export interface DerivedAncestryCultureInfo {
+  enabled: boolean;
+  isMixed: boolean;
+  displayName: string;
+  autoLabel: string;
+  customLabel: string;
+  primaryAncestry: Race | null;
+  secondaryAncestry: Race | null;
+  cultureRace: Race | null;
+  abilitySource: AncestryCultureAbilitySource;
+  sizeFrom: AncestryCultureOriginSource;
+  speedFrom: AncestryCultureOriginSource;
+  ancestryTraits: AncestryCultureTraitEntry[];
+  cultureTraits: AncestryCultureTraitEntry[];
+  balance: {
+    selectedCount: number;
+    primarySelectedCount: number;
+    secondarySelectedCount: number;
+    primaryAvailableCount: number;
+    secondaryAvailableCount: number;
+    maxAllowed: number;
+    recommendedMin: number;
+    recommendedMax: number;
+    status: "balanced" | "warning";
+    warnings: string[];
+  };
+}
+
 export interface DerivedCharacter {
   race: Race | null;
+  ancestryCulture?: DerivedAncestryCultureInfo | null;
   size: string;
   raceCantrip: Spell | null;
   cls: ClassDef | null;

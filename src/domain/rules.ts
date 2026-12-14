@@ -1,6 +1,7 @@
 import { getData } from "../data/catalog";
 import { getChoiceGroupsForClass } from "../data/classChoices";
 import { getChoiceGroupsForSubclass } from "../data/subclassChoices";
+import { composeAncestryCultureRace } from "./ancestryCulture";
 import { getCharacterClasses } from "./state";
 import type {
   AbilityBreakdown,
@@ -788,6 +789,21 @@ export function getRaceById(id: string | null | undefined): Race | null {
   return mapped ? racesById.get(mapped) || null : null;
 }
 
+/** Resolve the effective Race for a character, composing Ancestry & Culture when enabled. */
+export function resolveEffectiveRace(char: Character) {
+  if (char.ancestryCulture?.enabled) {
+    const composed = composeAncestryCultureRace(char, getRaceById);
+    return {
+      race: composed?.race ?? null,
+      ancestryCulture: composed?.info ?? null,
+    };
+  }
+  return {
+    race: getRaceById(char.raceId),
+    ancestryCulture: null,
+  };
+}
+
 export function getClassById(id: string | null | undefined): ClassDef | null {
   if (!id) return null;
   return ensureCatalogIndexes().classesById.get(id) || null;
@@ -1100,8 +1116,30 @@ export function getRaceCantripConfig(race: Race | null | undefined): RaceCantrip
         abilityLabel: "INT, SAB ou CAR (à escolha)",
       };
     default:
-      return null;
+      break;
   }
+  if (race.id.startsWith("ancestry-culture:")) {
+    for (const tr of race.traits || []) {
+      const nameLow = (tr.name || "").trim().toLowerCase();
+      const txtLow = (tr.text || "").toLowerCase();
+      if (
+        (nameLow === "cantrip" || nameLow === "variant feature; cantrip") &&
+        txtLow.includes("wizard")
+      ) {
+        return { listClass: "Wizard", abilityLabel: "Inteligência" };
+      }
+      if (nameLow === "kobold legacy (draconic sorcery)") {
+        return { listClass: "Sorcerer", abilityLabel: "INT, SAB ou CAR (à escolha)" };
+      }
+      if (nameLow === "astral fire") {
+        return {
+          fixedNames: ["Dancing Lights", "Light", "Sacred Flame"],
+          abilityLabel: "INT, SAB ou CAR (à escolha)",
+        };
+      }
+    }
+  }
+  return null;
 }
 
 export function getEligibleRaceCantrips(
@@ -1152,6 +1190,30 @@ export function getRaceToolConfig(race: Race | null | undefined): RaceToolConfig
       label: "Instrumento Musical (Sátiro)",
       options: TOOLS.instrument,
     };
+  }
+  if (race.id.startsWith("ancestry-culture:")) {
+    for (const tr of race.traits || []) {
+      const nameLow = (tr.name || "").trim().toLowerCase();
+      const txtLow = (tr.text || "").toLowerCase();
+      if (nameLow === "tool proficiency" && txtLow.includes("smith's tools")) {
+        return {
+          label: "Ferramenta de Artesão (Anão)",
+          options: ["Smith's tools", "Brewer's supplies", "Mason's tools"],
+        };
+      }
+      if (nameLow === "maker's gift") {
+        return {
+          label: "Ferramenta de Artesão (Marca da Criação)",
+          options: TOOLS.artisan,
+        };
+      }
+      if (nameLow === "reveler") {
+        return {
+          label: "Instrumento Musical (Sátiro)",
+          options: TOOLS.instrument,
+        };
+      }
+    }
   }
   return null;
 }
@@ -1502,7 +1564,11 @@ function computeHitPoints(
     }
   }
 
-  if (race && race.name.toLowerCase().includes("hill dwarf")) {
+  if (
+    race &&
+    (race.name.toLowerCase().includes("hill dwarf") ||
+      (race.traits || []).some((t) => t.name.toLowerCase() === "dwarven toughness"))
+  ) {
     hp += totalLvl;
   }
   const draconicSorc = resolvedClasses.find(
@@ -2334,7 +2400,7 @@ export function getEligibleMasteryWeapons(
   subclass: SubclassDef | null,
   abilities: Record<AbilityKey, AbilityBreakdown>
 ): Item[] {
-  const race = getRaceById(char.raceId);
+  const { race } = resolveEffectiveRace(char);
   const resolvedClasses = resolveCharacterClassEntries(char);
   const { feats } = computeAbilities(char, race, resolvedClasses);
   const config =
@@ -2898,7 +2964,7 @@ export function computeAttunement(char: Character) {
 }
 
 export function computeDerived(char: Character): DerivedCharacter {
-  const race = getRaceById(char.raceId);
+  const { race, ancestryCulture } = resolveEffectiveRace(char);
   const size = resolveRaceSize(char, race);
   const raceCantrip = resolveRaceCantrip(char, race);
   const resolvedClasses = resolveCharacterClassEntries(char);
@@ -3067,6 +3133,7 @@ export function computeDerived(char: Character): DerivedCharacter {
 
   return {
     race,
+    ancestryCulture,
     size,
     raceCantrip,
     cls,
@@ -3223,7 +3290,22 @@ export function evaluateFeatPrerequisite(
   const raceTokens = low.split(/\s+or\s+/).map((t) => t.trim()).filter(Boolean);
   const knownRaceTokens = new Set(["dragonborn", "dwarf", "gnome", "halfling", "tiefling", "half-orc", "half-elf", "human", "elf", "small race"]);
   if (raceTokens.length > 0 && raceTokens.every((t) => knownRaceTokens.has(t))) {
-    const met = Boolean(derived?.race) && raceTokens.some((t) => matchesSingleRaceToken(t, derived.race!) === true);
+    const candidateRaces = derived?.ancestryCulture?.enabled
+      ? [
+          derived.ancestryCulture.primaryAncestry,
+          derived.ancestryCulture.secondaryAncestry,
+        ].filter((r): r is Race => Boolean(r))
+      : derived?.race
+        ? [derived.race]
+        : [];
+    const met =
+      candidateRaces.length > 0 &&
+      raceTokens.some((t) => {
+        if (t === "small race" && derived?.ancestryCulture?.enabled) {
+          return derived.size === "S";
+        }
+        return candidateRaces.some((cr) => matchesSingleRaceToken(t, cr) === true);
+      });
     return { met, status: met ? "met" : "unmet", text: raw };
   }
 
@@ -3235,6 +3317,15 @@ export function isStepCompleted(stepId: number, char: Character, derived: Derive
     case 1:
       return Boolean(char?.name && char.name.trim().length > 0);
     case 2:
+      if (char?.ancestryCulture?.enabled) {
+        const ac = derived?.ancestryCulture;
+        return Boolean(
+          derived?.race &&
+            ac?.primaryAncestry &&
+            (!char.ancestryCulture.isMixed || ac?.secondaryAncestry) &&
+            ac?.cultureRace
+        );
+      }
       return Boolean(derived?.race);
     case 3:
       return Boolean(derived?.bg);
