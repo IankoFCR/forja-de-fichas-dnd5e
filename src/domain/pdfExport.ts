@@ -108,7 +108,6 @@ export function addTextField(
     field.enableMultiline();
   }
   field.setText(safeVal);
-  field.setFontSize(opts.fontSize ?? 8.5);
   field.addToPage(page, {
     x,
     y: topY - h,
@@ -119,6 +118,7 @@ export function addTextField(
     borderColor: opts.border === false ? undefined : COLOR_SUBTLE,
     borderWidth: opts.border === false ? 0 : 0.5,
   });
+  field.setFontSize(opts.fontSize ?? 8.5);
 }
 
 export function addCheckBox(
