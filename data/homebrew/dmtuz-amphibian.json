@@ -1,0 +1,214 @@
+{
+  "_meta": {
+    "sources": [
+      {
+        "json": "DMTuz",
+        "abbreviation": "DMTuz",
+        "full": "DM Tuz (Homebrew)"
+      }
+    ]
+  },
+  "race": [
+    {
+      "name": "Amphibian",
+      "source": "DMTuz",
+      "size": [
+        "S",
+        "M"
+      ],
+      "speed": {
+        "walk": 30,
+        "swim": 30
+      },
+      "darkvision": 60,
+      "ability": [
+        {
+          "con": 2
+        }
+      ],
+      "languageProficiencies": [
+        {
+          "common": true,
+          "aquan": true
+        }
+      ],
+      "entries": [
+        {
+          "type": "entries",
+          "name": "Size",
+          "entries": [
+            "Amphibians vary widely in stature depending on their lineage. You are Medium or Small. You choose the size when you select this race."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Darkvision",
+          "entries": [
+            "Adapted to murky waters and shaded wetlands, you can see in dim light within 60 feet of you as if it were bright light, and in darkness as if it were dim light. You can't discern color in darkness, only shades of gray."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Amphibious",
+          "entries": [
+            "You can breathe air and water."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Swim Speed",
+          "entries": [
+            "You have a swimming speed equal to your walking speed (30 feet)."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Water Dependency",
+          "entries": [
+            "If you fail to immerse yourself in water for at least 1 hour during a 24-hour period, you suffer one level of exhaustion at the end of that day. Exhaustion gained this way can only be removed by immersing yourself in water for at least 1 hour."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Languages",
+          "entries": [
+            "You can speak, read, and write Common and Aquan."
+          ]
+        }
+      ]
+    }
+  ],
+  "subrace": [
+    {
+      "name": "Axylotl",
+      "raceName": "Amphibian",
+      "raceSource": "DMTuz",
+      "source": "DMTuz",
+      "ability": [
+        {
+          "wis": 1
+        }
+      ],
+      "skillProficiencies": [
+        {
+          "choose": {
+            "from": [
+              "insight",
+              "medicine",
+              "nature"
+            ],
+            "count": 1
+          }
+        }
+      ],
+      "entries": [
+        {
+          "type": "entries",
+          "name": "Healing Goop",
+          "entries": [
+            "As a bonus action, you can secrete soothing regenerative mucus and apply it to yourself or a creature within 5 feet of you. The target regains hit points equal to 1d6 + your Wisdom modifier (minimum of 1). You can use this trait a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Minor Regeneration",
+          "entries": [
+            "Whenever you spend Hit Dice to regain hit points during a short rest, you regain extra hit points equal to your proficiency bonus. In addition, severed limbs or extremities can be reattached if held against the stump during a long rest."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Purify",
+          "entries": [
+            "You can cast the Purify Food and Drink spell once with this trait, requiring no material components, and you regain the ability to cast it this way when you finish a long rest. Wisdom is your spellcasting ability for this spell."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Sage",
+          "entries": [
+            "You gain proficiency in one skill of your choice from Insight, Medicine, or Nature."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Brekkek",
+      "raceName": "Amphibian",
+      "raceSource": "DMTuz",
+      "source": "DMTuz",
+      "ability": [
+        {
+          "dex": 1
+        }
+      ],
+      "entries": [
+        {
+          "type": "entries",
+          "name": "Froggy Leap",
+          "entries": [
+            "Your long jump is up to 25 feet and your high jump is up to 15 feet, with or without a running start."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Prehensile Tongue",
+          "entries": [
+            "You can extend your sticky tongue up to 15 feet to grab or manipulate small unattended objects weighing up to 10 pounds, functioning similarly to the Mage Hand cantrip without requiring verbal or somatic components."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Slippery Mucus",
+          "entries": [
+            "As a bonus action, you can coat the ground in a 10-foot square within 5 feet of you with slick mucus (as the Grease spell, DC 8 + your proficiency bonus + your Constitution modifier). Once you use this trait, you can't use it again until you finish a short or long rest."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Nimble",
+          "entries": [
+            "You have advantage on ability checks and saving throws made to escape a grapple, and you can move through the space of any creature that is of a size larger than yours."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Salamander",
+      "raceName": "Amphibian",
+      "raceSource": "DMTuz",
+      "source": "DMTuz",
+      "ability": [
+        {
+          "cha": 1
+        }
+      ],
+      "resist": [
+        "fire"
+      ],
+      "entries": [
+        {
+          "type": "entries",
+          "name": "Greater Fire Resistance",
+          "entries": [
+            "You have resistance to fire damage, and you are naturally adapted to extreme heat and volcanic environments."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Fire Dependency",
+          "entries": [
+            "Unlike other amphibians, your body thrives on intense heat rather than water. Instead of Water Dependency, you must spend at least 1 hour exposed to a warm heat source or open flame every 24 hours, or suffer one level of exhaustion that can only be removed by warming yourself for at least 1 hour."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Salamander Oil",
+          "entries": [
+            "As a bonus action, you can coat a melee weapon you are holding or your unarmed strikes with flammable oil from your skin for 1 minute. Once per turn when you hit with that weapon or unarmed strike, you deal an extra 1d6 fire damage. You can use this trait a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
+          ]
+        }
+      ]
+    }
+  ]
+}

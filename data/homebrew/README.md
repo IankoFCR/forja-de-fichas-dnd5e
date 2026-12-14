@@ -5,6 +5,8 @@ Você pode adicionar qualquer classe, subclasse, raça, antecedente, talento (fe
 ## Arquivos já incluídos
 - `blood-hunter-2022.json` — Classe **Blood Hunter (2022)** de Matthew Mercer + 4 subclasses (*Order of the Ghostslayer*, *Order of the Lycan*, *Order of the Mutant*, *Order of the Profane Soul*).
 - `fighter-gunslinger.json` — Subclasse de Fighter **Gunslinger** de Matthew Mercer + talento *Firearm Specialist* e armas de fogo.
+- `kp-ratfolk.json` — Raça **Ratfolk** (Kobold Press — *Midgard Heroes Handbook* / *Tome of Heroes*).
+- `dmtuz-amphibian.json` — Raça **Amphibian / Axalote** (DM Tuz) com as sub-raças *Axylotl (Axalote)*, *Brekkek* e *Salamander (Salamandra)*.
 
 ## Passos para adicionar um novo Homebrew
 1. Baixe o arquivo `.json` no formato 5etools e salve nesta pasta (`data/homebrew/meu-homebrew.json`).

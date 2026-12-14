@@ -135,6 +135,10 @@
     "name": "Idade",
     "text": "Sangue-puros amadurecem no mesmo ritmo que os humanos e têm expectativa de vida de duração semelhante à deles."
   },
+  "Age\u0000Ratfolk reach adulthood around age 12 and live up to 60 years.": {
+    "name": "Idade",
+    "text": "Ratfolk atingem a idade adulta por volta dos 12 anos e vivem até 60 anos."
+  },
   "Age\u0000Satyrs mature and age at about the same rate as humans.": {
     "name": "Idade",
     "text": "Sátiros amadurecem e envelhecem aproximadamente no mesmo ritmo que os humanos."
@@ -226,6 +230,10 @@
   "Alignment\u0000Most minotaurs who join the Boros Legion lean toward lawful alignments, while those associated with the Cult of Rakdos or the Gruul Clans tend toward chaotic alignments.": {
     "name": "Alinhamento",
     "text": "A maioria dos minotauros que se juntam à Legião Boros inclina-se para alinhamentos leais, enquanto os associados ao Culto de Rakdos ou aos Clãs Gruul tendem a alinhamentos caóticos."
+  },
+  "Alignment\u0000Most ratfolk tend toward neutral alignments, caring more about close-knit families and acquiring material goods than lofty ideals.": {
+    "name": "Alinhamento",
+    "text": "A maioria dos ratfolk tende à neutralidade, valorizando mais suas famílias unidas e bens materiais do que grandes ideais."
   },
   "Alignment\u0000Most warforged take comfort in order and discipline, tending toward law and neutrality. But some have absorbed the morality, or lack thereof, of the beings with which they served.": {
     "name": "Alinhamento",
@@ -671,9 +679,17 @@
     "name": "Visão no Escuro",
     "text": "Acostumado à vida subterrânea, você tem visão superior em condições de escuridão e penumbra. Você pode enxergar na penumbra a até 18 m (60 ft.) de você como se fosse luz plena, e na escuridão como se fosse penumbra. Você não consegue discernir cores na escuridão, apenas tons de cinza."
   },
+  "Darkvision\u0000Accustomed to living underground and in dingy places, you have superior vision in dark and dim conditions. You can see in dim light within 60 feet of you as if it were bright light, and in darkness as if it were dim light. You can't discern color in darkness, only shades of gray.": {
+    "name": "Visão no Escuro",
+    "text": "Acostumado a viver no subterrâneo e em locais escuros, você enxerga na penumbra a até 18 metros como se fosse luz plena e no escuro como se fosse penumbra. Você não consegue discernir cores no escuro, apenas tons de cinza."
+  },
   "Darkvision\u0000Accustomed to twilit forests and the night sky, you have superior vision in dark and dim conditions. You can see in dim light within 60 feet of you as if it were bright light, and in darkness as if it were dim light. You can't discern color in darkness, only shades of gray.": {
     "name": "Visão no Escuro",
     "text": "Acostumado às florestas crepusculares e ao céu noturno, você tem visão superior em condições de escuridão e penumbra. Você pode enxergar na penumbra a até 18 m (60 ft.) de você como se fosse luz plena, e na escuridão como se fosse penumbra. Você não consegue discernir cores na escuridão, apenas tons de cinza."
+  },
+  "Darkvision\u0000Adapted to murky waters and shaded wetlands, you can see in dim light within 60 feet of you as if it were bright light, and in darkness as if it were dim light. You can't discern color in darkness, only shades of gray.": {
+    "name": "Visão no Escuro",
+    "text": "Adaptado a águas turvas e pântanos sombreados, você enxerga na penumbra a até 18 metros como se fosse luz plena e no escuro como se fosse penumbra, apenas em tons de cinza."
   },
   "Darkvision\u0000Blessed with a radiant soul, your vision can easily cut through darkness. You can see in dim light within 60 feet of you as if it were bright light, and in darkness as if it were dim light. You can't discern color in darkness, only shades of gray.": {
     "name": "Visão no Escuro",
@@ -991,6 +1007,10 @@
     "name": "Magia Firbolg",
     "text": "Você pode conjurar detectar magia e disfarçar-se com este traço, usando Sabedoria como seu atributo de conjuração para elas. Depois de conjurar qualquer uma das magias, você não pode conjurá-la novamente com este traço até terminar um descanso curto ou longo. Quando usar esta versão de disfarçar-se, você pode parecer até 0,9 m (3 ft.) mais baixo que o normal, permitindo que se misture mais facilmente entre humanos e elfos."
   },
+  "Fire Dependency\u0000Unlike other amphibians, your body thrives on intense heat rather than water. Instead of Water Dependency, you must spend at least 1 hour exposed to a warm heat source or open flame every 24 hours, or suffer one level of exhaustion that can only be removed by warming yourself for at least 1 hour.": {
+    "name": "Dependência de Fogo",
+    "text": "Diferente de outros anfíbios, seu corpo precisa de calor intenso em vez de água. No lugar de Dependência de Água, você deve passar pelo menos 1 hora exposto a uma fonte de calor ou chama aberta a cada 24 horas, ou sofre 1 nível de exaustão que só pode ser removido ao se aquecer por pelo menos 1 hora."
+  },
   "Fire Resistance\u0000You have resistance to fire damage.": {
     "name": "Resistência ao Fogo",
     "text": "Você tem resistência a dano de fogo."
@@ -1030,6 +1050,10 @@
   "Friend of the Sea\u0000Using gestures and sounds, you can communicate simple ideas with any beast that has an innate swimming speed.": {
     "name": "Amigo do Mar",
     "text": "Usando gestos e sons, você pode comunicar ideias simples com qualquer besta que possua um deslocamento de natação inato."
+  },
+  "Froggy Leap\u0000Your long jump is up to 25 feet and your high jump is up to 15 feet, with or without a running start.": {
+    "name": "Salto de Sapo",
+    "text": "Seu salto em distância é de até 7,5 metros (25 ft.) e seu salto em altura é de até 4,5 metros (15 ft.), com ou sem impulso."
   },
   "Fury of the Small\u0000When you damage a creature with an attack or a spell and the creature's size is larger than yours, you can cause the attack or spell to deal extra damage to the creature. The extra damage equals your level. Once you use this trait, you can't use it again until you finish a short or long rest.": {
     "name": "Fúria dos Pequenos",
@@ -1095,6 +1119,10 @@
     "name": "Gracioso",
     "text": "Você tem proficiência na perícia Acrobacia."
   },
+  "Greater Fire Resistance\u0000You have resistance to fire damage, and you are naturally adapted to extreme heat and volcanic environments.": {
+    "name": "Resistência Maior ao Fogo",
+    "text": "Você tem resistência a dano de fogo e é naturalmente adaptado a calor extremo e ambientes vulcânicos."
+  },
   "Grovel, Cower, and Beg\u0000As an action on your turn, you can cower pathetically to distract nearby foes. Until the end of your next turn, your allies gain advantage on attack rolls against enemies within 10 feet of you that you can see. Once you use this trait, you can't use it again until you finish a short or long rest.": {
     "name": "Rastejar, Encolher-se e Implorar",
     "text": "Como uma ação no seu turno, você pode se encolher pateticamente para distrair inimigos próximos. Até o final do seu próximo turno, seus aliados ganham vantagem nas jogadas de ataque contra inimigos a até 3 m (10 ft.) de você que você possa ver. Depois de usar este traço, você não pode usá-lo novamente até terminar um descanso curto ou longo."
@@ -1134,6 +1162,10 @@
   "Headwinds\u0000You know the gust cantrip. Starting at 3rd level, you can cast the gust of wind spell once with this trait, and you regain the ability to cast it when you finish a long rest. Charisma is your spellcasting ability for these spells.": {
     "name": "Ventos Contrários",
     "text": "Você conhece o truque lufada. A partir do 3º nível, você pode conjurar a magia lufada de vento uma vez com este traço, e recupera a capacidade de conjurá-la ao terminar um descanso longo. Carisma é seu atributo de conjuração para essas magias."
+  },
+  "Healing Goop\u0000As a bonus action, you can secrete soothing regenerative mucus and apply it to yourself or a creature within 5 feet of you. The target regains hit points equal to 1d6 + your Wisdom modifier (minimum of 1). You can use this trait a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest.": {
+    "name": "Muco Curativo",
+    "text": "Com uma ação bônus, você pode secretar um muco regenerativo calmante e aplicá-lo em si mesmo ou em uma criatura a até 1,5 metro. O alvo recupera pontos de vida iguais a 1d6 + seu modificador de Sabedoria (mínimo de 1). Você pode usar este traço um número de vezes igual ao seu bônus de proficiência, recuperando todos os usos ao terminar um descanso longo."
   },
   "Healing Hands\u0000As an action, you can touch a creature and cause it to regain a number of hit points equal to your level. Once you use this trait, you can't use it again until you finish a long rest.": {
     "name": "Mãos Curativas",
@@ -1337,7 +1369,7 @@
   },
   "Languages\u0000You can speak, read, and write Common and Aquan.": {
     "name": "Idiomas",
-    "text": "Você sabe falar, ler e escrever Comum e Aquan."
+    "text": "Você pode falar, ler e escrever Comum e Aquan."
   },
   "Languages\u0000You can speak, read, and write Common and Celestial.": {
     "name": "Idiomas",
@@ -1473,7 +1505,7 @@
   },
   "Languages\u0000You can speak, read, and write Common.": {
     "name": "Idiomas",
-    "text": "Você sabe falar, ler e escrever Comum."
+    "text": "Você pode falar, ler e escrever Comum."
   },
   "Languages\u0000You can speak, read, and write Draconic.": {
     "name": "Idiomas",
@@ -1663,6 +1695,10 @@
     "name": "Misturar-se ao Vento",
     "text": "Você conhece o truque toque chocante. A partir do 3º nível, você pode conjurar a magia queda suave com este traço, sem exigir componentes materiais. A partir do 5º nível, você também pode conjurar a magia levitação com este traço, sem exigir componentes materiais. Depois de conjurar queda suave ou levitação com este traço, você não poderá conjurar essa magia novamente com ele até terminar um descanso longo. Você também pode conjurar qualquer uma dessas magias usando quaisquer espaços de magia que tenha do nível apropriado.\n\nInteligência, Sabedoria ou Carisma é o seu atributo de conjuração para essas magias quando você as conjura com este traço (escolha ao selecionar esta raça)."
   },
+  "Minor Regeneration\u0000Whenever you spend Hit Dice to regain hit points during a short rest, you regain extra hit points equal to your proficiency bonus. In addition, severed limbs or extremities can be reattached if held against the stump during a long rest.": {
+    "name": "Regeneração Menor",
+    "text": "Sempre que gastar Dados de Vida para recuperar pontos de vida durante um descanso curto, você recupera pontos de vida extras iguais ao seu bônus de proficiência. Além disso, membros ou extremidades decepadas podem ser reconectados se mantidos juntos durante um descanso longo."
+  },
   "Mirthful Leaps\u0000Whenever you make a long jump or a high jump, you can roll a d8 and add the number rolled to the number of feet you cover, even when making a standing jump. This extra distance costs movement as usual.": {
     "name": "Saltos Alegres",
     "text": "Sempre que você fizer um salto em distância ou um salto em altura, pode rolar um d8 e adicionar o resultado ao número de pés que percorre (cerca de 30 cm por pé), mesmo ao fazer um salto sem corrida prévia. Essa distância extra custa movimento normalmente."
@@ -1747,9 +1783,17 @@
     "name": "Manto Necrótico",
     "text": "A partir do 3º nível, você pode usar sua ação para liberar a energia divina dentro de si, fazendo com que seus olhos se transformem em poços de escuridão e duas asas esqueléticas, fantasmagóricas e incapazes de voar brotem de suas costas. No instante em que você se transforma, outras criaturas a até 3 m (10 ft.) de você que possam vê-lo devem ser bem-sucedidas em um teste de resistência de Carisma (CD 8 + seu bônus de proficiência + seu modificador de Carisma) ou ficarão amedrontadas de você até o final do seu próximo turno.\n\nSua transformação dura 1 minuto ou até que você a encerre como uma ação bônus. Durante ela, uma vez em cada um dos seus turnos, você pode causar dano necrótico extra a um alvo quando causar dano a ele com um ataque ou uma magia. O dano necrótico extra é igual ao seu nível.\n\nDepois de usar este traço, você não pode usá-lo novamente até terminar um descanso longo."
   },
+  "Nimble\u0000You have advantage on ability checks and saving throws made to escape a grapple, and you can move through the space of any creature that is of a size larger than yours.": {
+    "name": "Ágil",
+    "text": "Você tem vantagem em testes de atributo e salvaguardas para escapar de um agarrão, e pode se mover através do espaço de qualquer criatura de tamanho maior que o seu."
+  },
   "Nimble Escape\u0000You can take the Disengage or Hide action as a bonus action on each of your turns.": {
     "name": "Fuga Ágil",
     "text": "Você pode realizar a ação Desengajar ou Esconder-se como uma ação bônus em cada um dos seus turnos."
+  },
+  "Nimbleness\u0000You can move through the space of any hostile creature that is of a size Medium or larger.": {
+    "name": "Agilidade",
+    "text": "Você pode se mover através do espaço de qualquer criatura hostil de tamanho Médio ou maior."
   },
   "Otherworldly Perception\u0000You can sense the presence of any creature within 30 feet of you that is invisible or on the Ethereal Plane. You can pinpoint such a creature that is moving.": {
     "name": "Percepção Sobrenatural",
@@ -1757,7 +1801,7 @@
   },
   "Pack Tactics\u0000You have advantage on an attack roll against a creature if at least one of your allies is within 5 feet of the creature and the ally isn't incapacitated.": {
     "name": "Táticas de Matilha",
-    "text": "Você tem vantagem em uma jogada de ataque contra uma criatura se pelo menos um de seus aliados estiver a até 1,5 m (5 ft.) da criatura e o aliado não estiver incapacitado."
+    "text": "Você tem vantagem nas jogadas de ataque contra uma criatura se pelo menos um de seus aliados estiver a até 1,5 metro da criatura e o aliado não estiver incapacitado."
   },
   "Partially Amphibious\u0000By absorbing oxygen through your skin, you can breathe underwater for up to 1 hour. Once you've reached that limit, you can't use this trait again until you finish a long rest.": {
     "name": "Parcialmente Anfíbio",
@@ -1787,6 +1831,10 @@
     "name": "Compleição Poderosa",
     "text": "Você conta como uma categoria de tamanho maior ao determinar sua capacidade de carga e o peso que pode empurrar, arrastar ou erguer."
   },
+  "Prehensile Tongue\u0000You can extend your sticky tongue up to 15 feet to grab or manipulate small unattended objects weighing up to 10 pounds, functioning similarly to the Mage Hand cantrip without requiring verbal or somatic components.": {
+    "name": "Língua Preênsil",
+    "text": "Você pode estender sua língua pegajosa a até 4,5 metros para pegar ou manipular objetos pequenos não carregados de até 4,5 kg, funcionando de forma semelhante ao truque Mãos Mágicas sem componentes verbais ou somáticos."
+  },
   "Primal Connection\u0000You can cast the animal friendship and speak with animals spells with this trait, requiring no material component. Once you cast either spell with this trait, you can't cast that spell with it again until you finish a short or long rest. Wisdom is your spellcasting ability for these spells.": {
     "name": "Conexão Primordial",
     "text": "Você pode conjurar as magias amizade animal e falar com animais com este traço, sem exigir componentes materiais. Depois de conjurar qualquer uma das magias com este traço, você não poderá conjurar essa magia com ele novamente até terminar um descanso curto ou longo. Sabedoria é o seu atributo de conjuração para essas magias."
@@ -1810,6 +1858,10 @@
   "Psychic Resilience\u0000You have resistance to psychic damage.": {
     "name": "Resiliência Psíquica",
     "text": "Você tem resistência a dano psíquico."
+  },
+  "Purify\u0000You can cast the Purify Food and Drink spell once with this trait, requiring no material components, and you regain the ability to cast it this way when you finish a long rest. Wisdom is your spellcasting ability for this spell.": {
+    "name": "Purificar",
+    "text": "Você pode conjurar a magia Purificar Alimentos e Bebidas uma vez com este traço, sem componentes materiais, recuperando a capacidade ao terminar um descanso longo. Sabedoria é seu atributo de conjuração para esta magia."
   },
   "Rabbit Hop\u0000As a bonus action, you can jump a number of feet equal to five times your proficiency bonus, without provoking opportunity attacks. You can use this trait only if your speed is greater than 0. You can use it a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest.": {
     "name": "Salto de Coelho",
@@ -1862,6 +1914,18 @@
   "Rocha\u0000(Qualquer material geológico que não seja cristal, incluindo argila, conta como Rocha).\n- Corpo Pesado: Você tem vantagem em todos os testes contra ser empurrado ou caído. Efeitos de empurrão movem você metade da distância normal (mínimo de 1,5 metros). Além disso, você é imune à maestria Empurrar.": {
     "name": "Rocha",
     "text": "(Qualquer material geológico que não seja cristal, incluindo argila, conta como Rocha).\n- Corpo Pesado: Você tem vantagem em todos os testes contra ser empurrado ou caído. Efeitos de empurrão movem você metade da distância normal (mínimo de 1,5 metros). Além disso, você é imune à maestria Empurrar."
+  },
+  "Rodent Empathy\u0000You have advantage on Wisdom (Animal Handling) checks made to influence the behavior of rodents.": {
+    "name": "Empatia com Roedores",
+    "text": "Você tem vantagem em testes de Sabedoria (Lidar com Animais) realizados para influenciar o comportamento de roedores."
+  },
+  "Sage\u0000You gain proficiency in one skill of your choice from Insight, Medicine, or Nature.": {
+    "name": "Sábio",
+    "text": "Você ganha proficiência em uma perícia à sua escolha entre Intuição, Medicina ou Natureza."
+  },
+  "Salamander Oil\u0000As a bonus action, you can coat a melee weapon you are holding or your unarmed strikes with flammable oil from your skin for 1 minute. Once per turn when you hit with that weapon or unarmed strike, you deal an extra 1d6 fire damage. You can use this trait a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest.": {
+    "name": "Óleo de Salamandra",
+    "text": "Com uma ação bônus, você pode revestir uma arma corpo a corpo que esteja empunhando ou seus ataques desarmados com óleo inflamável da sua pele por 1 minuto. Uma vez por turno, ao acertar com essa arma ou ataque desarmado, você causa 1d6 de dano de fogo extra. Você pode usar este traço um número de vezes igual ao seu bônus de proficiência, recuperando todos os usos ao terminar um descanso longo."
   },
   "Savage Attacks\u0000When you score a critical hit with a melee weapon attack, you can roll one of the weapon's damage dice one additional time and add it to the extra damage of the critical hit.": {
     "name": "Ataques Selvagens",
@@ -1991,6 +2055,10 @@
     "name": "Tamanho",
     "text": "Aasimars têm a mesma faixa de altura e peso que os humanos."
   },
+  "Size\u0000Amphibians vary widely in stature depending on their lineage. You are Medium or Small. You choose the size when you select this race.": {
+    "name": "Tamanho",
+    "text": "Anfíbios variam bastante em estatura conforme sua linhagem. Seu tamanho é Médio ou Pequeno, escolhido ao selecionar esta raça."
+  },
   "Size\u0000Bugbears are between 6 and 8 feet tall and weigh between 250 and 350 pounds. Your size is Medium.": {
     "name": "Tamanho",
     "text": "Bugbears têm entre 1,8 m e 2,4 m de altura e pesam entre 113 e 159 kg. Seu tamanho é Médio."
@@ -2091,6 +2159,10 @@
     "name": "Tamanho",
     "text": "Puros-sangues equivalem aos humanos em tamanho e peso médios. Seu tamanho é Médio."
   },
+  "Size\u0000Ratfolk stand around 3 feet tall and weigh about 40 pounds. Your size is Small.": {
+    "name": "Tamanho",
+    "text": "Ratfolk medem cerca de 90 cm de altura e pesam por volta de 18 kg. Seu tamanho é Pequeno."
+  },
   "Size\u0000Satyrs range from just under 5 feet to about 6 feet in height, with generally slender builds. Your size is Medium.": {
     "name": "Tamanho",
     "text": "Sátiros variam de pouco menos de 1,5 m a cerca de 1,8 m de altura, com constituição geralmente esguia. Seu tamanho é Médio."
@@ -2162,6 +2234,10 @@
   "Slippery\u0000You have advantage on ability checks and saving throws made to escape a grapple.": {
     "name": "Escorregadio",
     "text": "Você tem vantagem em testes de atributo e testes de resistência feitos para escapar de um agarrão."
+  },
+  "Slippery Mucus\u0000As a bonus action, you can coat the ground in a 10-foot square within 5 feet of you with slick mucus (as the Grease spell, DC 8 + your proficiency bonus + your Constitution modifier). Once you use this trait, you can't use it again until you finish a short or long rest.": {
+    "name": "Muco Escorregadio",
+    "text": "Com uma ação bônus, você pode cobrir o chão em um quadrado de 3 metros a até 1,5 metro com muco escorregadio (como a magia Área Escorregadia, CD 8 + seu bônus de proficiência + seu modificador de Constituição). Você recupera o uso após um descanso curto ou longo."
   },
   "Sneaky\u0000You are proficient in the Stealth skill.": {
     "name": "Sorrateiro",
@@ -2359,9 +2435,17 @@
     "name": "Camuflagem no Pântano",
     "text": "Você tem vantagem em testes de Destreza (Furtividade) feitos para se esconder em terreno pantanoso."
   },
+  "Swim\u0000You have a swimming speed of 10 feet.": {
+    "name": "Natação",
+    "text": "Você possui deslocamento de natação de 3 metros (10 ft.)."
+  },
   "Swim\u0000You have a swimming speed of 30 feet.": {
     "name": "Natação",
     "text": "Você possui um deslocamento de natação de 9 m (30 ft.)."
+  },
+  "Swim Speed\u0000You have a swimming speed equal to your walking speed (30 feet).": {
+    "name": "Deslocamento de Natação",
+    "text": "Você possui deslocamento de natação igual ao seu deslocamento de caminhada (9 metros / 30 ft.)."
   },
   "Swim Speed\u0000You have a swimming speed of 30 feet.": {
     "name": "Deslocamento de Natação",
@@ -2534,6 +2618,10 @@
   "Wards and Seals\u0000You can cast the alarm and mage armor spells with this trait. Starting at 3rd level, you can also cast the arcane lock spell with it. Once you cast any of these spells with this trait, you can't cast that spell with it again until you finish a long rest. Intelligence is your spellcasting ability for these spells, and you don't need material components for them when you cast them with this trait.": {
     "name": "Proteções e Selos",
     "text": "Você pode conjurar as magias alarme e armadura arcana com este traço. A partir do 3º nível, você também pode conjurar a magia tranca arcana com ele. Depois de conjurar qualquer uma dessas magias com este traço, você não pode conjurar essa magia novamente com ele até terminar um descanso longo. Inteligência é o seu atributo de conjuração para essas magias, e você não precisa de componentes materiais para elas quando as conjura com este traço."
+  },
+  "Water Dependency\u0000If you fail to immerse yourself in water for at least 1 hour during a 24-hour period, you suffer one level of exhaustion at the end of that day. Exhaustion gained this way can only be removed by immersing yourself in water for at least 1 hour.": {
+    "name": "Dependência de Água",
+    "text": "Se você não se submergir em água por pelo menos 1 hora em um período de 24 horas, sofre 1 nível de exaustão ao final do dia. A exaustão adquirida dessa forma só pode ser removida ao se submergir em água por pelo menos 1 hora."
   },
   "Water Dependency\u0000If you fail to immerse yourself in water for at least 1 hour during a day, you suffer one level of exhaustion at the end of that day. You can only recover from this exhaustion through magic or by immersing yourself in water for at least 1 hour.": {
     "name": "Dependência de Água",
