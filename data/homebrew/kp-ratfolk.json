@@ -1,0 +1,102 @@
+{
+  "_meta": {
+    "sources": [
+      {
+        "json": "KP",
+        "abbreviation": "KP",
+        "full": "Kobold Press (Midgard Heroes Handbook / Tome of Heroes)"
+      }
+    ]
+  },
+  "race": [
+    {
+      "name": "Ratfolk",
+      "source": "KP",
+      "size": [
+        "S"
+      ],
+      "speed": {
+        "walk": 25,
+        "swim": 10
+      },
+      "darkvision": 60,
+      "ability": [
+        {
+          "dex": 2,
+          "int": 1,
+          "str": -2
+        }
+      ],
+      "languageProficiencies": [
+        {
+          "common": true
+        }
+      ],
+      "entries": [
+        {
+          "type": "entries",
+          "name": "Age",
+          "entries": [
+            "Ratfolk reach adulthood around age 12 and live up to 60 years."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Alignment",
+          "entries": [
+            "Most ratfolk tend toward neutral alignments, caring more about close-knit families and acquiring material goods than lofty ideals."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Size",
+          "entries": [
+            "Ratfolk stand around 3 feet tall and weigh about 40 pounds. Your size is Small."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Swim",
+          "entries": [
+            "You have a swimming speed of 10 feet."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Darkvision",
+          "entries": [
+            "Accustomed to living underground and in dingy places, you have superior vision in dark and dim conditions. You can see in dim light within 60 feet of you as if it were bright light, and in darkness as if it were dim light. You can't discern color in darkness, only shades of gray."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Nimbleness",
+          "entries": [
+            "You can move through the space of any hostile creature that is of a size Medium or larger."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Pack Tactics",
+          "entries": [
+            "You have advantage on an attack roll against a creature if at least one of your allies is within 5 feet of the creature and the ally isn't incapacitated."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Rodent Empathy",
+          "entries": [
+            "You have advantage on Wisdom (Animal Handling) checks made to influence the behavior of rodents."
+          ]
+        },
+        {
+          "type": "entries",
+          "name": "Languages",
+          "entries": [
+            "You can speak, read, and write Common."
+          ]
+        }
+      ]
+    }
+  ]
+}
