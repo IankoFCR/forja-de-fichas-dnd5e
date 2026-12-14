@@ -6,6 +6,7 @@ import { WizardStepContent } from "../src/components/wizard/WizardContainer";
 import { AppProvider } from "../src/context/AppContext";
 import { buildCharacterMarkdown } from "../src/domain/markdown";
 import * as R from "../src/domain/rules";
+import { formatRaceBonusesText, normSearch } from "../src/domain/wizardHelpers";
 import { createDefaultCharacter, normalizeCharacter } from "../src/domain/state";
 import * as I from "../src/i18n";
 import type { Character, EquipmentItem } from "../src/types/dnd";
@@ -258,5 +259,108 @@ describe("Escolhas Raciais (Talento, Tamanho, Truque e Ferramenta)", () => {
       classId: "artificer__tce",
     });
     expect(R.getResolvedRaceTool(markMaking, R.getRaceById("human-mark-of-making__erlw"))).toBe("Tinker's tools");
+  });
+
+  it("Homebrews Ratfolk (KP) e Amphibian / Axalote (DMTuz) carregam com mecânicas, busca, tradução PT-BR e Markdown", () => {
+    const ratfolk = R.getRaceById("ratfolk__kp")!;
+    const axylotl = R.getRaceById("amphibian-axylotl__dmtuz")!;
+    const brekkek = R.getRaceById("amphibian-brekkek__dmtuz")!;
+    const salamander = R.getRaceById("amphibian-salamander__dmtuz")!;
+
+    expect(ratfolk).toBeDefined();
+    expect(axylotl).toBeDefined();
+    expect(brekkek).toBeDefined();
+    expect(salamander).toBeDefined();
+
+    // Fontes registradas em BOOK_NAMES
+    expect(R.getBookName("KP")).toContain("Kobold Press");
+    expect(R.getBookName("DMTuz")).toContain("DM Tuz");
+
+    // Traduções PT-BR e compatibilidade de busca (Axalote / Amphibian / Ratfolk / Povo-Rato)
+    I.setLang("pt");
+    expect(I.tRaceName(ratfolk)).toBe("Ratfolk (Povo-Rato)");
+    expect(I.tRaceName(axylotl)).toBe("Anfíbio (Axalote)");
+    expect(I.tRaceName(brekkek)).toBe("Anfíbio (Brekkek)");
+    expect(I.tRaceName(salamander)).toBe("Anfíbio (Salamandra)");
+
+    expect(normSearch(I.tRaceName(axylotl))).toContain("axalote");
+    expect(normSearch(axylotl.name)).toContain("amphibian");
+    expect(normSearch(I.tRaceName(ratfolk))).toContain("ratfolk");
+    expect(normSearch(I.tRaceName(ratfolk))).toContain("povo-rato");
+
+    // Formatação de bônus negativo no Ratfolk (FOR -2, não FOR +-2)
+    const ratBonusText = formatRaceBonusesText(ratfolk);
+    expect(ratBonusText).toContain("DES +2");
+    expect(ratBonusText).toContain("INT +1");
+    expect(ratBonusText).toContain("FOR -2");
+    expect(ratBonusText).not.toContain("+-");
+
+    // Cálculo tradicional do Ratfolk (DES +2, INT +1, FOR -2)
+    const ratChar = createDefaultCharacter({
+      name: "Vex",
+      raceId: ratfolk.id,
+      classId: "rogue__phb",
+      baseAbilities: { str: 10, dex: 14, con: 12, int: 12, wis: 10, cha: 8 },
+    });
+    const ratDerived = R.computeDerived(ratChar);
+    expect(ratDerived.abilities.dex.total).toBe(16);
+    expect(ratDerived.abilities.int.total).toBe(13);
+    expect(ratDerived.abilities.str.total).toBe(8);
+    expect(ratDerived.speed).toBe(25);
+    expect(ratDerived.darkvision).toBe(60);
+
+    // Modo Tasha no Ratfolk sobrescreve penalidade e aplica +2/+1
+    const ratTasha = createDefaultCharacter({
+      ...ratChar,
+      useTashaAbility: true,
+      tashaMode: "2_1",
+      tashaPicks: { plus2: "dex", plus1a: "con", plus1b: "", plus1c: "" },
+    });
+    const ratTashaDerived = R.computeDerived(ratTasha);
+    expect(ratTashaDerived.abilities.str.total).toBe(10);
+    expect(ratTashaDerived.abilities.dex.total).toBe(16);
+    expect(ratTashaDerived.abilities.con.total).toBe(13);
+
+    const ratMd = buildCharacterMarkdown(ratChar, ratDerived);
+    expect(ratMd).toContain("Ratfolk (Povo-Rato)");
+    expect(ratMd).toContain("Táticas de Matilha");
+
+    // Amphibian (Axylotl): CON +2, SAB +1, tamanho S/M, natação 30 ft., perícia racial e Markdown
+    const axoChar = createDefaultCharacter({
+      name: "Loti",
+      raceId: axylotl.id,
+      raceSizeChoice: "S",
+      raceSkillChoices: ["medicine"],
+      classId: "druid__phb",
+      baseAbilities: { str: 8, dex: 14, con: 14, int: 10, wis: 15, cha: 10 },
+    });
+    const axoDerived = R.computeDerived(axoChar);
+    expect(axoDerived.abilities.con.total).toBe(16);
+    expect(axoDerived.abilities.wis.total).toBe(16);
+    expect(axoDerived.speed).toBe(30);
+    expect(axoDerived.darkvision).toBe(60);
+    expect(R.resolveRaceSize(axoChar, axylotl)).toBe("S");
+    expect(axoDerived.skills.list.find((s) => s.key === "medicine")?.proficient).toBe(true);
+    expect(renderStepHtml(axoChar, 2)).toContain('data-race-size-choice="S"');
+
+    const axoSheet = renderSheetHtml(axoChar);
+    expect(axoSheet).toContain("Anfíbio (Axalote)");
+    expect(axoSheet).toContain("Muco Curativo");
+
+    const axoMd = buildCharacterMarkdown(axoChar, axoDerived);
+    expect(axoMd).toContain("Anfíbio (Axalote)");
+    expect(axoMd).toContain("Muco Curativo");
+
+    // Salamander: resistência a fogo e CON +2, CAR +1
+    const salaChar = createDefaultCharacter({
+      name: "Ignis",
+      raceId: salamander.id,
+      classId: "sorcerer__phb",
+      baseAbilities: { str: 8, dex: 14, con: 14, int: 10, wis: 10, cha: 15 },
+    });
+    const salaDerived = R.computeDerived(salaChar);
+    expect(salaDerived.abilities.con.total).toBe(16);
+    expect(salaDerived.abilities.cha.total).toBe(16);
+    expect(salaDerived.resistances).toContain("fire");
   });
 });
