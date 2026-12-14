@@ -144,6 +144,7 @@ export interface AppContextValue {
   exportActiveJson: () => void;
   exportBackupJson: () => void;
   exportActiveMd: () => void;
+  exportActivePdf: () => Promise<void>;
   toggleLang: () => void;
   setTheme: (theme: ThemeMode) => void;
   toggleTheme: () => void;
@@ -156,7 +157,7 @@ export interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
-function triggerBlobDownload(content: string, mimeType: string, filename: string): void {
+function triggerBlobDownload(content: BlobPart, mimeType: string, filename: string): void {
   const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -366,6 +367,23 @@ export function AppProvider({
         .replace(/^-|-$/g, "") || "personagem";
     triggerBlobDownload(md, "text/markdown;charset=utf-8", `${safeName}.md`);
     showToast("Ficha exportada em Markdown (.md)!");
+  }, [activeChar, derived, showToast]);
+
+  const exportActivePdf = useCallback(async () => {
+    try {
+      const { buildCharacterPdfBytes } = await import("../domain/pdfExport");
+      const bytes = await buildCharacterPdfBytes(activeChar, derived);
+      const safeName =
+        (activeChar.name || "personagem")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "") || "personagem";
+      triggerBlobDownload(new Uint8Array(bytes), "application/pdf", `${safeName}.pdf`);
+      showToast("Ficha exportada em PDF editável (.pdf)!");
+    } catch (err) {
+      console.error("Erro ao gerar PDF editável:", err);
+      showToast("Erro ao gerar PDF editável.", "error");
+    }
   }, [activeChar, derived, showToast]);
 
   const importJsonFile = useCallback(
@@ -580,6 +598,7 @@ export function AppProvider({
       exportActiveJson,
       exportBackupJson,
       exportActiveMd,
+      exportActivePdf,
       toggleLang,
       setTheme,
       toggleTheme,
@@ -613,6 +632,7 @@ export function AppProvider({
       exportActiveJson,
       exportBackupJson,
       exportActiveMd,
+      exportActivePdf,
       toggleLang,
       setTheme,
       toggleTheme,

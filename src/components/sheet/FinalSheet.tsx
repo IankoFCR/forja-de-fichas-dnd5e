@@ -25,7 +25,7 @@ import * as I from "../../i18n";
 import type { CharacterSessionState } from "../../types/dnd";
 
 export function FinalSheet() {
-  const { activeChar, derived, updateActiveChar, exportActiveMd, requestPrint } = useApp();
+  const { activeChar, derived, updateActiveChar, exportActiveMd, exportActivePdf, requestPrint } = useApp();
   const [hpDeltaInput, setHpDeltaInput] = useState<string>("");
   const [shortRestOpen, setShortRestOpen] = useState(false);
   const [shortRestDice, setShortRestDice] = useState<Record<number, number>>({});
@@ -168,6 +168,16 @@ export function FinalSheet() {
             onClick={exportActiveMd}
           >
             Exportar MD
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            id="btn-sheet-export-pdf"
+            onClick={() => {
+              void exportActivePdf();
+            }}
+          >
+            Exportar PDF
           </button>
           <button
             type="button"
