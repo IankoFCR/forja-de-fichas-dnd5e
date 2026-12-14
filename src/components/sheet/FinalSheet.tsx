@@ -11,6 +11,12 @@ export function FinalSheet() {
   const sc = derived.spellcasting;
   const allSpells = R.getData().spells;
   const selectedSpells = allSpells.filter((sp) => (activeChar.spells || []).includes(sp.id));
+  const raceCantrip = derived.raceCantrip;
+  const raceSpellSet = new Set(raceCantrip ? [raceCantrip.id] : []);
+  const displayedSpells =
+    raceCantrip && !selectedSpells.some((sp) => sp.id === raceCantrip.id)
+      ? [...selectedSpells, raceCantrip]
+      : selectedSpells;
   const bonusSpellSet = new Set(activeChar.bonusSpells || []);
 
   const classDisplay = derived.cls ? I.tClassName(derived.cls) : "Sem Classe";
@@ -29,7 +35,9 @@ export function FinalSheet() {
   ].filter(Boolean);
   const uniqueLangs = [...new Set(langs.length ? langs : ["Common"])].map((l) => I.tLanguage(l));
 
+  const raceTool = R.getResolvedRaceTool(activeChar, derived.race);
   const tools = [
+    ...(raceTool ? [raceTool] : []),
     ...R.getFixedTools(derived.classes?.length ? derived.classes : derived.cls, derived.bg),
     ...(activeChar.toolProficiencies || []),
     ...(activeChar.extraTools || []),
@@ -436,9 +444,9 @@ export function FinalSheet() {
               {derived.feats.map((f) => {
                 const featOut = I.tFeat(f.feat);
                 return (
-                  <div className="trait-item" key={`feat-${f.level}-${f.feat.id}`}>
+                  <div className="trait-item" key={`feat-${f.source || "cls"}-${f.level}-${f.feat.id}`}>
                     <h4>
-                      Talento (Nv.{f.level}): {featOut.name}
+                      {f.source === "race" ? "Talento (Raça)" : `Talento (Nv.${f.level})`}: {featOut.name}
                     </h4>
                     <div className="trait-text">{featOut.description}</div>
                   </div>
@@ -452,7 +460,7 @@ export function FinalSheet() {
               )}
             </div>
 
-            {(sc.enabled || selectedSpells.length > 0) && (
+            {(sc.enabled || displayedSpells.length > 0) && (
               <div className="sheet-box">
                 <div className="sheet-box-title">Conjuração &amp; Magias</div>
                 {sc.enabled && (
@@ -520,14 +528,14 @@ export function FinalSheet() {
                   </>
                 )}
 
-                {selectedSpells.length === 0 ? (
+                {displayedSpells.length === 0 ? (
                   <div className="muted" style={{ fontSize: "12px" }}>
                     Nenhuma magia selecionada.
                   </div>
                 ) : (
                   <>
                     {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((lvl) => {
-                      const grp = selectedSpells.filter((s) => s.level === lvl);
+                      const grp = displayedSpells.filter((s) => s.level === lvl);
                       if (!grp.length) return null;
                       return (
                         <div key={lvl} style={{ marginBottom: "6px", fontSize: "12px" }}>
@@ -537,7 +545,9 @@ export function FinalSheet() {
                               (s) =>
                                 `${I.tSpell(s).name}${s.concentration ? " (C)" : ""}${
                                   s.ritual ? " (R)" : ""
-                                }${bonusSpellSet.has(s.id) ? " (Bônus)" : ""}`
+                                }${bonusSpellSet.has(s.id) ? " (Bônus)" : ""}${
+                                  raceSpellSet.has(s.id) ? " (Raça)" : ""
+                                }`
                             )
                             .join(", ")}
                         </div>
@@ -551,7 +561,7 @@ export function FinalSheet() {
                         paddingTop: "8px",
                       }}
                     >
-                      {selectedSpells
+                      {displayedSpells
                         .slice()
                         .sort(
                           (a, b) =>
@@ -562,6 +572,7 @@ export function FinalSheet() {
                           const spOut = I.tSpell(s);
                           const lvlLbl = s.level === 0 ? "Truque" : `${s.level}º Círculo`;
                           const bonusTag = bonusSpellSet.has(s.id) ? " • Bônus" : "";
+                          const raceTag = raceSpellSet.has(s.id) ? " • Raça" : "";
                           return (
                             <div className="trait-item" key={s.id}>
                               <h4>
@@ -570,7 +581,8 @@ export function FinalSheet() {
                                   ({lvlLbl} • {spOut.school}
                                   {s.concentration ? " • C" : ""}
                                   {s.ritual ? " • R" : ""}
-                                  {bonusTag})
+                                  {bonusTag}
+                                  {raceTag})
                                 </span>
                               </h4>
                               <div

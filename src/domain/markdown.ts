@@ -18,6 +18,12 @@ export function buildCharacterMarkdown(char: Character, derived: DerivedCharacte
   const sc = derived.spellcasting;
   const allSpells = R.getData().spells;
   const selectedSpells = allSpells.filter((sp) => (char.spells || []).includes(sp.id));
+  const raceCantrip = derived.raceCantrip;
+  const raceSpellSet = new Set(raceCantrip ? [raceCantrip.id] : []);
+  const allSelectedSpells =
+    raceCantrip && !selectedSpells.some((sp) => sp.id === raceCantrip.id)
+      ? [...selectedSpells, raceCantrip]
+      : selectedSpells;
   const bonusSpellSet = new Set(char.bonusSpells || []);
 
   const charName = (char.name || "Novo Aventureiro").trim();
@@ -44,7 +50,9 @@ export function buildCharacterMarkdown(char: Character, derived: DerivedCharacte
   ].filter(Boolean);
   const uniqueLangs = [...new Set(langs.length ? langs : ["Common"])].map((l) => I.tLanguage(l));
 
+  const raceTool = R.getResolvedRaceTool(char, derived.race);
   const tools = [
+    ...(raceTool ? [raceTool] : []),
     ...R.getFixedTools(derived.classes?.length ? derived.classes : derived.cls, derived.bg),
     ...(char.toolProficiencies || []),
     ...(char.extraTools || []),
@@ -102,7 +110,8 @@ export function buildCharacterMarkdown(char: Character, derived: DerivedCharacte
   const featLines = (derived.feats || []).map((f) => {
     const featOut = I.tFeat(f.feat);
     const cleanTxt = String(featOut.description || "").replace(/\s+/g, " ").trim();
-    return `  - **${featOut.name}** (Nv.${f.level}): ${cleanTxt}`;
+    const tag = f.source === "race" ? "Raça" : `Nv.${f.level}`;
+    return `  - **${featOut.name}** (${tag}): ${cleanTxt}`;
   });
 
   const bgFeat = derived.bg?.feature ? I.tBgFeature(derived.bg.feature) : null;
@@ -121,14 +130,14 @@ export function buildCharacterMarkdown(char: Character, derived: DerivedCharacte
   }
 
   const spellRows: string[] = [];
-  const cantrips = selectedSpells
+  const cantrips = allSelectedSpells
     .filter((s) => s.level === 0)
-    .map((s) => `${I.tSpell(s).name}${bonusSpellSet.has(s.id) ? " (Bônus)" : ""}`);
+    .map((s) => `${I.tSpell(s).name}${bonusSpellSet.has(s.id) ? " (Bônus)" : ""}${raceSpellSet.has(s.id) ? " (Raça)" : ""}`);
   spellRows.push(`| Truques | – | ${cantrips.join(", ")} |`);
   const maxLvlToRender = Math.max(
     3,
     sc.maxSpellLevel || 0,
-    ...selectedSpells.map((s) => s.level || 0)
+    ...allSelectedSpells.map((s) => s.level || 0)
   );
   for (let lvl = 1; lvl <= maxLvlToRender; lvl++) {
     let slotStr = "";
@@ -139,7 +148,7 @@ export function buildCharacterMarkdown(char: Character, derived: DerivedCharacte
         slotStr = String(sc.slots[lvl - 1]);
       }
     }
-    const spNames = selectedSpells
+    const spNames = allSelectedSpells
       .filter((s) => s.level === lvl)
       .map((s) => `${I.tSpell(s).name}${s.concentration ? " (C)" : ""}${s.ritual ? " (R)" : ""}${bonusSpellSet.has(s.id) ? " (Bônus)" : ""}`)
       .join(", ");
@@ -148,13 +157,13 @@ export function buildCharacterMarkdown(char: Character, derived: DerivedCharacte
     }
   }
 
-  const spellDetailLines = selectedSpells
+  const spellDetailLines = allSelectedSpells
     .slice()
     .sort((a, b) => a.level - b.level || I.tSpell(a).name.localeCompare(I.tSpell(b).name))
     .map((s) => {
       const spOut = I.tSpell(s);
       const lvlLbl = s.level === 0 ? "Truque" : `${s.level}º círculo`;
-      const tags = `${s.concentration ? " (C)" : ""}${s.ritual ? " (R)" : ""}${bonusSpellSet.has(s.id) ? " (Bônus)" : ""}`;
+      const tags = `${s.concentration ? " (C)" : ""}${s.ritual ? " (R)" : ""}${bonusSpellSet.has(s.id) ? " (Bônus)" : ""}${raceSpellSet.has(s.id) ? " (Raça)" : ""}`;
       const cleanDesc = String(spOut.description || "").replace(/\s+/g, " ").trim();
       const meta = [lvlLbl, spOut.school, spOut.time, spOut.range, spOut.components, spOut.duration].filter(Boolean).join(" • ");
       return `- **${spOut.name}**${tags} *(${meta})*: ${cleanDesc}`;
@@ -201,7 +210,7 @@ export function buildCharacterMarkdown(char: Character, derived: DerivedCharacte
     `> ${summaryLine}`,
     "",
     "### 🧍 Aparência",
-    `- **Altura / Peso:** ${derived.race ? `Tamanho ${I.tSize(derived.race.size)}` : ""}`,
+    `- **Altura / Peso:** ${derived.race ? `Tamanho ${I.tSize([derived.size])}` : ""}`,
     `- **Traços marcantes:** ${char.notes.appearance || ""}`,
     `- **Vestimenta / Equipamento visível:** ${equippedGear.join(", ")}`,
     "",
