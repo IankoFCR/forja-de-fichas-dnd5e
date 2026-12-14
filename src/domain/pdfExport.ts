@@ -154,7 +154,8 @@ function drawLabeledField(
   topY: number,
   w: number,
   fieldH = 15,
-  fontSize = 8.5
+  fontSize = 8.5,
+  multiline = false
 ) {
   page.drawText(toWinAnsiSafe(label), {
     x,
@@ -163,7 +164,7 @@ function drawLabeledField(
     font: ctx.fontBold,
     color: COLOR_MUTED,
   });
-  addTextField(page, ctx, name, x, topY - 9, w, fieldH, value, { fontSize });
+  addTextField(page, ctx, name, x, topY - 9, w, fieldH, value, { fontSize, multiline });
 }
 
 function drawPage1(
@@ -581,12 +582,13 @@ function drawPage1(
         : "",
     ]
       .filter(Boolean)
-      .join(" | "),
+      .join("\n"),
     col2X + 6,
     extraCombatY,
     col2W - 12,
     56,
-    7.5
+    7.5,
+    true
   );
 
   // --- Column 3: Equipment, Coins, Encumbrance, Attunement ---
@@ -654,6 +656,327 @@ function drawPage1(
   });
 }
 
+function drawPage2(
+  page: PDFPage,
+  ctx: PdfDrawCtx,
+  char: Character,
+  derived: DerivedCharacter
+) {
+  const topY = PAGE_H - MARGIN;
+  page.drawText(
+    toWinAnsiSafe(`${char.name || "Sem Nome"} - Habilidades, Proficiências & Notas`),
+    {
+      x: MARGIN,
+      y: topY - 10,
+      size: 10,
+      font: ctx.fontBold,
+      color: COLOR_CRIMSON,
+    }
+  );
+
+  const bodyTop = topY - 18;
+  const colGap = 10;
+  const leftW = 240;
+  const rightW = CONTENT_W - leftW - colGap;
+  const leftX = MARGIN;
+  const rightX = leftX + leftW + colGap;
+
+  // Left Column: Proficiencies & Languages + Personality & Notes
+  const profH = 165;
+  const curProfY = drawSectionBox(page, ctx, leftX, bodyTop, leftW, profH, "Proficiências & Idiomas");
+
+  const langs = [
+    ...(derived.race?.languages?.fixed || []),
+    ...(derived.bg?.languagesFixed || []),
+    ...R.getSubclassChoiceLanguages(derived.subclassChoices, char.level),
+    ...(char.languages || []),
+    ...(char.extraLanguages || []),
+  ].filter(Boolean);
+  const uniqueLangs = [...new Set(langs.length ? langs : ["Common"])].map((l) => I.tLanguage(l));
+
+  const raceTool = R.getResolvedRaceTool(char, derived.race);
+  const tools = [
+    ...(raceTool ? [raceTool] : []),
+    ...R.getFixedTools(derived.classes?.length ? derived.classes : derived.cls, derived.bg),
+    ...(char.toolProficiencies || []),
+    ...(char.extraTools || []),
+  ].filter(Boolean);
+  const uniqueTools = [...new Set(tools)];
+
+  const masteriesTxt = derived.weaponMastery?.weapons?.length
+    ? derived.weaponMastery.weapons.map((w) => `${I.tItem(w).name} (${w.mastery})`).join(", ")
+    : "";
+
+  drawLabeledField(
+    page,
+    ctx,
+    "prof_armor",
+    "Armaduras",
+    I.tProfList(derived.armorProficiencies).join(", ") || "-",
+    leftX + 6,
+    curProfY,
+    leftW - 12,
+    18,
+    7.8
+  );
+  drawLabeledField(
+    page,
+    ctx,
+    "prof_weapons",
+    "Armas",
+    I.tProfList(derived.weaponProficiencies).join(", ") || "-",
+    leftX + 6,
+    curProfY - 31,
+    leftW - 12,
+    18,
+    7.8
+  );
+  drawLabeledField(
+    page,
+    ctx,
+    "prof_tools",
+    "Ferramentas",
+    uniqueTools.join(", ") || "-",
+    leftX + 6,
+    curProfY - 62,
+    leftW - 12,
+    18,
+    7.8
+  );
+  drawLabeledField(
+    page,
+    ctx,
+    "prof_languages",
+    "Idiomas",
+    uniqueLangs.join(", "),
+    leftX + 6,
+    curProfY - 93,
+    leftW - 12,
+    18,
+    7.8
+  );
+  drawLabeledField(
+    page,
+    ctx,
+    "prof_masteries",
+    "Maestrias de Armas",
+    masteriesTxt || "-",
+    leftX + 6,
+    curProfY - 124,
+    leftW - 12,
+    16,
+    7.5
+  );
+
+  // Personality & Notes
+  const notesTop = bodyTop - profH - 8;
+  const notesH = notesTop - MARGIN;
+  const curNotesY = drawSectionBox(page, ctx, leftX, notesTop, leftW, notesH, "Personalidade & Notas");
+  const noteFields: Array<[string, string, string, number]> = [
+    ["notes_personality", "Traços de Personalidade", char.notes.personality || "", 64],
+    ["notes_ideals", "Ideais", char.notes.ideals || "", 56],
+    ["notes_bonds", "Vínculos", char.notes.bonds || "", 56],
+    ["notes_flaws", "Defeitos", char.notes.flaws || "", 56],
+    ["notes_appearance", "Aparência", char.notes.appearance || "", 64],
+    ["notes_backstory", "História & Anotações", char.notes.backstory || "", Math.max(80, notesH - 385)],
+  ];
+  let ny = curNotesY;
+  for (const [fName, fLbl, fVal, fH] of noteFields) {
+    drawLabeledField(page, ctx, fName, fLbl, fVal, leftX + 6, ny, leftW - 12, fH, 7.8, true);
+    ny -= fH + 14;
+  }
+
+  // Right Column: Traits, Features & Feats
+  const featH = bodyTop - MARGIN;
+  const curFeatY = drawSectionBox(
+    page,
+    ctx,
+    rightX,
+    bodyTop,
+    rightW,
+    featH,
+    "Traços Raciais, Habilidades & Talentos"
+  );
+
+  const blocks: string[] = [];
+  derived.race?.traits
+    ?.filter((t) => !["Age", "Alignment", "Size", "Language"].includes(t.name))
+    .forEach((t) => {
+      const trOut = I.tRaceTrait(t);
+      blocks.push(`[Raça] ${trOut.name}: ${trOut.text}`);
+    });
+  derived.features.forEach((f) => {
+    const fOut = I.tClassFeature(f);
+    blocks.push(`[Nv.${f.level}] ${fOut.name}${fOut.text ? `: ${fOut.text}` : ""}`);
+  });
+  derived.feats.forEach((f) => {
+    const featOut = I.tFeat(f.feat);
+    const prefix = f.source === "race" ? "Talento (Raça)" : `Talento (Nv.${f.level})`;
+    blocks.push(`[${prefix}] ${featOut.name}: ${featOut.description}`);
+  });
+  if (derived.bg?.feature) {
+    const bgFeat = I.tBgFeature(derived.bg.feature);
+    if (bgFeat?.name) {
+      blocks.push(`[Antecedente] ${bgFeat.name}: ${bgFeat.text}`);
+    }
+  }
+
+  addTextField(
+    page,
+    ctx,
+    "features_and_traits",
+    rightX + 6,
+    curFeatY,
+    rightW - 12,
+    featH - 28,
+    blocks.join("\n\n"),
+    { multiline: true, fontSize: 7.5 }
+  );
+}
+
+function drawPage3(
+  page: PDFPage,
+  ctx: PdfDrawCtx,
+  char: Character,
+  derived: DerivedCharacter
+) {
+  const session = resolveSession(char.session, derived.maxHp);
+  const sc = derived.spellcasting;
+  const allSpells = R.getData().spells;
+  const selectedSpells = allSpells.filter((sp) => (char.spells || []).includes(sp.id));
+  const raceCantrip = derived.raceCantrip;
+  const displayedSpells =
+    raceCantrip && !selectedSpells.some((sp) => sp.id === raceCantrip.id)
+      ? [...selectedSpells, raceCantrip]
+      : selectedSpells;
+
+  const topY = PAGE_H - MARGIN;
+  page.drawText(
+    toWinAnsiSafe(`${char.name || "Sem Nome"} - Conjuração & Magias`),
+    {
+      x: MARGIN,
+      y: topY - 10,
+      size: 10,
+      font: ctx.fontBold,
+      color: COLOR_CRIMSON,
+    }
+  );
+
+  const bodyTop = topY - 18;
+  const headerH = 68;
+  const curHeaderY = drawSectionBox(page, ctx, MARGIN, bodyTop, CONTENT_W, headerH, "Atributos de Conjuração");
+
+  const abilityStr =
+    (sc.casters || []).length > 1
+      ? (sc.casters || [])
+          .map((c) => `${c.className}: ${R.ABILITY_LABELS[c.ability]?.short || c.ability.toUpperCase()}`)
+          .join(" / ")
+      : sc.ability
+        ? R.ABILITY_LABELS[sc.ability]?.pt || sc.ability.toUpperCase()
+        : "-";
+  const dcStr =
+    (sc.casters || []).length > 1
+      ? (sc.casters || []).map((c) => `${c.className}: ${c.saveDC}`).join(" / ")
+      : sc.saveDC !== null
+        ? String(sc.saveDC)
+        : "-";
+  const atkStr =
+    (sc.casters || []).length > 1
+      ? (sc.casters || []).map((c) => `${c.className}: ${R.formatMod(c.attackBonus)}`).join(" / ")
+      : sc.attackBonus !== null
+        ? R.formatMod(sc.attackBonus)
+        : "-";
+
+  const thirdW = (CONTENT_W - 24) / 3;
+  drawLabeledField(page, ctx, "spell_ability", "Atributo de Conjuração", abilityStr, MARGIN + 6, curHeaderY, thirdW, 18, 8.5);
+  drawLabeledField(page, ctx, "spell_save_dc", "CD de Salvaguarda", dcStr, MARGIN + 12 + thirdW, curHeaderY, thirdW, 18, 9);
+  drawLabeledField(page, ctx, "spell_attack_bonus", "Bônus de Ataque", atkStr, MARGIN + 18 + thirdW * 2, curHeaderY, thirdW, 18, 9);
+
+  // Spell Slots section
+  const slotsTop = bodyTop - headerH - 8;
+  const slotsH = 92;
+  const curSlotsY = drawSectionBox(page, ctx, MARGIN, slotsTop, CONTENT_W, slotsH, "Espaços de Magia");
+  const slotColW = (CONTENT_W - 24) / 5;
+  for (let lvl = 1; lvl <= 9; lvl += 1) {
+    const col = (lvl - 1) % 5;
+    const row = Math.floor((lvl - 1) / 5);
+    const sx = MARGIN + 6 + col * (slotColW + 3);
+    const sy = curSlotsY - row * 32;
+    const total = sc.slots[lvl - 1] || 0;
+    const spent = Math.min(total, session.spellSlotsSpent[String(lvl)] || 0);
+    page.drawText(`${lvl}º Círculo`, {
+      x: sx,
+      y: sy - 7,
+      size: 6.8,
+      font: ctx.fontBold,
+      color: COLOR_MUTED,
+    });
+    addTextField(
+      page,
+      ctx,
+      `spell_slot_${lvl}_total`,
+      sx,
+      sy - 10,
+      36,
+      14,
+      total > 0 ? String(total) : "",
+      { fontSize: 8 }
+    );
+    const cbCount = Math.min(4, Math.max(total, 0));
+    for (let c = 0; c < cbCount; c += 1) {
+      addCheckBox(page, ctx, `spell_slot_${lvl}_used_${c + 1}`, sx + 40 + c * 11, sy - 12, 8.5, spent >= c + 1);
+    }
+  }
+  if (sc.pact) {
+    const px = MARGIN + 6 + 4 * (slotColW + 3);
+    const py = curSlotsY - 32;
+    page.drawText(`Pact (Nv.${sc.pact.slotLevel})`, {
+      x: px,
+      y: py - 7,
+      size: 6.8,
+      font: ctx.fontBold,
+      color: COLOR_CRIMSON,
+    });
+    addTextField(page, ctx, "pact_slots_total", px, py - 10, 36, 14, String(sc.pact.slots), { fontSize: 8 });
+    for (let c = 0; c < Math.min(4, sc.pact.slots); c += 1) {
+      addCheckBox(page, ctx, `pact_slot_used_${c + 1}`, px + 40 + c * 11, py - 12, 8.5, session.pactSlotsSpent >= c + 1);
+    }
+  }
+
+  // Spells list & descriptions
+  const listTop = slotsTop - slotsH - 8;
+  const listH = listTop - MARGIN;
+  const curListY = drawSectionBox(page, ctx, MARGIN, listTop, CONTENT_W, listH, "Magias Conhecidas / Preparadas");
+
+  const spellLines = displayedSpells
+    .slice()
+    .sort((a, b) => a.level - b.level || I.tSpell(a).name.localeCompare(I.tSpell(b).name))
+    .map((s) => {
+      const spOut = I.tSpell(s);
+      const lvlLbl = s.level === 0 ? "Truque" : `${s.level}º Círculo`;
+      const tags = [
+        spOut.school,
+        s.concentration ? "C" : "",
+        s.ritual ? "R" : "",
+      ]
+        .filter(Boolean)
+        .join(" * ");
+      return `${spOut.name} (${lvlLbl} - ${tags})\n${spOut.time} | ${spOut.range} | ${spOut.duration}\n${spOut.description}`;
+    });
+
+  addTextField(
+    page,
+    ctx,
+    "spells_list",
+    MARGIN + 6,
+    curListY,
+    CONTENT_W - 12,
+    listH - 28,
+    spellLines.join("\n\n"),
+    { multiline: true, fontSize: 7.5 }
+  );
+}
+
 /**
  * Generates an editable AcroForm A4 PDF character sheet from Character + DerivedCharacter.
  */
@@ -672,6 +995,18 @@ export async function buildCharacterPdfBytes(
 
   const page1 = doc.addPage([PAGE_W, PAGE_H]);
   drawPage1(page1, ctx, char, derived);
+
+  const page2 = doc.addPage([PAGE_W, PAGE_H]);
+  drawPage2(page2, ctx, char, derived);
+
+  const hasSpells =
+    derived.spellcasting.enabled ||
+    (char.spells && char.spells.length > 0) ||
+    Boolean(derived.raceCantrip);
+  if (hasSpells) {
+    const page3 = doc.addPage([PAGE_W, PAGE_H]);
+    drawPage3(page3, ctx, char, derived);
+  }
 
   form.updateFieldAppearances(fontRegular);
   return doc.save();
