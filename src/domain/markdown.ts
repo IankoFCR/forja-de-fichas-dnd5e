@@ -1,5 +1,6 @@
 import * as I from "../i18n";
 import * as R from "./rules";
+import { formatClassesLabel } from "./wizardHelpers";
 import type { Character, DerivedCharacter } from "../types/dnd";
 
 function yamlQuote(val: unknown): string {
@@ -26,6 +27,11 @@ export function buildCharacterMarkdown(char: Character, derived: DerivedCharacte
   const subDisplay = derived.subclass && char.level >= (derived.cls?.subclassLevel || 3)
     ? I.tSubclassName(derived.subclass)
     : "";
+  const allClassesLabel = formatClassesLabel(derived, char.level, "");
+  const allSubclassesLabel = (derived.classes || [])
+    .filter((dc) => dc.subclass && dc.subclassUnlocked)
+    .map((dc) => I.tSubclassName(dc.subclass!))
+    .join(" / ");
   const bgDisplay = derived.bg ? I.tBgName(derived.bg) : "";
   const alignDisplay = char.alignment ? I.tAlignment(char.alignment) : "";
 
@@ -39,7 +45,7 @@ export function buildCharacterMarkdown(char: Character, derived: DerivedCharacte
   const uniqueLangs = [...new Set(langs.length ? langs : ["Common"])].map((l) => I.tLanguage(l));
 
   const tools = [
-    ...R.getFixedTools(derived.cls, derived.bg),
+    ...R.getFixedTools(derived.classes?.length ? derived.classes : derived.cls, derived.bg),
     ...(char.toolProficiencies || []),
     ...(char.extraTools || []),
   ].filter(Boolean);
@@ -64,7 +70,7 @@ export function buildCharacterMarkdown(char: Character, derived: DerivedCharacte
 
   const summaryLine = [
     raceDisplay || "Aventureiro",
-    classDisplay ? `${classDisplay}${subDisplay ? ` (${subDisplay})` : ""}` : null,
+    allClassesLabel || null,
     `Nível ${char.level}`,
   ].filter(Boolean).join(" • ");
 
@@ -78,7 +84,17 @@ export function buildCharacterMarkdown(char: Character, derived: DerivedCharacte
 
   const classFeaturesLines = (derived.features || []).map((f) => {
     const fOut = I.tClassFeature(f);
-    const srcLbl = f.isSubclass && derived.subclass ? I.tSubclassName(derived.subclass) : classDisplay;
+    const dc = f.classId
+      ? (derived.classes || []).find((c) => c.cls.id === f.classId)
+      : derived.classes?.[0];
+    const srcLbl =
+      f.isSubclass && dc?.subclass
+        ? I.tSubclassName(dc.subclass)
+        : dc
+          ? I.tClassName(dc.cls)
+          : f.isSubclass && derived.subclass
+            ? I.tSubclassName(derived.subclass)
+            : classDisplay;
     const cleanTxt = String(fOut.text || "").replace(/\s+/g, " ").trim();
     return `  - **Nv.${f.level} ${fOut.name}** (${srcLbl})${cleanTxt ? `: ${cleanTxt}` : ""}`;
   });
@@ -162,8 +178,8 @@ export function buildCharacterMarkdown(char: Character, derived: DerivedCharacte
     `nome: ${yamlQuote(charName)}`,
     "aliases: []",
     `raca: ${yamlQuote(raceDisplay)}`,
-    `classe: ${yamlQuote(classDisplay)}`,
-    `subclasse: ${yamlQuote(subDisplay)}`,
+    `classe: ${yamlQuote(derived.isMulticlass ? allClassesLabel : classDisplay)}`,
+    `subclasse: ${yamlQuote(derived.isMulticlass ? allSubclassesLabel : subDisplay)}`,
     `nivel: ${char.level}`,
     `tendencia: ${yamlQuote(alignDisplay)}`,
     `antecedente: ${yamlQuote(bgDisplay)}`,
@@ -228,7 +244,7 @@ export function buildCharacterMarkdown(char: Character, derived: DerivedCharacte
     "|---|---|---|---|---|",
     `| ${derived.ac} | ${derived.maxHp} | ${I.tSpeed(derived.speedText)} | ${R.formatMod(derived.profBonus)} | ${R.formatMod(derived.initiative)} |`,
     "",
-    `**Dados de vida:** ${char.level}d${derived.cls?.hd || 8}`,
+    `**Dados de vida:** ${derived.hitDiceDisplay || `${char.level}d${derived.cls?.hd || 8}`}`,
     `**Percepção passiva:** ${derived.skills.passivePerception}`,
     "",
     "### Atributos",
@@ -250,7 +266,7 @@ export function buildCharacterMarkdown(char: Character, derived: DerivedCharacte
     "### Características de Raça e Classe",
     `- **Raça:** ${raceDisplay}${raceBaseDisplay && raceBaseDisplay !== raceDisplay ? ` (${raceBaseDisplay})` : ""}`,
     ...raceTraitsLines,
-    `- **Classe / Subclasse:** ${classDisplay}${subDisplay ? ` / ${subDisplay}` : ""}`,
+    `- **Classe / Subclasse:** ${derived.isMulticlass ? allClassesLabel : `${classDisplay}${subDisplay ? ` / ${subDisplay}` : ""}`}`,
     ...classFeaturesLines,
     ...(bgFeat?.name ? [`- **Antecedente (${bgFeat.name}):** ${String(bgFeat.text || "").replace(/\s+/g, " ").trim()}`] : []),
     `- **Talentos:** ${(derived.feats || []).map((f) => I.tFeat(f.feat).name).join(", ")}`,
@@ -262,9 +278,32 @@ export function buildCharacterMarkdown(char: Character, derived: DerivedCharacte
     "- **Reação:** ",
     "",
     "### Conjuração",
-    `- **Atributo de conjuração:** ${sc.enabled && sc.ability ? (R.ABILITY_LABELS[sc.ability]?.pt || sc.ability.toUpperCase()) : ""}`,
-    `- **CD de salvaguarda:** ${sc.enabled ? sc.saveDC : ""}`,
-    `- **Bônus de ataque mágico:** ${sc.enabled && sc.attackBonus !== null ? R.formatMod(sc.attackBonus) : ""}`,
+    ...((sc.casters || []).length > 1
+      ? [
+          `- **Atributo de conjuração:** ${(sc.casters || [])
+            .map((c) => {
+              const clsObj = R.getClassById(c.classId);
+              return `${clsObj ? I.tClassName(clsObj) : c.className}: ${R.ABILITY_LABELS[c.ability]?.pt || c.ability.toUpperCase()}`;
+            })
+            .join(" | ")}`,
+          `- **CD de salvaguarda:** ${(sc.casters || [])
+            .map((c) => {
+              const clsObj = R.getClassById(c.classId);
+              return `${clsObj ? I.tClassName(clsObj) : c.className}: ${c.saveDC}`;
+            })
+            .join(" | ")}`,
+          `- **Bônus de ataque mágico:** ${(sc.casters || [])
+            .map((c) => {
+              const clsObj = R.getClassById(c.classId);
+              return `${clsObj ? I.tClassName(clsObj) : c.className}: ${R.formatMod(c.attackBonus)}`;
+            })
+            .join(" | ")}`,
+        ]
+      : [
+          `- **Atributo de conjuração:** ${sc.enabled && sc.ability ? (R.ABILITY_LABELS[sc.ability]?.pt || sc.ability.toUpperCase()) : ""}`,
+          `- **CD de salvaguarda:** ${sc.enabled ? sc.saveDC : ""}`,
+          `- **Bônus de ataque mágico:** ${sc.enabled && sc.attackBonus !== null ? R.formatMod(sc.attackBonus) : ""}`,
+        ]),
     "",
     "| Nível | Espaços | Magias |",
     "|---|---|---|",

@@ -1,6 +1,7 @@
 import * as I from "../i18n";
 import * as R from "./rules";
-import type { Race } from "../types/dnd";
+import { getCharacterClasses } from "./state";
+import type { Character, DerivedCharacter, Race } from "../types/dnd";
 
 export interface WizardStepMeta {
   id: number;
@@ -156,4 +157,48 @@ export function formatRaceBonusesText(race: Race | null | undefined): string {
     parts.push(`+${info.choose.amount} em ${info.choose.count} atributo(s)`);
   }
   return parts.join(", ") || "Flexível";
+}
+
+export function formatClassesLabel(
+  derived: Pick<DerivedCharacter, "classes" | "cls" | "subclass">,
+  totalLevel: number,
+  emptyFallback = "Sem Classe"
+): string {
+  const list = derived.classes || [];
+  if (list.length === 0) {
+    if (!derived.cls) return emptyFallback;
+    const clsName = I.tClassName(derived.cls);
+    const subName =
+      derived.subclass && totalLevel >= (derived.cls.subclassLevel || 3)
+        ? ` (${I.tSubclassName(derived.subclass)})`
+        : "";
+    return `${clsName}${subName}`;
+  }
+  if (list.length === 1) {
+    const dc = list[0];
+    const clsName = I.tClassName(dc.cls);
+    const subName = dc.subclass && dc.subclassUnlocked ? ` (${I.tSubclassName(dc.subclass)})` : "";
+    return `${clsName}${subName}`;
+  }
+  return list
+    .map((dc) => {
+      const clsName = I.tClassName(dc.cls);
+      const subName = dc.subclass && dc.subclassUnlocked ? ` (${I.tSubclassName(dc.subclass)})` : "";
+      return `${clsName}${subName} ${dc.level}`;
+    })
+    .join(" / ");
+}
+
+export function formatCharClassesRaw(char: Character, emptyFallback = "Sem Classe"): string {
+  const entries = getCharacterClasses(char);
+  if (entries.length === 0) return emptyFallback;
+  const parts: string[] = [];
+  for (const e of entries) {
+    const cls = R.getClassById(e.classId);
+    if (!cls) continue;
+    const sub = R.getSubclass(cls, e.subclassId);
+    const subLabel = sub && e.level >= (cls.subclassLevel || 3) ? ` (${I.tSubclassName(sub)})` : "";
+    parts.push(entries.length > 1 ? `${I.tClassName(cls)}${subLabel} ${e.level}` : `${I.tClassName(cls)}${subLabel}`);
+  }
+  return parts.length > 0 ? parts.join(" / ") : emptyFallback;
 }

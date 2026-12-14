@@ -4,28 +4,8 @@ import { isSpellsLoaded } from "../../data/catalog";
 import * as R from "../../domain/rules";
 import { normSearch } from "../../domain/wizardHelpers";
 import * as I from "../../i18n";
-import type { DerivedCharacter } from "../../types/dnd";
 import { BookTag } from "../common/BookBadge";
 import { InlineWarning } from "../common/InlineWarning";
-
-function getSpellListClass(derived: DerivedCharacter): string {
-  const clsName = derived.cls?.name || "";
-  if (
-    derived.subclass &&
-    (derived.subclass.name.includes("Eldritch Knight") ||
-      derived.subclass.name.includes("Arcane Trickster") ||
-      derived.subclass.name.includes("Forja Arcana"))
-  ) {
-    return "Wizard";
-  }
-  if (derived.subclass && derived.subclass.name.includes("Profane Soul")) {
-    return "Warlock";
-  }
-  if (clsName === "Runomante" || clsName === "Invocador") return "Wizard";
-  if (clsName === "Mártir") return "Paladin";
-  if (clsName === "Xamã") return "Druid";
-  return clsName;
-}
 
 export function Step8Spells() {
   const { activeChar, derived, spellsLoaded, updateActiveChar } = useApp();
@@ -35,6 +15,7 @@ export function Step8Spells() {
   const [spellLevel, setSpellLevel] = useState("ALL");
   const [spellSchool, setSpellSchool] = useState("ALL");
   const [spellClassOnly, setSpellClassOnly] = useState(true);
+  const [spellCasterFilter, setSpellCasterFilter] = useState("ALL");
   const [spellVisibleLimit, setSpellVisibleLimit] = useState(60);
   const [expandedSpells, setExpandedSpells] = useState<Set<string>>(() => new Set());
   const [expandedSelectedSpells, setExpandedSelectedSpells] = useState<Set<string>>(() => new Set());
@@ -58,7 +39,17 @@ export function Step8Spells() {
     [activeChar.sourceFilter, loaded]
   );
 
-  const spellListClass = getSpellListClass(derived);
+  const sc = derived.spellcasting;
+  const casters = sc.casters || [];
+  const spellListClasses = useMemo(() => {
+    if (casters.length > 0) {
+      return [...new Set(casters.map((c) => c.spellListClass).filter(Boolean))];
+    }
+    if (derived.cls?.name) {
+      return [R.getSpellListClassName(derived.cls.name, derived.subclass?.name)];
+    }
+    return [];
+  }, [casters, derived.cls, derived.subclass]);
 
   const schools = useMemo(
     () => [...new Set(allSpells.map((s) => s.school).filter(Boolean))].sort(),
@@ -67,8 +58,14 @@ export function Step8Spells() {
 
   const allFiltered = useMemo(() => {
     const q = normSearch(spellSearch);
+    const activeLists =
+      spellCasterFilter !== "ALL" && spellListClasses.includes(spellCasterFilter)
+        ? [spellCasterFilter]
+        : spellListClasses;
     return allSpells.filter((sp) => {
-      if (spellClassOnly && spellListClass && !sp.classes.includes(spellListClass)) return false;
+      if (spellClassOnly && activeLists.length > 0 && !activeLists.some((c) => sp.classes.includes(c))) {
+        return false;
+      }
       if (spellLevel !== "ALL" && String(sp.level) !== String(spellLevel)) return false;
       if (spellSchool !== "ALL" && sp.school !== spellSchool) return false;
       if (q) {
@@ -77,7 +74,7 @@ export function Step8Spells() {
       }
       return true;
     });
-  }, [allSpells, spellClassOnly, spellListClass, spellLevel, spellSchool, spellSearch]);
+  }, [allSpells, spellClassOnly, spellCasterFilter, spellListClasses, spellLevel, spellSchool, spellSearch]);
 
   if (!loaded) {
     return (
@@ -87,9 +84,12 @@ export function Step8Spells() {
     );
   }
 
-  const sc = derived.spellcasting;
   const filtered = allFiltered.slice(0, spellVisibleLimit);
   const remainingCount = Math.max(0, allFiltered.length - filtered.length);
+  const maxPreparableLevel =
+    casters.length > 0
+      ? Math.max(...casters.map((c) => c.maxClassSpellLevel))
+      : sc.maxSpellLevel;
 
   const selectedSet = new Set(activeChar.spells || []);
   const bonusSet = new Set(activeChar.bonusSpells || []);
@@ -109,7 +109,7 @@ export function Step8Spells() {
 
   const overCantrips = sc.enabled && selectedCantrips > sc.cantripsLimit;
   const overSpells = sc.enabled && sc.spellsLimit > 0 && selectedLeveled > sc.spellsLimit;
-  const aboveMaxCircle = sc.enabled && selectedSpells.some((s) => s.level > sc.maxSpellLevel);
+  const aboveMaxCircle = sc.enabled && selectedSpells.some((s) => s.level > maxPreparableLevel);
 
   const toggleSet = (setter: React.Dispatch<React.SetStateAction<Set<string>>>, id: string) => {
     setter((prev) => {
@@ -153,14 +153,20 @@ export function Step8Spells() {
         <div className="panel-title">
           <span>Conjuração &amp; Limites</span>
           {sc.enabled ? (
-            <span className="badge badge-gold">
-              CD {sc.saveDC} • Ataque{" "}
-              {sc.attackBonus !== null ? R.formatMod(sc.attackBonus) : "-"} (
-              {sc.ability
-                ? R.ABILITY_LABELS[sc.ability]?.short || sc.ability.toUpperCase()
-                : ""}
-              )
-            </span>
+            casters.length > 1 ? (
+              <span className="badge badge-gold">
+                Multiclasse ({casters.length} classes conjuradoras)
+              </span>
+            ) : (
+              <span className="badge badge-gold">
+                CD {sc.saveDC} • Ataque{" "}
+                {sc.attackBonus !== null ? R.formatMod(sc.attackBonus) : "-"} (
+                {sc.ability
+                  ? R.ABILITY_LABELS[sc.ability]?.short || sc.ability.toUpperCase()
+                  : ""}
+                )
+              </span>
+            )
           ) : (
             <span className="badge">
               Classe não conjuradora (você ainda pode adicionar magias raciais/talentos)
@@ -170,6 +176,51 @@ export function Step8Spells() {
 
         {sc.enabled && (
           <>
+            {casters.length > 1 && (
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))",
+                  gap: "8px",
+                  marginBottom: "10px",
+                }}
+              >
+                {casters.map((c) => {
+                  const clsObj = R.getClassById(c.classId);
+                  return (
+                    <div
+                      key={c.classId}
+                      style={{
+                        background: "var(--bg-input)",
+                        border: "1px solid var(--border-subtle)",
+                        borderRadius: "var(--radius-sm)",
+                        padding: "8px 10px",
+                        fontSize: "12px",
+                      }}
+                    >
+                      <div style={{ display: "flex", justifyContent: "space-between", gap: "6px", marginBottom: "4px" }}>
+                        <strong>
+                          {clsObj ? I.tClassName(clsObj) : c.className} Nv.{c.classLevel}
+                        </strong>
+                        <span className="badge badge-gold">
+                          {R.ABILITY_LABELS[c.ability]?.short || c.ability.toUpperCase()}
+                        </span>
+                      </div>
+                      <div className="text-secondary">
+                        CD <strong>{c.saveDC}</strong> • Ataque{" "}
+                        <strong>{R.formatMod(c.attackBonus)}</strong>
+                      </div>
+                      <div className="muted" style={{ fontSize: "11px", marginTop: "2px" }}>
+                        Truques: {c.cantripsLimit} • {c.spellsLimitLabel}: {c.spellsLimit}
+                        {c.maxClassSpellLevel > 0 ? ` (até ${c.maxClassSpellLevel}º)` : ""}
+                        {c.spellbookLimit > 0 ? ` • Grimório: ${c.spellbookLimit}` : ""}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
             <div
               style={{
                 display: "grid",
@@ -201,7 +252,7 @@ export function Step8Spells() {
 
               <div className="summary-stat" style={{ textAlign: "left", padding: "10px 12px" }}>
                 <div className="lbl">
-                  {sc.spellsLimitLabel} (1º–{sc.maxSpellLevel || 1}º Círculo)
+                  {sc.spellsLimitLabel} (1º–{maxPreparableLevel || 1}º Círculo)
                 </div>
                 <div
                   className="val"
@@ -243,6 +294,14 @@ export function Step8Spells() {
               )}
             </div>
 
+            {sc.isMulticlass && sc.maxSpellLevel > maxPreparableLevel && (
+              <p className="muted" style={{ fontSize: "11.5px", marginTop: "8px", marginBottom: 0 }}>
+                Conjuração multiclasse (PHB p. 164): você possui espaços até o {sc.maxSpellLevel}º
+                círculo para conjurar magias em níveis superiores, mas cada classe prepara/conhece
+                magias apenas até seu próprio círculo máximo ({maxPreparableLevel}º).
+              </p>
+            )}
+
             {overCantrips && (
               <InlineWarning
                 message={`Você selecionou ${selectedCantrips} truques, acima do limite de ${sc.cantripsLimit} para este nível.`}
@@ -256,7 +315,7 @@ export function Step8Spells() {
             {aboveMaxCircle && (
               <InlineWarning
                 amber
-                message={`Há magia(s) acima do ${sc.maxSpellLevel}º círculo (o máximo disponível no nível ${activeChar.level}).`}
+                message={`Há magia(s) acima do ${maxPreparableLevel}º círculo (o máximo preparável/conhecido pelas classes atuais).`}
               />
             )}
           </>
@@ -313,31 +372,52 @@ export function Step8Spells() {
             </select>
           </search>
 
-          {spellListClass && (
-            <label
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-                marginBottom: "12px",
-                cursor: "pointer",
-                fontSize: "12.5px",
-              }}
-            >
-              <input
-                type="checkbox"
-                id="spell-class-only"
-                checked={spellClassOnly}
-                style={{ width: "auto" }}
-                onChange={(e) => {
-                  setSpellClassOnly(e.target.checked);
-                  setSpellVisibleLimit(60);
+          {spellListClasses.length > 0 && (
+            <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap", marginBottom: "12px" }}>
+              <label
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  cursor: "pointer",
+                  fontSize: "12.5px",
                 }}
-              />
-              <span>
-                Mostrar apenas magias da lista de <strong>{spellListClass}</strong>
-              </span>
-            </label>
+              >
+                <input
+                  type="checkbox"
+                  id="spell-class-only"
+                  checked={spellClassOnly}
+                  style={{ width: "auto" }}
+                  onChange={(e) => {
+                    setSpellClassOnly(e.target.checked);
+                    setSpellVisibleLimit(60);
+                  }}
+                />
+                <span>
+                  Mostrar apenas magias da lista de{" "}
+                  <strong>{spellListClasses.join(" / ")}</strong>
+                </span>
+              </label>
+              {spellClassOnly && spellListClasses.length > 1 && (
+                <select
+                  id="spell-caster-class-filter"
+                  aria-label="Filtrar lista por classe conjuradora"
+                  style={{ width: "auto", minWidth: "150px" }}
+                  value={spellCasterFilter}
+                  onChange={(e) => {
+                    setSpellCasterFilter(e.target.value);
+                    setSpellVisibleLimit(60);
+                  }}
+                >
+                  <option value="ALL">Todas ({spellListClasses.join(" + ")})</option>
+                  {spellListClasses.map((clName) => (
+                    <option key={clName} value={clName}>
+                      Apenas {clName}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
           )}
 
           <div id="spell-catalog-section">

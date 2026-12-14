@@ -120,19 +120,9 @@ function ToolSelect({
 export function Step6Proficiencies() {
   const { activeChar, derived, updateActiveChar } = useApp();
   const cls = derived.cls;
-  const canExpertise = Boolean(
-    cls && (cls.name === "Rogue" || (cls.name === "Bard" && activeChar.level >= 3))
+  const { canExpertise, maxExpertise, sources: expertiseSources } = R.getExpertiseConfig(
+    derived.classes || []
   );
-  const maxExpertise =
-    cls?.name === "Rogue"
-      ? activeChar.level >= 6
-        ? 4
-        : 2
-      : cls?.name === "Bard"
-        ? activeChar.level >= 10
-          ? 4
-          : 2
-        : 0;
 
   // Languages
   const autoLangs = [
@@ -153,9 +143,10 @@ export function Step6Proficiencies() {
   const langAutoOverlap = allLangChoices.some((l) => l && autoLangSet.has(l.toLowerCase()));
 
   // Tools
-  const fixedTools = R.getFixedTools(cls, derived.bg);
+  const toolClassSource = derived.classes?.length ? derived.classes : cls;
+  const fixedTools = R.getFixedTools(toolClassSource, derived.bg);
   const fixedToolSet = new Set(fixedTools.map((t) => t.toLowerCase()));
-  const toolSlots = R.getGrantedToolChoices(cls, derived.bg);
+  const toolSlots = R.getGrantedToolChoices(toolClassSource, derived.bg);
   const grantedToolPicks = toolSlots.map((_, i) => activeChar.toolProficiencies?.[i] || "");
   const extraToolPicks = activeChar.extraTools || [];
   const allToolChoices = [...grantedToolPicks, ...extraToolPicks];
@@ -192,11 +183,11 @@ export function Step6Proficiencies() {
         <p className="text-secondary" style={{ fontSize: "12.5px", marginBottom: "12px" }}>
           Aqui você visualiza os bônus finais de todas as 18 perícias (Raça + Antecedente +
           Classe).
-          {canExpertise && cls && (
+          {canExpertise && expertiseSources.length > 0 && (
             <>
               {" "}
-              Como {cls.name} nível {activeChar.level}, marque até {maxExpertise} perícias
-              proficientes com <strong>Especialização (2x)</strong>.
+              Por {expertiseSources.join(" + ")}, marque até {maxExpertise} perícias proficientes
+              com <strong>Especialização (2x)</strong>.
             </>
           )}
         </p>

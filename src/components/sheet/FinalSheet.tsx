@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import { useApp } from "../../context/AppContext";
 import { parseNumericOverride } from "../../domain/markdown";
 import * as R from "../../domain/rules";
+import { formatClassesLabel } from "../../domain/wizardHelpers";
 import * as I from "../../i18n";
 
 export function FinalSheet() {
@@ -13,11 +14,7 @@ export function FinalSheet() {
   const bonusSpellSet = new Set(activeChar.bonusSpells || []);
 
   const classDisplay = derived.cls ? I.tClassName(derived.cls) : "Sem Classe";
-  const subDisplay =
-    derived.subclass && derived.cls && activeChar.level >= derived.cls.subclassLevel
-      ? ` (${I.tSubclassName(derived.subclass)})`
-      : "";
-  const classLabel = `${classDisplay}${subDisplay}`;
+  const classLabel = formatClassesLabel(derived, activeChar.level, "Sem Classe");
   const raceDisplay = derived.race ? I.tRaceName(derived.race) : "-";
   const raceBaseDisplay = derived.race ? I.tRaceBaseName(derived.race) : "";
   const bgDisplay = derived.bg ? I.tBgName(derived.bg) : "-";
@@ -33,7 +30,7 @@ export function FinalSheet() {
   const uniqueLangs = [...new Set(langs.length ? langs : ["Common"])].map((l) => I.tLanguage(l));
 
   const tools = [
-    ...R.getFixedTools(derived.cls, derived.bg),
+    ...R.getFixedTools(derived.classes?.length ? derived.classes : derived.cls, derived.bg),
     ...(activeChar.toolProficiencies || []),
     ...(activeChar.extraTools || []),
   ].filter(Boolean);
@@ -242,7 +239,7 @@ export function FinalSheet() {
               <div className="sheet-line-row">
                 <span>Dados de Vida</span>
                 <strong>
-                  {activeChar.level}d{derived.cls?.hd || 8}
+                  {derived.hitDiceDisplay || `${activeChar.level}d${derived.cls?.hd || 8}`}
                 </strong>
               </div>
               <div className="sheet-line-row">
@@ -363,11 +360,11 @@ export function FinalSheet() {
               <div style={{ fontSize: "12px" }}>
                 <div>
                   <strong>Armaduras:</strong>{" "}
-                  {I.tProfList(derived.cls?.armorProficiencies).join(", ") || "-"}
+                  {I.tProfList(derived.armorProficiencies).join(", ") || "-"}
                 </div>
                 <div>
                   <strong>Armas:</strong>{" "}
-                  {I.tProfList(derived.cls?.weaponProficiencies).join(", ") || "-"}
+                  {I.tProfList(derived.weaponProficiencies).join(", ") || "-"}
                 </div>
                 <div>
                   <strong>Ferramentas:</strong> {uniqueTools.join(", ") || "-"}
@@ -416,12 +413,19 @@ export function FinalSheet() {
                 })}
               {derived.features.map((f, idx) => {
                 const fOut = I.tClassFeature(f);
+                const dc = f.classId
+                  ? (derived.classes || []).find((c) => c.cls.id === f.classId)
+                  : derived.classes?.[0];
                 const srcLbl =
-                  f.isSubclass && derived.subclass
-                    ? I.tSubclassName(derived.subclass)
-                    : classDisplay;
+                  f.isSubclass && dc?.subclass
+                    ? I.tSubclassName(dc.subclass)
+                    : dc
+                      ? I.tClassName(dc.cls)
+                      : f.isSubclass && derived.subclass
+                        ? I.tSubclassName(derived.subclass)
+                        : classDisplay;
                 return (
-                  <div className="trait-item" key={`cf-${f.level}-${f.name}-${idx}`}>
+                  <div className="trait-item" key={`cf-${f.classId || "c"}-${f.level}-${f.name}-${idx}`}>
                     <h4>
                       Nv.{f.level} {fOut.name} <span className="muted">({srcLbl})</span>
                     </h4>
@@ -453,29 +457,52 @@ export function FinalSheet() {
                 <div className="sheet-box-title">Conjuração &amp; Magias</div>
                 {sc.enabled && (
                   <>
-                    <div
-                      style={{
-                        display: "flex",
-                        gap: "12px",
-                        marginBottom: "8px",
-                        fontSize: "12px",
-                        flexWrap: "wrap",
-                      }}
-                    >
-                      <span>
-                        <strong>Atributo:</strong>{" "}
-                        {sc.ability
-                          ? R.ABILITY_LABELS[sc.ability]?.short || sc.ability.toUpperCase()
-                          : "-"}
-                      </span>
-                      <span>
-                        <strong>CD:</strong> {sc.saveDC}
-                      </span>
-                      <span>
-                        <strong>Ataque:</strong>{" "}
-                        {sc.attackBonus !== null ? R.formatMod(sc.attackBonus) : "-"}
-                      </span>
-                    </div>
+                    {(sc.casters || []).length > 1 ? (
+                      <div style={{ display: "flex", flexDirection: "column", gap: "4px", marginBottom: "8px", fontSize: "12px" }}>
+                        {(sc.casters || []).map((c) => {
+                          const clsObj = R.getClassById(c.classId);
+                          return (
+                            <div key={c.classId} style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+                              <strong>{clsObj ? I.tClassName(clsObj) : c.className}:</strong>
+                              <span>
+                                <strong>Atributo:</strong>{" "}
+                                {R.ABILITY_LABELS[c.ability]?.short || c.ability.toUpperCase()}
+                              </span>
+                              <span>
+                                <strong>CD:</strong> {c.saveDC}
+                              </span>
+                              <span>
+                                <strong>Ataque:</strong> {R.formatMod(c.attackBonus)}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div
+                        style={{
+                          display: "flex",
+                          gap: "12px",
+                          marginBottom: "8px",
+                          fontSize: "12px",
+                          flexWrap: "wrap",
+                        }}
+                      >
+                        <span>
+                          <strong>Atributo:</strong>{" "}
+                          {sc.ability
+                            ? R.ABILITY_LABELS[sc.ability]?.short || sc.ability.toUpperCase()
+                            : "-"}
+                        </span>
+                        <span>
+                          <strong>CD:</strong> {sc.saveDC}
+                        </span>
+                        <span>
+                          <strong>Ataque:</strong>{" "}
+                          {sc.attackBonus !== null ? R.formatMod(sc.attackBonus) : "-"}
+                        </span>
+                      </div>
+                    )}
                     <div
                       style={{ fontSize: "11.5px", marginBottom: "8px" }}
                       className="text-secondary"

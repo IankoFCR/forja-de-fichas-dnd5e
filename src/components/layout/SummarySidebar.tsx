@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useApp } from "../../context/AppContext";
 import * as R from "../../domain/rules";
+import { formatClassesLabel } from "../../domain/wizardHelpers";
 import * as I from "../../i18n";
 
 export function SummarySidebar() {
@@ -73,11 +74,8 @@ export function SummarySidebar() {
 
   const sc = derived.spellcasting;
   const raceDisplay = derived.race ? I.tRaceName(derived.race) : "Escolha uma Raça";
-  const clsDisplay = derived.cls ? I.tClassName(derived.cls) : "Escolha uma Classe";
-  const scDisplay =
-    derived.subclass && activeChar.level >= (derived.cls?.subclassLevel || 3)
-      ? ` (${I.tSubclassName(derived.subclass)})`
-      : "";
+  const classesDisplay = formatClassesLabel(derived, activeChar.level, "Escolha uma Classe");
+  const casters = sc.casters || [];
 
   return (
     <>
@@ -120,8 +118,7 @@ export function SummarySidebar() {
           <div className="summary-char-sub">
             Nível {activeChar.level} &middot; {raceDisplay}
             <br />
-            {clsDisplay}
-            {scDisplay}
+            {classesDisplay}
           </div>
           <div className="summary-kv-grid">
             <div className="summary-stat">
@@ -162,18 +159,34 @@ export function SummarySidebar() {
         {sc.enabled && (
           <div className="summary-card">
             <div className="summary-title">Conjuração</div>
-            <div className="summary-kv-grid">
-              <div className="summary-stat">
-                <div className="val">{sc.saveDC}</div>
-                <div className="lbl">CD Magia</div>
+            {casters.length > 1 ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "12px" }}>
+                {casters.map((c) => {
+                  const clsObj = R.getClassById(c.classId);
+                  return (
+                    <div key={c.classId} className="sheet-line-row">
+                      <span>{clsObj ? I.tClassName(clsObj) : c.className}</span>
+                      <strong>
+                        CD {c.saveDC} • {R.formatMod(c.attackBonus)}
+                      </strong>
+                    </div>
+                  );
+                })}
               </div>
-              <div className="summary-stat">
-                <div className="val">
-                  {sc.attackBonus !== null ? R.formatMod(sc.attackBonus) : "-"}
+            ) : (
+              <div className="summary-kv-grid">
+                <div className="summary-stat">
+                  <div className="val">{sc.saveDC}</div>
+                  <div className="lbl">CD Magia</div>
                 </div>
-                <div className="lbl">Ataque</div>
+                <div className="summary-stat">
+                  <div className="val">
+                    {sc.attackBonus !== null ? R.formatMod(sc.attackBonus) : "-"}
+                  </div>
+                  <div className="lbl">Ataque</div>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         )}
 
@@ -189,9 +202,7 @@ export function SummarySidebar() {
           </div>
           <div className="sheet-line-row">
             <span>Dado de Vida</span>
-            <strong>
-              {activeChar.level}d{derived.cls?.hd || 8}
-            </strong>
+            <strong>{derived.hitDiceDisplay || `${activeChar.level}d${derived.cls?.hd || 8}`}</strong>
           </div>
         </div>
 
