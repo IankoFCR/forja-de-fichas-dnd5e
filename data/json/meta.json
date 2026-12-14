@@ -13,6 +13,7 @@
     "CoS",
     "DC",
     "DMG",
+    "DMTuz",
     "DSotDQ",
     "EEPC",
     "EET",
@@ -26,6 +27,7 @@
     "IDRotF",
     "IMR",
     "JttRC",
+    "KP",
     "KftGV",
     "LLK",
     "LMoP",
@@ -62,7 +64,7 @@
     "Xyleff"
   ],
   "counts": {
-    "races": 233,
+    "races": 237,
     "classes": 25,
     "subclasses": 170,
     "backgrounds": 96,
