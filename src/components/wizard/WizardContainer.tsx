@@ -3,8 +3,8 @@ import { WIZARD_STEPS } from "../../domain/wizardHelpers";
 import { FinalSheet } from "../sheet/FinalSheet";
 import { Step1Concept } from "./Step1Concept";
 import { Step2Race } from "./Step2Race";
-import { Step3Class } from "./Step3Class";
-import { Step4Background } from "./Step4Background";
+import { Step3Background } from "./Step3Background";
+import { Step4Class } from "./Step4Class";
 import { Step5AbilitiesHp } from "./Step5AbilitiesHp";
 import { Step6Proficiencies } from "./Step6Proficiencies";
 import { Step7Equipment } from "./Step7Equipment";
@@ -18,9 +18,9 @@ export function WizardStepContent({ stepId }: { stepId: number }) {
     case 2:
       return <Step2Race />;
     case 3:
-      return <Step3Class />;
+      return <Step3Background />;
     case 4:
-      return <Step4Background />;
+      return <Step4Class />;
     case 5:
       return <Step5AbilitiesHp />;
     case 6:
