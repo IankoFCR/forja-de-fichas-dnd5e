@@ -144,7 +144,13 @@ export function Step6Proficiencies() {
 
   // Tools
   const toolClassSource = derived.classes?.length ? derived.classes : cls;
-  const fixedTools = R.getFixedTools(toolClassSource, derived.bg);
+  const raceTool = R.getResolvedRaceTool(activeChar, derived.race);
+  const fixedTools = [
+    ...new Set([
+      ...(raceTool ? [raceTool] : []),
+      ...R.getFixedTools(toolClassSource, derived.bg),
+    ]),
+  ];
   const fixedToolSet = new Set(fixedTools.map((t) => t.toLowerCase()));
   const toolSlots = R.getGrantedToolChoices(toolClassSource, derived.bg);
   const grantedToolPicks = toolSlots.map((_, i) => activeChar.toolProficiencies?.[i] || "");
@@ -401,7 +407,7 @@ export function Step6Proficiencies() {
         </div>
 
         <div style={{ marginBottom: "10px" }}>
-          <div className="field-label">Ferramentas Automáticas (Classe / Antecedente)</div>
+          <div className="field-label">Ferramentas Automáticas (Raça / Classe / Antecedente)</div>
           <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
             {fixedTools.length > 0 ? (
               fixedTools.map((t) => (

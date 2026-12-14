@@ -21,6 +21,8 @@ export function Step2Race() {
 
   const [raceSearchInput, setRaceSearchInput] = useState("");
   const [raceSearch, setRaceSearch] = useState("");
+  const [raceFeatSearchInput, setRaceFeatSearchInput] = useState("");
+  const [raceFeatSearch, setRaceFeatSearch] = useState("");
   const [raceSource, setRaceSource] = useState("ALL");
   const [raceTab, setRaceTab] = useState<"base" | "subrace">("base");
   const [selectedBaseRace, setSelectedBaseRace] = useState<string | null>(null);
@@ -40,6 +42,16 @@ export function Step2Race() {
     const t = setTimeout(() => setSubraceSearch(subraceSearchInput), 150);
     return () => clearTimeout(t);
   }, [subraceSearchInput]);
+
+  useEffect(() => {
+    const t = setTimeout(() => setRaceFeatSearch(raceFeatSearchInput), 150);
+    return () => clearTimeout(t);
+  }, [raceFeatSearchInput]);
+
+  const allFeats = useMemo(
+    () => R.getData().feats.filter((f) => R.matchesSourceFilter(f, activeChar.sourceFilter)),
+    [activeChar.sourceFilter]
+  );
 
   const allRaces = useMemo(
     () => R.getData().races.filter((r) => R.matchesSourceFilter(r, activeChar.sourceFilter)),
@@ -102,6 +114,10 @@ export function Step2Race() {
         raceId: group.variants[0].id,
         raceChoiceBonuses: [],
         raceSkillChoices: [],
+        raceFeatChoice: null,
+        raceSizeChoice: "",
+        raceCantripChoice: "",
+        raceToolChoice: "",
         tashaPicks: { plus2: "", plus1a: "", plus1b: "", plus1c: "" },
       }));
     }
@@ -114,6 +130,10 @@ export function Step2Race() {
       raceId,
       raceChoiceBonuses: [],
       raceSkillChoices: [],
+      raceFeatChoice: null,
+      raceSizeChoice: "",
+      raceCantripChoice: "",
+      raceToolChoice: "",
       tashaPicks: { plus2: "", plus1a: "", plus1b: "", plus1c: "" },
     }));
   };
@@ -182,6 +202,43 @@ export function Step2Race() {
     const clsSkills = new Set((activeChar.skillProficiencies || []).map((s) => s.toLowerCase()));
     const overlapExternalSkills = skillSlice.some((s) => s && (bgSkills.has(s) || clsSkills.has(s)));
 
+    const grantsFeat = R.raceGrantsFeat(selectedRace);
+    const raceFeatChoice = activeChar.raceFeatChoice || null;
+    const featSearchQ = normSearch(raceFeatSearch).trim();
+    const filteredFeats = grantsFeat
+      ? allFeats.filter((f) => {
+          if (!featSearchQ) return true;
+          const fOut = I.tFeat(f);
+          return (
+            normSearch(fOut.name).includes(featSearchQ) ||
+            normSearch(f.name).includes(featSearchQ) ||
+            normSearch(fOut.description).includes(featSearchQ)
+          );
+        })
+      : [];
+    const chosenRaceFeat =
+      grantsFeat && raceFeatChoice?.featId ? R.getFeatById(raceFeatChoice.featId) : null;
+    const chosenRaceFeatOut = chosenRaceFeat ? I.tFeat(chosenRaceFeat) : null;
+    const chosenRaceFeatPrereq = chosenRaceFeat?.prerequisite
+      ? R.evaluateFeatPrerequisite(chosenRaceFeat, activeChar, derived)
+      : null;
+
+    const raceCantripCfg = R.getRaceCantripConfig(selectedRace);
+    const eligibleRaceCantrips = raceCantripCfg
+      ? R.getEligibleRaceCantrips(selectedRace, activeChar.sourceFilter)
+      : [];
+    const selectedRaceCantrip = raceCantripCfg
+      ? eligibleRaceCantrips.find((sp) => sp.id === activeChar.raceCantripChoice) || null
+      : null;
+
+    const raceToolCfg = R.getRaceToolConfig(selectedRace);
+    const selectedRaceTool = R.getResolvedRaceTool(activeChar, selectedRace);
+
+    const hasSizeChoice = Array.isArray(selectedRace.size) && selectedRace.size.length > 1;
+    const sizeBadgeText = hasSizeChoice
+      ? I.tSize([derived.size])
+      : I.tSize(selectedRace.size);
+
     return (
       <div className="detail-box">
         <div className="card-top" style={{ marginBottom: "8px" }}>
@@ -189,7 +246,7 @@ export function Step2Race() {
           <BookBadge source={selectedRace.source} extraClass="badge-gold" />
         </div>
         <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginBottom: "12px" }}>
-          <span className="badge">Tamanho: {I.tSize(selectedRace.size)}</span>
+          <span className="badge">Tamanho: {sizeBadgeText}</span>
           <span className="badge">Desloc.: {I.tSpeed(selectedRace.speedText)}</span>
           {selectedRace.darkvision > 0 && (
             <span className="badge badge-blue">
@@ -436,6 +493,327 @@ export function Step2Race() {
                 message="Uma das perícias escolhidas já vem do Antecedente ou da Classe."
               />
             )}
+          </div>
+        )}
+
+        {hasSizeChoice && (
+          <div
+            style={{
+              background: "var(--bg-input)",
+              padding: "10px",
+              borderRadius: "var(--radius-sm)",
+              border: "1px solid var(--border-subtle)",
+              marginBottom: "10px",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: "8px",
+                flexWrap: "wrap",
+              }}
+            >
+              <span style={{ fontSize: "12px", color: "var(--text-secondary)" }}>
+                Tamanho do personagem à escolha:
+              </span>
+              <div style={{ display: "flex", gap: "6px" }}>
+                {selectedRace.size.map((sz) => {
+                  const isActive = derived.size === sz;
+                  return (
+                    <button
+                      key={sz}
+                      type="button"
+                      className={`btn btn-sm ${isActive ? "btn-primary" : "btn-secondary"}`}
+                      data-race-size-choice={sz}
+                      onClick={() =>
+                        updateActiveChar((prev) => ({ ...prev, raceSizeChoice: sz }))
+                      }
+                    >
+                      {I.tSize([sz])} ({sz})
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {grantsFeat && (
+          <div
+            data-race-feat-section="true"
+            style={{
+              background: "var(--bg-input)",
+              padding: "10px",
+              borderRadius: "var(--radius-sm)",
+              border: "1px solid var(--border-subtle)",
+              marginBottom: "10px",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: "8px",
+                marginBottom: "8px",
+                flexWrap: "wrap",
+              }}
+            >
+              <strong style={{ fontSize: "12.5px" }}>Talento Racial (Nv. 1)</strong>
+              <span className={`badge ${chosenRaceFeat ? "badge-green" : "badge-gold"}`}>
+                {chosenRaceFeat ? "Selecionado" : "Obrigatório escolher 1"}
+              </span>
+            </div>
+
+            <input
+              type="search"
+              aria-label="Filtrar talentos raciais"
+              placeholder="Filtrar talentos..."
+              value={raceFeatSearchInput}
+              data-race-feat-search="true"
+              style={{ marginBottom: "8px" }}
+              onChange={(e) => setRaceFeatSearchInput(e.target.value)}
+            />
+
+            <select
+              data-race-feat-select="true"
+              aria-label="Talento racial (1º nível)"
+              value={raceFeatChoice?.featId || ""}
+              onChange={(e) => {
+                const featId = e.target.value;
+                updateActiveChar((prev) => ({
+                  ...prev,
+                  raceFeatChoice: featId ? { featId, featAbility: "", featWeapons: [] } : null,
+                }));
+              }}
+            >
+              <option value="">-- Escolha um Talento ({filteredFeats.length}) --</option>
+              {filteredFeats.map((f) => {
+                const fOut = I.tFeat(f);
+                const prereqStatus = f.prerequisite
+                  ? R.evaluateFeatPrerequisite(f, activeChar, derived)
+                  : null;
+                const reqTag = fOut.prerequisite
+                  ? ` [${
+                      prereqStatus?.status === "met"
+                        ? "✓ "
+                        : prereqStatus?.status === "unmet"
+                          ? "✗ "
+                          : ""
+                    }Req: ${fOut.prerequisite}]`
+                  : "";
+                return (
+                  <option key={f.id} value={f.id}>
+                    {fOut.name} ({f.source})
+                    {reqTag}
+                  </option>
+                );
+              })}
+            </select>
+
+            {chosenRaceFeat && chosenRaceFeatOut && (
+              <div
+                style={{
+                  marginTop: "8px",
+                  fontSize: "12px",
+                  color: "var(--text-secondary)",
+                }}
+              >
+                {chosenRaceFeatOut.prerequisite && (
+                  chosenRaceFeatPrereq?.status === "met" ? (
+                    <div style={{ marginBottom: "6px" }}>
+                      <span className="badge badge-green">
+                        ✓ Pré-requisito atendido: {chosenRaceFeatOut.prerequisite}
+                      </span>
+                    </div>
+                  ) : chosenRaceFeatPrereq?.status === "unmet" ? (
+                    <InlineWarning
+                      message={`Pré-requisito não atendido: ${chosenRaceFeatOut.prerequisite}`}
+                    />
+                  ) : (
+                    <div style={{ color: "var(--accent-gold)", marginBottom: "4px" }}>
+                      Pré-requisito (verificação manual): {chosenRaceFeatOut.prerequisite}
+                    </div>
+                  )
+                )}
+
+                {chosenRaceFeat.ability && (
+                  <div style={{ marginBottom: "6px" }}>
+                    <label className="field-label">
+                      Bônus de atributo do talento (+{chosenRaceFeat.ability.amount})
+                    </label>
+                    <select
+                      data-race-feat-ability="true"
+                      aria-label="Bônus de atributo do talento racial"
+                      style={{ width: "180px" }}
+                      value={
+                        raceFeatChoice?.featAbility ||
+                        (chosenRaceFeat.ability.options.length === 1
+                          ? chosenRaceFeat.ability.options[0]
+                          : "")
+                      }
+                      onChange={(e) => {
+                        const ab = e.target.value as AbilityKey | "";
+                        updateActiveChar((prev) => ({
+                          ...prev,
+                          raceFeatChoice: prev.raceFeatChoice
+                            ? { ...prev.raceFeatChoice, featAbility: ab }
+                            : null,
+                        }));
+                      }}
+                    >
+                      <option value="">-- Escolher --</option>
+                      {chosenRaceFeat.ability.options.map((ab) => (
+                        <option key={ab} value={ab}>
+                          {R.ABILITY_LABELS[ab]?.pt || ab.toUpperCase()} (+
+                          {chosenRaceFeat.ability!.amount})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                {chosenRaceFeat.name === "Weapon Master" && (() => {
+                  const baseWeapons = (R.getData().items || [])
+                    .filter(
+                      (it) =>
+                        it.category === "weapon" &&
+                        (!it.rarity || it.rarity === "none") &&
+                        (it.weaponCategory === "simple" || it.weaponCategory === "martial") &&
+                        R.matchesSourceFilter(it.source || "", activeChar.sourceFilter)
+                    )
+                    .sort((a, b) => a.name.localeCompare(b.name));
+                  const selectedWeapons = Array.isArray(raceFeatChoice?.featWeapons)
+                    ? raceFeatChoice!.featWeapons
+                    : [];
+                  return (
+                    <div style={{ marginBottom: "8px" }}>
+                      <label className="field-label">
+                        4 armas proficientes (Weapon Master)
+                      </label>
+                      <div className="grid-2-sm">
+                        {[0, 1, 2, 3].map((slotIdx) => {
+                          const curVal = selectedWeapons[slotIdx] || "";
+                          return (
+                            <select
+                              key={slotIdx}
+                              data-race-feat-weapon-slot={slotIdx}
+                              aria-label={`Arma proficiente #${slotIdx + 1} do talento racial Weapon Master`}
+                              value={curVal}
+                              onChange={(e) => {
+                                const wId = e.target.value;
+                                updateActiveChar((prev) => {
+                                  if (!prev.raceFeatChoice) return prev;
+                                  const list = Array.isArray(prev.raceFeatChoice.featWeapons)
+                                    ? [...prev.raceFeatChoice.featWeapons]
+                                    : ["", "", "", ""];
+                                  list[slotIdx] = wId;
+                                  return {
+                                    ...prev,
+                                    raceFeatChoice: { ...prev.raceFeatChoice, featWeapons: list },
+                                  };
+                                });
+                              }}
+                            >
+                              <option value="">-- Arma {slotIdx + 1} --</option>
+                              {baseWeapons.map((w) => (
+                                <option key={w.id} value={w.id}>
+                                  {I.tItem(w).name}
+                                </option>
+                              ))}
+                            </select>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                <div className="trait-text">{chosenRaceFeatOut.description}</div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {raceCantripCfg && (
+          <div
+            style={{
+              background: "var(--bg-input)",
+              padding: "10px",
+              borderRadius: "var(--radius-sm)",
+              border: "1px solid var(--border-subtle)",
+              marginBottom: "10px",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: "8px",
+                marginBottom: "6px",
+                flexWrap: "wrap",
+              }}
+            >
+              <strong style={{ fontSize: "12.5px" }}>Truque Racial à Escolha</strong>
+              <span className="badge">Conjuração: {raceCantripCfg.abilityLabel}</span>
+            </div>
+            <select
+              data-race-cantrip-select="true"
+              aria-label="Truque racial à escolha"
+              value={selectedRaceCantrip?.id || ""}
+              onChange={(e) =>
+                updateActiveChar((prev) => ({ ...prev, raceCantripChoice: e.target.value }))
+              }
+            >
+              <option value="">-- Escolher Truque ({eligibleRaceCantrips.length}) --</option>
+              {eligibleRaceCantrips.map((sp) => (
+                <option key={sp.id} value={sp.id}>
+                  {I.tSpell(sp).name} ({sp.source})
+                </option>
+              ))}
+            </select>
+            {selectedRaceCantrip && (
+              <div
+                className="trait-text"
+                style={{ marginTop: "6px", fontSize: "12px", color: "var(--text-secondary)" }}
+              >
+                {I.tSpell(selectedRaceCantrip).description}
+              </div>
+            )}
+          </div>
+        )}
+
+        {raceToolCfg && (
+          <div
+            style={{
+              background: "var(--bg-input)",
+              padding: "10px",
+              borderRadius: "var(--radius-sm)",
+              border: "1px solid var(--border-subtle)",
+              marginBottom: "10px",
+            }}
+          >
+            <div style={{ fontSize: "12px", marginBottom: "6px", color: "var(--text-secondary)" }}>
+              <strong>{raceToolCfg.label}</strong> — proficiência à escolha:
+            </div>
+            <select
+              data-race-tool-select="true"
+              aria-label={raceToolCfg.label}
+              value={selectedRaceTool}
+              onChange={(e) =>
+                updateActiveChar((prev) => ({ ...prev, raceToolChoice: e.target.value }))
+              }
+            >
+              <option value="">-- Escolher Ferramenta / Instrumento --</option>
+              {raceToolCfg.options.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
           </div>
         )}
 
