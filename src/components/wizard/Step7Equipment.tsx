@@ -613,7 +613,7 @@ export function Step7Equipment() {
                 </>
               ) : (
                 <p className="muted">
-                  Selecione uma Classe na Etapa 3 para ver a fórmula de Ouro Inicial.
+                  Selecione uma Classe na Etapa 4 para ver a fórmula de Ouro Inicial.
                 </p>
               )}
             </div>

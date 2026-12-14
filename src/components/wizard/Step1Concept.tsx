@@ -106,9 +106,9 @@ export function Step1Concept() {
                 <button
                   type="button"
                   className="btn btn-sm btn-secondary"
-                  onClick={() => setStep(3)}
+                  onClick={() => setStep(4)}
                 >
-                  Ajustar níveis na Etapa 3
+                  Ajustar níveis na Etapa 4
                 </button>
               </div>
             ) : (

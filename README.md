@@ -3,7 +3,7 @@
 Criador de fichas de personagens para **D&D 5e (regras 2014)** construído com **React, Vite e TypeScript**, 100% *client-side* e compatível com hospedagem estática gratuita no **GitHub Pages**.
 
 ## Funcionalidades
-- **Assistente em 10 etapas:** Conceito & Nível (1–20), Raça, Classe & Subclasse, Antecedente, Atributos & PV, Proficiências, Equipamento, Magias, Personalidade e Ficha Final.
+- **Assistente em 10 etapas:** Conceito & Nível (1–20), Raça, Antecedente, Classe & Subclasse, Atributos & PV, Proficiências, Equipamento, Magias, Personalidade e Ficha Final.
 - **Cálculos automáticos:** modificadores, bônus de proficiência, PV (Média ou Rolagem por nível), CA (armaduras, escudos e defesas sem armadura), salvaguardas, 18 perícias (incluindo Especialização e Versatilidade), ataques com armas, Maestria de Armas e espaços de magia / CD / bônus de ataque.
 - **Métodos de atributos:** Point Buy (27 pts), Standard Array, Rolagem 4d6 (descarta menor) e Manual.
 - **Bilíngue (PT-BR / EN) & Tema Claro/Escuro:** tradução de raças, classes, subclasses, antecedentes, talentos, itens e magias com alternância rápida no topo.

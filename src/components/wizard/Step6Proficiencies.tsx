@@ -183,7 +183,7 @@ export function Step6Proficiencies() {
               Especialização (2x): {(activeChar.skillExpertise || []).length} / {maxExpertise}
             </span>
           ) : (
-            <span className="badge">Perícias escolhidas na Etapa 3 (Classe)</span>
+            <span className="badge">Perícias escolhidas na Etapa 4 (Classe)</span>
           )}
         </div>
         <p className="text-secondary" style={{ fontSize: "12.5px", marginBottom: "12px" }}>
