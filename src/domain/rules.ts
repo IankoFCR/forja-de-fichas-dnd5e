@@ -2827,7 +2827,29 @@ export function getSizeCarryingMultiplier(size: string): number {
   return 1;
 }
 
-export function computeEncumbrance(char: Character, strScore: number, size: string) {
+export function hasOneSizeLargerCarryingTrait(race: Race | null | undefined): boolean {
+  if (!race?.traits) return false;
+  return race.traits.some((t) =>
+    /count as one size larger when determining your carrying capacity/i.test(t.text || "")
+  );
+}
+
+export function hasDoubledCarryingSubclassChoice(
+  subclassChoices: ResolvedSubclassChoice[] | undefined
+): boolean {
+  if (!subclassChoices?.length) return false;
+  return subclassChoices.some((sc) =>
+    /carrying capacity is doubled/i.test(sc.option?.text || "")
+  );
+}
+
+export function computeEncumbrance(
+  char: Character,
+  strScore: number,
+  size: string,
+  race: Race | null = null,
+  subclassChoices: ResolvedSubclassChoice[] = []
+) {
   let itemsWeightLb = 0;
   for (const item of char.equipment || []) {
     const w = parseItemWeightLb(item.weight);
@@ -2845,7 +2867,13 @@ export function computeEncumbrance(char: Character, strScore: number, size: stri
     Math.max(0, Number(c.cp) || 0);
   const coinsWeightLb = Math.round((totalCoins / 50) * 100) / 100;
   const totalWeightLb = Math.round((itemsWeightLb + coinsWeightLb) * 100) / 100;
-  const capacityLb = Math.max(0, Math.round(strScore * 15 * getSizeCarryingMultiplier(size) * 100) / 100);
+  const traitMult =
+    (hasOneSizeLargerCarryingTrait(race) ? 2 : 1) *
+    (hasDoubledCarryingSubclassChoice(subclassChoices) ? 2 : 1);
+  const capacityLb = Math.max(
+    0,
+    Math.round(strScore * 15 * getSizeCarryingMultiplier(size) * traitMult * 100) / 100
+  );
 
   return {
     itemsWeightLb,
@@ -3072,7 +3100,7 @@ export function computeDerived(char: Character): DerivedCharacter {
       selectedIds: masterySelectedIds,
       weapons: masteryWeapons,
     },
-    encumbrance: computeEncumbrance(char, abilities.str.total, size),
+    encumbrance: computeEncumbrance(char, abilities.str.total, size, race, subclassChoices),
     attunement: computeAttunement(char),
   };
 }

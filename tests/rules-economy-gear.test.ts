@@ -273,6 +273,37 @@ describe("DND_RULES - Moedas, Equipamento e Maestria de Armas", () => {
       expect(R.computeEncumbrance(char, 10, "L").capacityLb).toBe(300);
     });
 
+    it("aplica traços de carga (Powerful Build e Aspecto da Besta: Urso)", () => {
+      const goliath = R.getData().races.find((r) =>
+        (r.traits || []).some((t) => t.name === "Powerful Build")
+      )!;
+      expect(goliath).toBeTruthy();
+
+      const goliathChar = createDefaultCharacter({
+        raceId: goliath.id,
+        baseAbilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
+      });
+      const derivedGoliath = R.computeDerived(goliathChar);
+      expect(derivedGoliath.encumbrance.capacityLb).toBe(
+        derivedGoliath.abilities.str.total * 15 * 2
+      );
+
+      const barb = R.getClassById("barbarian__phb")!;
+      const totem = barb.subclasses.find((s) => s.name.toLowerCase().includes("totem"))!;
+      const bearBarb = createDefaultCharacter({
+        level: 6,
+        raceId: goliath.id,
+        classId: barb.id,
+        subclassId: totem.id,
+        subclassChoices: { "aspect-of-the-beast": ["bear"] },
+        baseAbilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
+      });
+      const derivedBear = R.computeDerived(bearBarb);
+      expect(derivedBear.encumbrance.capacityLb).toBe(
+        derivedBear.abilities.str.total * 15 * 4
+      );
+    });
+
     it("conta itens sintonizados e sinaliza quando ultrapassa o limite de 3", () => {
       const makeAttuned = (n: number, attuned: boolean) => ({
         uid: `att-${n}`,
