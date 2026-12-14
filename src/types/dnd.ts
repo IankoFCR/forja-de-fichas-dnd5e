@@ -118,6 +118,12 @@ export interface CharacterClassEntry {
   skillProficiencies?: string[];
 }
 
+export interface RaceFeatChoice {
+  featId: string;
+  featAbility?: AbilityKey | "";
+  featWeapons?: string[];
+}
+
 export interface Character {
   id: string;
   updatedAt: number;
@@ -134,6 +140,10 @@ export interface Character {
   raceChoiceBonuses: AbilityKey[];
   raceSkillChoices: string[];
   raceLanguageChoices: string[];
+  raceFeatChoice: RaceFeatChoice | null;
+  raceSizeChoice: string;
+  raceCantripChoice: string;
+  raceToolChoice: string;
   classId: string;
   subclassId: string;
   subclassChoices: Record<string, string[]>;
@@ -510,6 +520,8 @@ export interface ComputedWeapon extends EquipmentItem {
 
 export interface DerivedCharacter {
   race: Race | null;
+  size: string;
+  raceCantrip: Spell | null;
   cls: ClassDef | null;
   subclass: SubclassDef | null;
   classes: DerivedClassInfo[];
@@ -522,7 +534,7 @@ export interface DerivedCharacter {
   bg: Background | null;
   profBonus: number;
   abilities: Record<AbilityKey, AbilityBreakdown>;
-  feats: Array<{ level: number; feat: Feat; classId?: string; className?: string; choice?: AsiChoice }>;
+  feats: Array<{ level: number; feat: Feat; source?: "race" | "class"; classId?: string; className?: string; choice?: AsiChoice }>;
   maxHp: number;
   ac: number;
   initiative: number;

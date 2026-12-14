@@ -984,6 +984,121 @@ function getBaseAbilitiesForChar(char: Character): AbilityScores {
   return out;
 }
 
+export function raceGrantsFeat(race: Race | null | undefined): boolean {
+  if (!race) return false;
+  if (
+    race.id === "human-variant__phb" ||
+    race.id === "custom-lineage-darkvision__tce" ||
+    race.id === "custom-lineage-skill-proficiency__tce"
+  ) {
+    return true;
+  }
+  return (race.traits || []).some(
+    (t) =>
+      t.name.toLowerCase() === "feat" &&
+      /gain one feat/i.test(t.text || "")
+  );
+}
+
+export interface RaceCantripConfig {
+  listClass?: string;
+  fixedNames?: string[];
+  abilityLabel: string;
+}
+
+export function getRaceCantripConfig(race: Race | null | undefined): RaceCantripConfig | null {
+  if (!race) return null;
+  switch (race.id) {
+    case "elf-high__phb":
+    case "half-elf-variant-moon-elf-or-sun-elf-descent-cantrip__scag":
+      return { listClass: "Wizard", abilityLabel: "Inteligência" };
+    case "kobold-draconic-sorcery__mpmm":
+      return { listClass: "Sorcerer", abilityLabel: "INT, SAB ou CAR (à escolha)" };
+    case "astral-elf__aag":
+      return {
+        fixedNames: ["Dancing Lights", "Light", "Sacred Flame"],
+        abilityLabel: "INT, SAB ou CAR (à escolha)",
+      };
+    default:
+      return null;
+  }
+}
+
+export function getEligibleRaceCantrips(
+  race: Race | null | undefined,
+  sourceFilter: Character["sourceFilter"] = "ALL"
+): Spell[] {
+  const cfg = getRaceCantripConfig(race);
+  if (!cfg) return [];
+  const spells = getData().spells || [];
+  const fixedSet = cfg.fixedNames ? new Set(cfg.fixedNames.map((n) => n.toLowerCase())) : null;
+  return spells
+    .filter((sp) => {
+      if (sp.level !== 0) return false;
+      if (!matchesSourceFilter(sp, sourceFilter)) return false;
+      if (fixedSet) return fixedSet.has((sp.name || "").toLowerCase());
+      if (cfg.listClass) return (sp.classes || []).includes(cfg.listClass);
+      return false;
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export interface RaceToolConfig {
+  label: string;
+  options: string[];
+}
+
+export function getRaceToolConfig(race: Race | null | undefined): RaceToolConfig | null {
+  if (!race) return null;
+  if (
+    race.id === "dwarf-hill__phb" ||
+    race.id === "dwarf-mountain__phb" ||
+    race.id === "dwarf-duergar__mtf" ||
+    race.id === "dwarf-mark-of-warding__erlw"
+  ) {
+    return {
+      label: "Ferramenta de Artesão (Anão)",
+      options: ["Smith's tools", "Brewer's supplies", "Mason's tools"],
+    };
+  }
+  if (race.id === "human-mark-of-making__erlw") {
+    return {
+      label: "Ferramenta de Artesão (Marca da Criação)",
+      options: TOOLS.artisan,
+    };
+  }
+  if (race.id === "satyr__mot" || race.id === "satyr__mpmm") {
+    return {
+      label: "Instrumento Musical (Sátiro)",
+      options: TOOLS.instrument,
+    };
+  }
+  return null;
+}
+
+export function getResolvedRaceTool(char: Character, race: Race | null | undefined): string {
+  const cfg = getRaceToolConfig(race);
+  const picked = (char?.raceToolChoice || "").trim();
+  if (!cfg || !picked) return "";
+  const match = cfg.options.find((opt) => opt.toLowerCase() === picked.toLowerCase());
+  return match || "";
+}
+
+export function resolveRaceSize(char: Character, race: Race | null | undefined): string {
+  const sizes = Array.isArray(race?.size) ? race!.size.filter(Boolean) : [];
+  if (sizes.length === 0) return "M";
+  const picked = (char?.raceSizeChoice || "").trim();
+  if (picked && sizes.includes(picked)) return picked;
+  return sizes[0];
+}
+
+export function resolveRaceCantrip(char: Character, race: Race | null | undefined): Spell | null {
+  const picked = (char?.raceCantripChoice || "").trim();
+  if (!picked) return null;
+  const eligible = getEligibleRaceCantrips(race, char?.sourceFilter ?? "ALL");
+  return eligible.find((sp) => sp.id === picked) || null;
+}
+
 export interface ParsedRaceAbilityInfo {
   fixed: Partial<Record<AbilityKey, number>>;
   choose: { from: AbilityKey[]; count: number; amount: number } | null;
@@ -1129,14 +1244,34 @@ export function getUnlockedAsiLevels(cls: ClassDef | null | undefined, level: nu
 interface ComputedFeatEntry {
   level: number;
   feat: Feat;
+  source?: "race" | "class";
   classId?: string;
   className?: string;
   choice?: AsiChoice;
 }
 
-function getAsiBonusesAndFeats(char: Character, resolvedClasses: ResolvedClassEntry[]) {
+function getAsiBonusesAndFeats(char: Character, race: Race | null, resolvedClasses: ResolvedClassEntry[]) {
   const bonuses: AbilityScores = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
   const feats: ComputedFeatEntry[] = [];
+
+  if (raceGrantsFeat(race) && char.raceFeatChoice?.featId) {
+    const feat = getFeatById(char.raceFeatChoice.featId);
+    if (feat) {
+      const choice: AsiChoice = {
+        type: "feat",
+        featId: feat.id,
+        featAbility: char.raceFeatChoice.featAbility,
+        featWeapons: char.raceFeatChoice.featWeapons,
+      };
+      feats.push({ level: 1, feat, source: "race", choice });
+      if (feat.ability) {
+        const ab = char.raceFeatChoice.featAbility || (feat.ability.options.length === 1 ? feat.ability.options[0] : "");
+        if (ab && ABILITY_KEYS.includes(ab)) {
+          bonuses[ab] += Number(feat.ability.amount || 1);
+        }
+      }
+    }
+  }
 
   for (const rc of resolvedClasses) {
     const unlocked = getUnlockedAsiLevels(rc.cls, rc.level);
@@ -1153,7 +1288,7 @@ function getAsiBonusesAndFeats(char: Character, resolvedClasses: ResolvedClassEn
       if (choice.type === "feat" && choice.featId) {
         const feat = getFeatById(choice.featId);
         if (feat) {
-          feats.push({ level: lvl, feat, classId: rc.cls.id, className: rc.cls.name, choice });
+          feats.push({ level: lvl, feat, source: "class", classId: rc.cls.id, className: rc.cls.name, choice });
           if (feat.ability) {
             const ab = choice.featAbility || (feat.ability.options.length === 1 ? feat.ability.options[0] : "");
             if (ab && ABILITY_KEYS.includes(ab)) {
@@ -1187,7 +1322,7 @@ function getAsiBonusesAndFeats(char: Character, resolvedClasses: ResolvedClassEn
 function computeAbilities(char: Character, race: Race | null, resolvedClasses: ResolvedClassEntry[]) {
   const base = getBaseAbilitiesForChar(char);
   const raceB = getRaceBonuses(char, race);
-  const { bonuses: asiB, feats } = getAsiBonusesAndFeats(char, resolvedClasses);
+  const { bonuses: asiB, feats } = getAsiBonusesAndFeats(char, race, resolvedClasses);
 
   const barbLevel = resolvedClasses.find((rc) => rc.cls.name === "Barbarian")?.level || 0;
   const breakdown = {} as Record<AbilityKey, AbilityBreakdown>;
@@ -2519,6 +2654,8 @@ export function getExpertiseConfig(classes: DerivedClassInfo[]): {
 
 export function computeDerived(char: Character): DerivedCharacter {
   const race = getRaceById(char.raceId);
+  const size = resolveRaceSize(char, race);
+  const raceCantrip = resolveRaceCantrip(char, race);
   const resolvedClasses = resolveCharacterClassEntries(char);
   const primary = resolvedClasses[0] || null;
   const cls = primary?.cls || null;
@@ -2683,6 +2820,8 @@ export function computeDerived(char: Character): DerivedCharacter {
 
   return {
     race,
+    size,
+    raceCantrip,
     cls,
     subclass,
     classes: derivedClasses,
