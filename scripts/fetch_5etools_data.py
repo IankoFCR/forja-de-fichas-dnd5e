@@ -1315,6 +1315,63 @@ def resolve_item_entries(raw_entries, it, item_entry_map):
     return resolved
 
 
+CONSUMABLE_ITEM_TYPES = {"potion", "scroll", "ammunition"}
+
+RARITY_SUGGESTED_PRICING = {
+    "common": {"gp": 100, "range": "50–100 gp", "consumable_gp": 50, "consumable_range": "25–50 gp"},
+    "uncommon": {"gp": 500, "range": "101–500 gp", "consumable_gp": 250, "consumable_range": "50–250 gp"},
+    "rare": {"gp": 5000, "range": "501–5.000 gp", "consumable_gp": 2500, "consumable_range": "250–2.500 gp"},
+    "very rare": {"gp": 50000, "range": "5.001–50.000 gp", "consumable_gp": 25000, "consumable_range": "2.500–25.000 gp"},
+    "legendary": {"gp": 100000, "range": "50.001+ gp", "consumable_gp": 50000, "consumable_range": "25.000+ gp"},
+}
+
+_MUNDANE_PRICES_CACHE = None
+
+
+def load_mundane_prices():
+    global _MUNDANE_PRICES_CACHE
+    if _MUNDANE_PRICES_CACHE is not None:
+        return _MUNDANE_PRICES_CACHE
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mundane_prices.json")
+    if os.path.exists(p):
+        with open(p, "r", encoding="utf-8") as f:
+            _MUNDANE_PRICES_CACHE = json.load(f)
+    else:
+        _MUNDANE_PRICES_CACHE = {}
+    return _MUNDANE_PRICES_CACHE
+
+
+def apply_suggested_pricing(entry):
+    """Preenche metadados opcionais de preço sugerido para itens sem valor oficial."""
+    for key in ("suggestedValue", "suggestedValueCp", "priceRange", "priceSource"):
+        entry.pop(key, None)
+
+    val = (entry.get("value") or "").strip()
+    if val and val != "-":
+        return entry
+
+    mundane_prices = load_mundane_prices()
+    ref = mundane_prices.get(entry.get("id"))
+    if ref:
+        entry["suggestedValue"] = ref["value"]
+        entry["suggestedValueCp"] = int(ref["cp"])
+        entry["priceSource"] = ref.get("source", "reference")
+        return entry
+
+    rarity = (entry.get("rarity") or "none").strip().lower()
+    tier = RARITY_SUGGESTED_PRICING.get(rarity)
+    if tier:
+        is_consumable = (entry.get("type") or "").strip().lower() in CONSUMABLE_ITEM_TYPES
+        gp = tier["consumable_gp"] if is_consumable else tier["gp"]
+        price_range = tier["consumable_range"] if is_consumable else tier["range"]
+        entry["suggestedValue"] = f"{gp} gp"
+        entry["suggestedValueCp"] = gp * 100
+        entry["priceRange"] = price_range
+        entry["priceSource"] = "dmg-xge"
+
+    return entry
+
+
 def normalize_item_obj(it, is_homebrew=False, item_entry_map=None):
     name = it.get("name", "")
     source = it.get("source", "PHB")
@@ -1418,7 +1475,7 @@ def normalize_item_obj(it, is_homebrew=False, item_entry_map=None):
     else:
         entry["description"] = desc
 
-    return entry
+    return apply_suggested_pricing(entry)
 
 
 def process_items():
