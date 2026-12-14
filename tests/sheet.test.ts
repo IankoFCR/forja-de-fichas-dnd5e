@@ -114,4 +114,47 @@ describe("DND_SHEET / FinalSheet & Markdown", () => {
     expect(parseNumericOverride("19")).toBe(19);
     expect(parseNumericOverride("0")).toBe(0);
   });
+
+  it("exibe carga e sintonização na Ficha Final e no Markdown", () => {
+    const char = createDefaultCharacter({
+      name: "Doran",
+      baseAbilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
+      equipment: [
+        {
+          uid: "w1",
+          id: "w1",
+          name: "Martelo Pesado",
+          category: "weapon",
+          weight: 160,
+          qty: 1,
+          equipped: true,
+          attunement: true,
+          attuned: true,
+        },
+      ],
+    });
+
+    const derived = R.computeDerived(char);
+    const md = buildCharacterMarkdown(char, derived);
+    const html = renderToStaticMarkup(
+      createElement(
+        AppProvider,
+        {
+          initialStore: { activeId: char.id, characters: [char] },
+          initialStep: 10,
+          skipSideEffects: true,
+        },
+        createElement(FinalSheet)
+      )
+    );
+
+    expect(html.includes("data-sheet-encumbrance")).toBe(true);
+    expect(html.includes("160 lb (80 kg)")).toBe(true);
+    expect(html.includes("150 lb (75 kg)")).toBe(true);
+    expect(html.includes("Sobrecarga")).toBe(true);
+    expect(html.includes("data-sheet-attunement")).toBe(true);
+    expect(html.includes("1 / 3")).toBe(true);
+    expect(md.includes("**Carga:** 160 lb (80 kg) / 150 lb (75 kg) *(Sobrecarga)*")).toBe(true);
+    expect(md.includes("**Sintonização:** 1 / 3")).toBe(true);
+  });
 });

@@ -76,6 +76,7 @@ export interface EquipmentItem {
   bonusDamage?: number | string;
   qty: number;
   equipped: boolean;
+  attuned?: boolean;
   custom?: boolean;
   homebrew?: boolean;
   magic?: boolean;
@@ -591,5 +592,17 @@ export interface DerivedCharacter {
     ruleLabel: string;
     selectedIds: string[];
     weapons: Item[];
+  };
+  encumbrance: {
+    itemsWeightLb: number;
+    coinsWeightLb: number;
+    totalWeightLb: number;
+    capacityLb: number;
+    isOverencumbered: boolean;
+  };
+  attunement: {
+    count: number;
+    limit: number;
+    isOverLimit: boolean;
   };
 }

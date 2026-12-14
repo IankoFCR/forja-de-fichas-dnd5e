@@ -2555,6 +2555,83 @@ dialog.chars-dialog::backdrop {
 }
 
 /* Print / PDF Styles */
+/* Carga e Editor de Itens Personalizados */
+.encumbrance-box {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+
+.encumbrance-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  margin-bottom: 6px;
+}
+
+.encumbrance-track {
+  width: 100%;
+  height: 8px;
+  background: var(--bg-input);
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+}
+
+.encumbrance-fill {
+  height: 100%;
+  background: var(--accent-gold);
+  transition: width 0.2s ease, background-color 0.2s ease;
+}
+
+.encumbrance-fill.near-limit {
+  background: #d97706;
+}
+
+.encumbrance-fill.over-limit {
+  background: #dc2626;
+}
+
+.custom-item-editor {
+  margin-top: 10px;
+  padding: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.custom-item-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.custom-item-props {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 6px;
+}
+
+.custom-item-prop-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.custom-item-prop-label input[type="checkbox"] {
+  width: auto;
+  margin: 0;
+}
+
 @media print {
   .ui-tooltip {
     display: none !important;
