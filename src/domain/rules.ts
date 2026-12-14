@@ -1,4 +1,5 @@
 import { getData } from "../data/catalog";
+import { getChoiceGroupsForClass } from "../data/classChoices";
 import { getChoiceGroupsForSubclass } from "../data/subclassChoices";
 import { getCharacterClasses } from "./state";
 import type {
@@ -9,6 +10,7 @@ import type {
   Background,
   Character,
   CharacterClassEntry,
+  ClassChoiceGroup,
   ClassDef,
   ComputedSkill,
   ComputedWeapon,
@@ -22,6 +24,7 @@ import type {
   Item,
   MulticlassPrereqCheck,
   Race,
+  ResolvedClassChoice,
   ResolvedSubclassChoice,
   RollPoolEntry,
   SaveInfo,
@@ -793,17 +796,92 @@ export function getSubclass(cls: ClassDef | null | undefined, subclassId: string
   return (cls.subclasses || []).find((s) => s.id === subclassId) || null;
 }
 
-export function getSubclassChoiceCount(group: SubclassChoiceGroup, level: number): number {
-  if (typeof group.count === "number") return group.count;
+function resolveScaledChoiceCount(count: number | Record<number, number>, level: number): number {
+  if (typeof count === "number") return count;
   const lvl = Number(level) || 1;
   let best = 0;
-  for (const [k, v] of Object.entries(group.count)) {
+  for (const [k, v] of Object.entries(count)) {
     const req = Number(k);
     if (Number.isFinite(req) && lvl >= req && v > best) {
       best = v;
     }
   }
   return best;
+}
+
+export function getClassChoiceCount(group: ClassChoiceGroup, level: number): number {
+  return resolveScaledChoiceCount(group.count, level);
+}
+
+export function getUnlockedClassChoiceGroups(
+  cls: ClassDef | null | undefined,
+  level: number,
+  sourceFilter: Character["sourceFilter"] = "ALL"
+): ClassChoiceGroup[] {
+  if (!cls) return [];
+  const lvl = Number(level) || 1;
+  return getChoiceGroupsForClass(cls.id)
+    .filter((g) => lvl >= g.level)
+    .map((g) => ({
+      ...g,
+      options: g.options.filter((opt) => matchesSourceFilter({ source: opt.source }, sourceFilter)),
+    }))
+    .filter((g) => g.options.length > 0);
+}
+
+export function resolveClassChoicesForLevel(
+  level: number,
+  rawChoices: Record<string, string[]> | undefined,
+  cls: ClassDef | null | undefined,
+  sourceFilter: Character["sourceFilter"] = "ALL"
+): ResolvedClassChoice[] {
+  const lvl = Number(level) || 1;
+  const groups = getUnlockedClassChoiceGroups(cls, lvl, sourceFilter);
+  if (groups.length === 0 || !cls) return [];
+  const choicesMap = rawChoices || {};
+  const selectedPactBoon = Array.isArray(choicesMap["warlock-pact-boon"])
+    ? choicesMap["warlock-pact-boon"][0] || ""
+    : "";
+  const resolved: ResolvedClassChoice[] = [];
+
+  for (const group of groups) {
+    const maxCount = getClassChoiceCount(group, lvl);
+    if (maxCount <= 0) continue;
+    const pickedIds = Array.isArray(choicesMap[group.id]) ? choicesMap[group.id] : [];
+    const seen = new Set<string>();
+    let added = 0;
+
+    for (const optId of pickedIds) {
+      if (added >= maxCount) break;
+      if (seen.has(optId)) continue;
+      const opt = group.options.find((o) => o.id === optId);
+      if (!opt) continue;
+      if ((opt.minLevel || group.level) > lvl) continue;
+      if (opt.requiredPactBoon && opt.requiredPactBoon !== selectedPactBoon) continue;
+      seen.add(optId);
+      resolved.push({
+        groupId: group.id,
+        groupName: group.name,
+        groupLevel: group.level,
+        option: opt,
+        classId: cls.id,
+        classLevel: lvl,
+      });
+      added++;
+    }
+  }
+  return resolved;
+}
+
+export function resolveClassChoices(
+  char: Character,
+  cls: ClassDef | null | undefined
+): ResolvedClassChoice[] {
+  return resolveClassChoicesForLevel(char.level, char.classChoices, cls, char.sourceFilter);
+}
+
+export function getSubclassChoiceCount(group: SubclassChoiceGroup, level: number): number {
+  return resolveScaledChoiceCount(group.count, level);
 }
 
 export function getUnlockedSubclassChoiceGroups(
@@ -1202,7 +1280,26 @@ interface ResolvedClassEntry {
   subclass: SubclassDef | null;
   level: number;
   subclassUnlocked: boolean;
+  classChoices: ResolvedClassChoice[];
   subclassChoices: ResolvedSubclassChoice[];
+}
+
+function getActiveFightingStyles(resolvedClasses: ResolvedClassEntry[] | undefined): Set<string> {
+  const styles = new Set<string>();
+  if (!resolvedClasses) return styles;
+  for (const rc of resolvedClasses) {
+    for (const cc of rc.classChoices) {
+      if (cc.option.fightingStyleId) {
+        styles.add(cc.option.fightingStyleId);
+      }
+    }
+    for (const sc of rc.subclassChoices) {
+      if (sc.groupId === "champion-fighting-style" || sc.groupId === "swords-fighting-style") {
+        styles.add(sc.option.id);
+      }
+    }
+  }
+  return styles;
 }
 
 function resolveCharacterClassEntries(char: Character): ResolvedClassEntry[] {
@@ -1215,6 +1312,13 @@ function resolveCharacterClassEntries(char: Character): ResolvedClassEntry[] {
     const level = Math.max(1, Math.min(20, Number(entry.level) || 1));
     const subclass = getSubclass(cls, entry.subclassId);
     const subclassUnlocked = level >= (cls.subclassLevel || 3);
+    const rawClassChoices =
+      entry.classChoices && Object.keys(entry.classChoices).length > 0
+        ? entry.classChoices
+        : isPrimary
+          ? char.classChoices
+          : {};
+    const classChoices = resolveClassChoicesForLevel(level, rawClassChoices, cls, char.sourceFilter);
     const rawSubChoices =
       entry.subclassChoices && Object.keys(entry.subclassChoices).length > 0
         ? entry.subclassChoices
@@ -1230,6 +1334,7 @@ function resolveCharacterClassEntries(char: Character): ResolvedClassEntry[] {
       subclass,
       level,
       subclassUnlocked,
+      classChoices,
       subclassChoices,
     });
   }
@@ -1517,6 +1622,10 @@ function computeArmorClass(
   baseAc += gearBonuses.acBonus;
   if (equippedArmor.length === 0 && !hasShield) {
     baseAc += gearBonuses.bracersAcBonus;
+  }
+  const activeStyles = getActiveFightingStyles(resolvedClasses);
+  if (activeStyles.has("defense") && equippedArmor.length > 0) {
+    baseAc += 1;
   }
   return baseAc;
 }
@@ -2297,9 +2406,25 @@ function computeWeaponAttack(
 
   const prof = isWeaponProficient(weapon, cls, extra);
   const magicBonus = getWeaponMagicBonus(weapon);
-  const hitBonus = abMod + (prof ? profBonus : 0) + magicBonus;
-  const totalDmgMod = abMod + magicBonus;
-  const dmgModStr = totalDmgMod === 0 ? "" : totalDmgMod > 0 ? ` + ${totalDmgMod}` : ` - ${Math.abs(totalDmgMod)}`;
+  const activeStyles = getActiveFightingStyles(extra.resolvedClasses);
+  const archeryBonus = activeStyles.has("archery") && isRanged ? 2 : 0;
+
+  const isTwoHanded = props.includes("two-handed");
+  const equippedMeleeWeapons = (extra.char?.equipment || []).filter(
+    (e) => e.equipped && e.category === "weapon" && !(e.type || "").toLowerCase().includes("ranged")
+  );
+  const hasOtherMeleeEquipped = equippedMeleeWeapons.some((e) =>
+    weapon.uid && e.uid ? e.uid !== weapon.uid : e !== weapon
+  );
+  const duelingBonus =
+    activeStyles.has("dueling") && !isRanged && !isTwoHanded && !hasOtherMeleeEquipped ? 2 : 0;
+
+  const hitBonus = abMod + (prof ? profBonus : 0) + magicBonus + archeryBonus;
+  const totalDmgMod1H = abMod + magicBonus + duelingBonus;
+  const totalDmgMod2H = abMod + magicBonus;
+  const formatSigned = (n: number) => (n === 0 ? "" : n > 0 ? ` + ${n}` : ` - ${Math.abs(n)}`);
+  const dmgModStr = formatSigned(totalDmgMod1H);
+  const versatileDmgModStr = formatSigned(totalDmgMod2H);
 
   let dmg1 = weapon.dmg1 || "";
   let dmg2 = weapon.dmg2 || "";
@@ -2313,7 +2438,7 @@ function computeWeaponAttack(
   let dmgStr = "-";
   if (dmg1) {
     const basePart = `${dmg1}${dmgModStr}`;
-    const versatilePart = dmg2 ? ` (2M: ${dmg2}${dmgModStr})` : "";
+    const versatilePart = dmg2 ? ` (2M: ${dmg2}${versatileDmgModStr})` : "";
     dmgStr = `${basePart}${versatilePart} ${weapon.dmgType || ""}`.trim();
   }
 
@@ -2334,6 +2459,18 @@ function getUnlockedFeaturesForClasses(resolvedClasses: ResolvedClassEntry[]): U
           features.push({ level: lvl, source: rc.cls.name, classId: rc.cls.id, ...f });
         }
       }
+    }
+    for (const ch of rc.classChoices) {
+      features.push({
+        level: Math.max(ch.groupLevel, ch.option.minLevel || ch.groupLevel),
+        source: rc.cls.name,
+        classId: rc.cls.id,
+        isClassChoice: true,
+        choiceGroupId: ch.groupId,
+        choiceOptionId: ch.option.id,
+        name: `${ch.groupName}: ${ch.option.name}`,
+        text: ch.option.text,
+      });
     }
     if (rc.subclass && rc.subclass.featuresByLevel && rc.subclassUnlocked) {
       for (let lvl = 1; lvl <= rc.level; lvl++) {
@@ -2683,6 +2820,7 @@ export function computeDerived(char: Character): DerivedCharacter {
     level: rc.level,
     subclass: rc.subclass,
     subclassUnlocked: rc.subclassUnlocked,
+    classChoices: rc.classChoices,
     subclassChoices: rc.subclassChoices,
     unlockedAsiLevels: getUnlockedAsiLevels(rc.cls, rc.level),
     prereq: evaluateClassMulticlassPrereq(rc.cls, abilities),
@@ -2710,6 +2848,7 @@ export function computeDerived(char: Character): DerivedCharacter {
   if (jackOfAllTrades) initiative += Math.floor(profBonus / 2);
   else if (remarkableAthlete) initiative += Math.ceil(profBonus / 2);
 
+  const classChoices = resolvedClasses.flatMap((rc) => rc.classChoices);
   const subclassChoices = resolvedClasses.flatMap((rc) => rc.subclassChoices);
   const choiceEffects = collectActiveSubclassChoiceEffects(subclassChoices, totalLevel);
 
@@ -2842,6 +2981,7 @@ export function computeDerived(char: Character): DerivedCharacter {
     speedText,
     darkvision,
     resistances,
+    classChoices,
     subclassChoices,
     saves,
     skills,
