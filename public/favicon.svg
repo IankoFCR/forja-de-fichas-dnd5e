@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <style>
+    .d20-outer {
+      stroke: #d6ab5c;
+      fill: rgba(214, 171, 92, 0.12);
+    }
+    .d20-inner {
+      stroke: #d6ab5c;
+    }
+    .d20-center {
+      fill: rgba(214, 171, 92, 0.22);
+      stroke: #d6ab5c;
+    }
+    @media (prefers-color-scheme: light) {
+      .d20-outer {
+        stroke: #8a621c;
+        fill: rgba(138, 98, 28, 0.10);
+      }
+      .d20-inner {
+        stroke: #8a621c;
+      }
+      .d20-center {
+        fill: rgba(138, 98, 28, 0.20);
+        stroke: #8a621c;
+      }
+    }
+  </style>
+  <polygon
+    class="d20-outer"
+    points="32,5 55.5,18.5 55.5,45.5 32,59 8.5,45.5 8.5,18.5"
+    stroke-width="3.2"
+    stroke-linejoin="round"
+  />
+  <g class="d20-inner" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="32" y1="5" x2="32" y2="17.5" />
+    <line x1="8.5" y1="18.5" x2="32" y2="17.5" />
+    <line x1="55.5" y1="18.5" x2="32" y2="17.5" />
+    <line x1="55.5" y1="18.5" x2="44.5" y2="39.5" />
+    <line x1="55.5" y1="45.5" x2="44.5" y2="39.5" />
+    <line x1="32" y1="59" x2="44.5" y2="39.5" />
+    <line x1="32" y1="59" x2="19.5" y2="39.5" />
+    <line x1="8.5" y1="45.5" x2="19.5" y2="39.5" />
+    <line x1="8.5" y1="18.5" x2="19.5" y2="39.5" />
+  </g>
+  <polygon
+    class="d20-center"
+    points="32,17.5 44.5,39.5 19.5,39.5"
+    stroke-width="2.4"
+    stroke-linejoin="round"
+  />
+</svg>
