@@ -151,7 +151,7 @@ export function formatRaceBonusesText(race: Race | null | undefined): string {
   const parts: string[] = [];
   for (const [k, v] of Object.entries(info.fixed)) {
     const label = R.ABILITY_LABELS[k as keyof typeof R.ABILITY_LABELS]?.short || k.toUpperCase();
-    parts.push(`${label} +${v}`);
+    parts.push(`${label} ${v >= 0 ? `+${v}` : v}`);
   }
   if (info.choose) {
     parts.push(`+${info.choose.amount} em ${info.choose.count} atributo(s)`);
