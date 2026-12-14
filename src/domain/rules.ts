@@ -3234,7 +3234,9 @@ export function isStepCompleted(stepId: number, char: Character, derived: Derive
       return Boolean(char?.name && char.name.trim().length > 0);
     case 2:
       return Boolean(derived?.race);
-    case 3: {
+    case 3:
+      return Boolean(derived?.bg);
+    case 4: {
       const derivedClasses = derived?.classes || [];
       if (derivedClasses.length === 0) return false;
       const charEntries = getCharacterClasses(char);
@@ -3303,8 +3305,6 @@ export function isStepCompleted(stepId: number, char: Character, derived: Derive
       }
       return true;
     }
-    case 4:
-      return Boolean(derived?.bg);
     case 5: {
       const method = char?.abilityMethod || "pointbuy";
       if (method === "pointbuy") {

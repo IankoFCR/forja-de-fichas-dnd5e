@@ -503,7 +503,7 @@ export function AppProvider({
   useEffect(() => {
     if (skipSideEffects) return;
     const needsItems =
-      state.currentStep === 3 ||
+      state.currentStep === 4 ||
       state.currentStep === 7 ||
       state.currentStep === 10 ||
       (activeChar.equipment && activeChar.equipment.length > 0);
