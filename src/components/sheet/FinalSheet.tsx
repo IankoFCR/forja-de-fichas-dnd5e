@@ -1,12 +1,39 @@
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import { useApp } from "../../context/AppContext";
 import { parseNumericOverride } from "../../domain/markdown";
 import * as R from "../../domain/rules";
+import {
+  applyDamage,
+  applyHealing,
+  applyLongRest,
+  applyShortRest,
+  resetDeathSaves,
+  resolveSession,
+  setCurrentHp,
+  setTempHp,
+  toggleDeathSave,
+  toggleHitDieSpent,
+  togglePactSlot,
+  toggleSpellSlot,
+} from "../../domain/session";
 import { formatClassesLabel } from "../../domain/wizardHelpers";
 import * as I from "../../i18n";
+import type { CharacterSessionState } from "../../types/dnd";
 
 export function FinalSheet() {
   const { activeChar, derived, updateActiveChar, exportActiveMd, requestPrint } = useApp();
+  const [hpDeltaInput, setHpDeltaInput] = useState<string>("");
+  const [shortRestOpen, setShortRestOpen] = useState(false);
+  const [shortRestDice, setShortRestDice] = useState<Record<number, number>>({});
+  const [restNotice, setRestNotice] = useState<string | null>(null);
+
+  const session = resolveSession(activeChar.session, derived.maxHp);
+  const updateSession = (updater: (prev: CharacterSessionState) => CharacterSessionState) => {
+    updateActiveChar((prev) => ({
+      ...prev,
+      session: updater(prev.session ?? session),
+    }));
+  };
 
   const sc = derived.spellcasting;
   const allSpells = R.getData().spells;
@@ -88,6 +115,30 @@ export function FinalSheet() {
           <button
             type="button"
             className="btn btn-secondary"
+            id="btn-short-rest"
+            onClick={() => {
+              setShortRestDice({});
+              setShortRestOpen((open) => !open);
+              setRestNotice(null);
+            }}
+          >
+            Descanso Curto
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            id="btn-long-rest"
+            onClick={() => {
+              updateSession((prev) => applyLongRest(prev, derived));
+              setShortRestOpen(false);
+              setRestNotice("Descanso longo concluído: PV, espaços de magia e recursos restaurados.");
+            }}
+          >
+            Descanso Longo
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
             id="btn-sheet-export-md"
             onClick={exportActiveMd}
           >
@@ -103,6 +154,102 @@ export function FinalSheet() {
           </button>
         </div>
       </div>
+
+      {restNotice && (
+        <div className="session-notice no-print" role="status">
+          <span>{restNotice}</span>
+          <button
+            type="button"
+            className="session-notice-close"
+            onClick={() => setRestNotice(null)}
+            aria-label="Fechar aviso"
+          >
+            ×
+          </button>
+        </div>
+      )}
+
+      {shortRestOpen && (
+        <div className="short-rest-panel no-print" data-short-rest-panel>
+          <div className="short-rest-header">
+            <strong>Descanso Curto</strong>
+            <span className="text-secondary" style={{ fontSize: "12px" }}>
+              Escolha quantos Dados de Vida gastar (CON {R.formatMod(derived.abilities.con.mod)} por dado). Pact Slots são restaurados automaticamente.
+            </span>
+          </div>
+          <div className="short-rest-pools">
+            {derived.hitDice.map((pool) => {
+              const spent = Math.min(pool.count, session.hitDiceSpent[String(pool.hd)] || 0);
+              const available = Math.max(0, pool.count - spent);
+              const chosen = Math.min(available, shortRestDice[pool.hd] || 0);
+              return (
+                <div className="short-rest-pool" key={pool.hd}>
+                  <span>
+                    <strong>d{pool.hd}</strong>{" "}
+                    <span className="muted">({available}/{pool.count} disp.)</span>
+                  </span>
+                  <div className="session-stepper">
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-xs"
+                      disabled={chosen <= 0}
+                      onClick={() =>
+                        setShortRestDice((prev) => ({
+                          ...prev,
+                          [pool.hd]: Math.max(0, chosen - 1),
+                        }))
+                      }
+                    >
+                      -
+                    </button>
+                    <span className="session-stepper-val">{chosen}</span>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-xs"
+                      disabled={chosen >= available}
+                      onClick={() =>
+                        setShortRestDice((prev) => ({
+                          ...prev,
+                          [pool.hd]: Math.min(available, chosen + 1),
+                        }))
+                      }
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="short-rest-actions">
+            <button
+              type="button"
+              className="btn btn-secondary btn-xs"
+              onClick={() => setShortRestOpen(false)}
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary btn-xs"
+              id="btn-confirm-short-rest"
+              onClick={() => {
+                const outcome = applyShortRest(session, derived, shortRestDice);
+                updateSession(() => outcome.session);
+                setShortRestOpen(false);
+                const rollsTxt = outcome.rollsDetail.length
+                  ? ` (rolagens: ${outcome.rollsDetail.map((r) => `${r.roll}${r.conMod >= 0 ? `+${r.conMod}` : r.conMod}=${r.healed}`).join(", ")})`
+                  : "";
+                setRestNotice(
+                  `Descanso curto: +${outcome.hpRecovered} PV recuperados${rollsTxt}${sc.pact ? " • Pact Slots restaurados" : ""}.`
+                );
+              }}
+            >
+              Aplicar Descanso Curto
+            </button>
+          </div>
+        </div>
+      )}
 
       <section className="printable-sheet">
         {/* Header Banner */}
@@ -239,6 +386,221 @@ export function FinalSheet() {
               <div className="combat-pill">
                 <div className="val">{derived.maxHp}</div>
                 <div className="lbl">PV Máx</div>
+              </div>
+            </div>
+
+            <div className="sheet-box session-box no-print" data-session-vitality>
+              <div className="sheet-box-title">Sessão: Vitalidade &amp; Combate</div>
+              <div className="session-hp-grid">
+                <div className="session-hp-block">
+                  <label className="session-lbl" htmlFor="session-current-hp">
+                    PV Atuais
+                  </label>
+                  <div className="session-hp-input-row">
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-xs"
+                      aria-label="Reduzir 1 PV"
+                      onClick={() => updateSession((prev) => applyDamage(prev, derived.maxHp, 1))}
+                    >
+                      -1
+                    </button>
+                    <input
+                      id="session-current-hp"
+                      type="number"
+                      min={0}
+                      max={derived.maxHp}
+                      value={session.effectiveHp}
+                      onChange={(e) => {
+                        const v = Number(e.target.value);
+                        if (Number.isFinite(v)) {
+                          updateSession((prev) => setCurrentHp(prev, derived.maxHp, v));
+                        }
+                      }}
+                    />
+                    <span className="muted">/ {derived.maxHp}</span>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-xs"
+                      aria-label="Aumentar 1 PV"
+                      onClick={() => updateSession((prev) => applyHealing(prev, derived.maxHp, 1))}
+                    >
+                      +1
+                    </button>
+                  </div>
+                </div>
+
+                <div className="session-hp-block">
+                  <label className="session-lbl" htmlFor="session-temp-hp">
+                    PV Temporários
+                  </label>
+                  <div className="session-hp-input-row">
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-xs"
+                      aria-label="Reduzir 1 PV temporário"
+                      onClick={() =>
+                        updateSession((prev) =>
+                          setTempHp(prev, derived.maxHp, Math.max(0, session.tempHp - 1))
+                        )
+                      }
+                    >
+                      -1
+                    </button>
+                    <input
+                      id="session-temp-hp"
+                      type="number"
+                      min={0}
+                      value={session.tempHp}
+                      onChange={(e) => {
+                        const v = Number(e.target.value);
+                        if (Number.isFinite(v)) {
+                          updateSession((prev) => setTempHp(prev, derived.maxHp, v));
+                        }
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-xs"
+                      aria-label="Aumentar 1 PV temporário"
+                      onClick={() =>
+                        updateSession((prev) => setTempHp(prev, derived.maxHp, session.tempHp + 1))
+                      }
+                    >
+                      +1
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="session-delta-row">
+                <input
+                  type="number"
+                  min={1}
+                  placeholder="Valor (dano ou cura)"
+                  aria-label="Valor de dano ou cura"
+                  value={hpDeltaInput}
+                  onChange={(e) => setHpDeltaInput(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="btn btn-danger btn-xs"
+                  id="btn-apply-damage"
+                  onClick={() => {
+                    const amt = Math.floor(Number(hpDeltaInput) || 0);
+                    if (amt > 0) {
+                      updateSession((prev) => applyDamage(prev, derived.maxHp, amt));
+                      setHpDeltaInput("");
+                    }
+                  }}
+                >
+                  Dano
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-xs"
+                  id="btn-apply-heal"
+                  onClick={() => {
+                    const amt = Math.floor(Number(hpDeltaInput) || 0);
+                    if (amt > 0) {
+                      updateSession((prev) => applyHealing(prev, derived.maxHp, amt));
+                      setHpDeltaInput("");
+                    }
+                  }}
+                >
+                  Cura
+                </button>
+              </div>
+
+              <div className="session-subrow">
+                <span className="session-lbl">Dados de Vida gastos:</span>
+                <div className="session-hd-list">
+                  {derived.hitDice.map((pool) => {
+                    const spent = Math.min(pool.count, session.hitDiceSpent[String(pool.hd)] || 0);
+                    return (
+                      <div className="session-hd-pool" key={pool.hd}>
+                        <span className="session-hd-tag">
+                          d{pool.hd} ({pool.count - spent}/{pool.count})
+                        </span>
+                        <div className="session-checks">
+                          {Array.from({ length: pool.count }, (_, idx) => {
+                            const dieIndex = idx + 1;
+                            const isSpent = spent >= dieIndex;
+                            return (
+                              <input
+                                key={dieIndex}
+                                type="checkbox"
+                                checked={isSpent}
+                                aria-label={`Dado de Vida d${pool.hd} #${dieIndex}`}
+                                onChange={() =>
+                                  updateSession((prev) =>
+                                    toggleHitDieSpent(
+                                      prev,
+                                      derived.maxHp,
+                                      pool.hd,
+                                      dieIndex,
+                                      pool.count
+                                    )
+                                  )
+                                }
+                              />
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="session-subrow session-death-saves">
+                <div className="session-death-group">
+                  <span className="session-lbl">Sucessos:</span>
+                  <div className="session-checks">
+                    {[1, 2, 3].map((idx) => (
+                      <input
+                        key={idx}
+                        type="checkbox"
+                        className="death-check success"
+                        checked={session.deathSaves.successes >= idx}
+                        aria-label={`Teste contra morte sucesso ${idx}`}
+                        onChange={() =>
+                          updateSession((prev) =>
+                            toggleDeathSave(prev, derived.maxHp, "successes", idx)
+                          )
+                        }
+                      />
+                    ))}
+                  </div>
+                </div>
+                <div className="session-death-group">
+                  <span className="session-lbl">Falhas:</span>
+                  <div className="session-checks">
+                    {[1, 2, 3].map((idx) => (
+                      <input
+                        key={idx}
+                        type="checkbox"
+                        className="death-check failure"
+                        checked={session.deathSaves.failures >= idx}
+                        aria-label={`Teste contra morte falha ${idx}`}
+                        onChange={() =>
+                          updateSession((prev) =>
+                            toggleDeathSave(prev, derived.maxHp, "failures", idx)
+                          )
+                        }
+                      />
+                    ))}
+                  </div>
+                </div>
+                {(session.deathSaves.successes > 0 || session.deathSaves.failures > 0) && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-xs"
+                    onClick={() => updateSession((prev) => resetDeathSaves(prev, derived.maxHp))}
+                  >
+                    Limpar
+                  </button>
+                )}
               </div>
             </div>
 
@@ -564,6 +926,70 @@ export function FinalSheet() {
                         .filter(Boolean)
                         .join(" ")}
                     </div>
+                    {(sc.pact || sc.slots.some((cnt) => cnt > 0)) && (
+                      <div className="session-slots-panel no-print" data-session-spell-slots>
+                        <div className="session-lbl" style={{ marginBottom: "4px" }}>
+                          Espaços gastos (sessão):
+                        </div>
+                        {sc.pact && (
+                          <div className="session-slot-row">
+                            <span>
+                              Pact (Nv.{sc.pact.slotLevel})
+                            </span>
+                            <div className="session-checks">
+                              {Array.from({ length: sc.pact.slots }, (_, idx) => {
+                                const slotIdx = idx + 1;
+                                const isSpent = (session.pactSlotsSpent || 0) >= slotIdx;
+                                return (
+                                  <input
+                                    key={slotIdx}
+                                    type="checkbox"
+                                    checked={isSpent}
+                                    aria-label={`Pact Slot ${slotIdx}`}
+                                    onChange={() =>
+                                      updateSession((prev) =>
+                                        togglePactSlot(prev, derived.maxHp, slotIdx, sc.pact!.slots)
+                                      )
+                                    }
+                                  />
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                        {sc.slots.map((cnt, i) => {
+                          if (cnt <= 0) return null;
+                          const lvl = i + 1;
+                          const spent = Math.min(cnt, session.spellSlotsSpent[String(lvl)] || 0);
+                          return (
+                            <div className="session-slot-row" key={lvl}>
+                              <span>
+                                {lvl}º Círculo ({cnt - spent}/{cnt})
+                              </span>
+                              <div className="session-checks">
+                                {Array.from({ length: cnt }, (_, idx) => {
+                                  const slotIdx = idx + 1;
+                                  const isSpent = spent >= slotIdx;
+                                  return (
+                                    <input
+                                      key={slotIdx}
+                                      type="checkbox"
+                                      checked={isSpent}
+                                      aria-label={`Espaço de ${lvl}º círculo #${slotIdx}`}
+                                      onChange={() =>
+                                        updateSession((prev) =>
+                                          toggleSpellSlot(prev, derived.maxHp, lvl, slotIdx, cnt)
+                                        )
+                                      }
+                                    />
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </>
                 )}
 
