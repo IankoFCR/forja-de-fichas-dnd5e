@@ -213,4 +213,148 @@ describe("DND_RULES - Moedas, Equipamento e Maestria de Armas", () => {
       expect(first.items.some((i) => i.name.toLowerCase().includes("thieves"))).toBe(true);
     });
   });
+
+  describe("carga, sintonização e itens personalizados", () => {
+    it("calcula peso total (itens x qtd + moedas), capacidade por FOR/tamanho e sobrecarga", () => {
+      const char = createDefaultCharacter({
+        baseAbilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
+        currency: { pp: 0, gp: 100, ep: 0, sp: 0, cp: 0 }, // 100 moedas = 2 lb
+        equipment: [
+          {
+            uid: "eq1",
+            id: "plate",
+            name: "Armadura de Placas",
+            category: "armor",
+            weight: 65,
+            qty: 1,
+            equipped: true,
+          },
+          {
+            uid: "eq2",
+            id: "ration",
+            name: "Ração",
+            category: "gear",
+            weight: 2,
+            qty: 5,
+            equipped: false,
+          },
+        ],
+      });
+
+      const derived = R.computeDerived(char);
+      expect(derived.encumbrance.itemsWeightLb).toBe(75);
+      expect(derived.encumbrance.coinsWeightLb).toBe(2);
+      expect(derived.encumbrance.totalWeightLb).toBe(77);
+      expect(derived.encumbrance.capacityLb).toBe(150);
+      expect(derived.encumbrance.isOverencumbered).toBe(false);
+
+      // Sobrecarga quando excede FOR x 15
+      const overloadedChar = {
+        ...char,
+        equipment: [
+          ...char.equipment,
+          {
+            uid: "eq3",
+            id: "anvil",
+            name: "Bigorna",
+            category: "gear",
+            weight: 80,
+            qty: 1,
+            equipped: false,
+          },
+        ],
+      };
+      const overloaded = R.computeDerived(overloadedChar);
+      expect(overloaded.encumbrance.totalWeightLb).toBe(157);
+      expect(overloaded.encumbrance.isOverencumbered).toBe(true);
+
+      // Ajuste de tamanho (Miúdo = 0.5x, Grande = 2x)
+      expect(R.computeEncumbrance(char, 10, "T").capacityLb).toBe(75);
+      expect(R.computeEncumbrance(char, 10, "L").capacityLb).toBe(300);
+    });
+
+    it("conta itens sintonizados e sinaliza quando ultrapassa o limite de 3", () => {
+      const makeAttuned = (n: number, attuned: boolean) => ({
+        uid: `att-${n}`,
+        id: `att-${n}`,
+        name: `Anel ${n}`,
+        category: "gear",
+        qty: 1,
+        equipped: true,
+        attunement: true,
+        attuned,
+      });
+
+      const okChar = createDefaultCharacter({
+        equipment: [
+          makeAttuned(1, true),
+          makeAttuned(2, true),
+          makeAttuned(3, true),
+          makeAttuned(4, false),
+        ],
+      });
+      const derivedOk = R.computeDerived(okChar);
+      expect(derivedOk.attunement.count).toBe(3);
+      expect(derivedOk.attunement.limit).toBe(3);
+      expect(derivedOk.attunement.isOverLimit).toBe(false);
+
+      const overChar = createDefaultCharacter({
+        equipment: [
+          makeAttuned(1, true),
+          makeAttuned(2, true),
+          makeAttuned(3, true),
+          makeAttuned(4, true),
+        ],
+      });
+      const derivedOver = R.computeDerived(overChar);
+      expect(derivedOver.attunement.count).toBe(4);
+      expect(derivedOver.attunement.isOverLimit).toBe(true);
+    });
+
+    it("itens personalizados de arma e armadura participam dos cálculos de ataque e CA", () => {
+      const fighter = R.getClassById("fighter__phb")!;
+      const char = createDefaultCharacter({
+        level: 1,
+        classId: fighter.id,
+        baseAbilities: { str: 16, dex: 14, con: 12, int: 10, wis: 10, cha: 10 }, // FOR +3, DES +2, Prof +2
+        equipment: [
+          {
+            uid: "cw1",
+            id: "custom_sword",
+            name: "Lâmina Solar",
+            category: "weapon",
+            type: "Melee Weapon",
+            weaponCategory: "martial",
+            dmg1: "1d8",
+            dmgType: "radiante",
+            bonusWeapon: 1,
+            qty: 1,
+            equipped: true,
+            custom: true,
+          },
+          {
+            uid: "ca1",
+            id: "custom_armor",
+            name: "Peitoral Rúnico",
+            category: "armor",
+            armorType: "MA",
+            ac: 14,
+            bonusAc: 1,
+            qty: 1,
+            equipped: true,
+            custom: true,
+          },
+        ],
+      });
+
+      const derived = R.computeDerived(char);
+      // CA = 14 + DES (2, máx 2) + 1 (mágico) = 17
+      expect(derived.ac).toBe(17);
+      // Ataque = FOR (+3) + Prof (+2) + Mágico (+1) = +6; Dano = 1d8 + 4 radiante
+      expect(derived.weapons.length).toBe(1);
+      expect(derived.weapons[0].attack.hitBonus).toBe(6);
+      expect(derived.weapons[0].attack.dmgStr).toContain("1d8 + 4");
+      expect(derived.weapons[0].attack.dmgStr).toContain("radiante");
+    });
+  });
 });

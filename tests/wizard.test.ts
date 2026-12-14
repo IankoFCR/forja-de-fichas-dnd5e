@@ -95,5 +95,8 @@ describe("DND_WIZARD - Componentes das Etapas", () => {
     const html = renderStepHtml(char, 7);
     expect(html.includes('id="item-catalog-tbody"')).toBe(true);
     expect(html.includes("data-dmg-slot-select")).toBe(true);
+    expect(html.includes("data-encumbrance-box")).toBe(true);
+    expect(html.includes("data-attunement-counter")).toBe(true);
+    expect(html.includes('id="btn-toggle-custom-editor"')).toBe(true);
   });
 });
