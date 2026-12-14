@@ -109,6 +109,15 @@ export interface DmgWealthRoll {
   formulaLabel?: string;
 }
 
+export interface CharacterClassEntry {
+  classId: string;
+  level: number;
+  subclassId: string;
+  subclassChoices?: Record<string, string[]>;
+  asiChoices?: Record<string, AsiChoice>;
+  skillProficiencies?: string[];
+}
+
 export interface Character {
   id: string;
   updatedAt: number;
@@ -129,6 +138,7 @@ export interface Character {
   subclassId: string;
   subclassChoices: Record<string, string[]>;
   asiChoices: Record<string, AsiChoice>;
+  classes: CharacterClassEntry[];
   backgroundId: string;
   abilityMethod: AbilityMethod;
   baseAbilities: AbilityScores;
@@ -376,6 +386,23 @@ export interface ComputedSkill extends SkillDefinition {
   bonus: number;
 }
 
+export interface SpellcastingCasterInfo {
+  classId: string;
+  className: string;
+  subclassName: string | null;
+  classLevel: number;
+  spellListClass: string;
+  progression: string;
+  ability: AbilityKey;
+  saveDC: number;
+  attackBonus: number;
+  cantripsLimit: number;
+  spellsLimit: number;
+  spellsLimitLabel: string;
+  spellbookLimit: number;
+  maxClassSpellLevel: number;
+}
+
 export interface SpellcastingInfo {
   enabled: boolean;
   progression?: string | null;
@@ -389,6 +416,9 @@ export interface SpellcastingInfo {
   spellsLimitLabel: string;
   spellbookLimit: number;
   maxSpellLevel: number;
+  casters?: SpellcastingCasterInfo[];
+  combinedCasterLevel?: number;
+  isMulticlass?: boolean;
 }
 
 export interface SubclassChoiceMechanicalEffect {
@@ -424,17 +454,46 @@ export interface ResolvedSubclassChoice {
   groupName: string;
   groupLevel: number;
   option: SubclassChoiceOption;
+  classId?: string;
+  classLevel?: number;
 }
 
 export interface UnlockedFeature {
   level: number;
   source: string;
+  classId?: string;
   isSubclass?: boolean;
   isSubclassChoice?: boolean;
   choiceGroupId?: string;
   choiceOptionId?: string;
   name: string;
   text: string;
+}
+
+export interface MulticlassPrereqCheck {
+  classId: string;
+  className: string;
+  met: boolean;
+  forbidden?: boolean;
+  requirementText: string;
+  missingText: string;
+}
+
+export interface DerivedClassInfo {
+  index: number;
+  isPrimary: boolean;
+  cls: ClassDef;
+  level: number;
+  subclass: SubclassDef | null;
+  subclassUnlocked: boolean;
+  subclassChoices: ResolvedSubclassChoice[];
+  unlockedAsiLevels: number[];
+  prereq: MulticlassPrereqCheck;
+}
+
+export interface HitDiePool {
+  hd: number;
+  count: number;
 }
 
 export interface WeaponAttackInfo {
@@ -453,10 +512,17 @@ export interface DerivedCharacter {
   race: Race | null;
   cls: ClassDef | null;
   subclass: SubclassDef | null;
+  classes: DerivedClassInfo[];
+  isMulticlass: boolean;
+  multiclassWarnings: string[];
+  hitDice: HitDiePool[];
+  hitDiceDisplay: string;
+  armorProficiencies: string[];
+  weaponProficiencies: string[];
   bg: Background | null;
   profBonus: number;
   abilities: Record<AbilityKey, AbilityBreakdown>;
-  feats: Array<{ level: number; feat: Feat }>;
+  feats: Array<{ level: number; feat: Feat; classId?: string; className?: string; choice?: AsiChoice }>;
   maxHp: number;
   ac: number;
   initiative: number;

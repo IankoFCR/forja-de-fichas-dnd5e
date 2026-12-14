@@ -30,6 +30,8 @@ export function Step5AbilitiesHp() {
   const avgPerLvl = Math.floor(hd / 2) + 1;
   const conMod = derived.abilities.con.mod;
   const hpMethod: HpMethod = activeChar.hpMethod === "roll" ? "roll" : "average";
+  const levelTimeline = R.getCharacterLevelClassTimeline(activeChar);
+  const hitDiceSummary = derived.hitDiceDisplay || `${activeChar.level}d${hd}`;
 
   const handleStdChange = (k: AbilityKey, newVal: number) => {
     const oldVal = activeChar.standardAssignments[k];
@@ -396,7 +398,7 @@ export function Step5AbilitiesHp() {
         <div className="panel-title">
           <span>Pontos de Vida (PV / HP)</span>
           <span className="badge badge-gold">
-            PV Máx: {derived.maxHp} (Dado: d{hd} • CON {R.formatMod(conMod)})
+            PV Máx: {derived.maxHp} (Dados: {hitDiceSummary} • CON {R.formatMod(conMod)})
           </span>
         </div>
 
@@ -417,7 +419,7 @@ export function Step5AbilitiesHp() {
               data-hp-method="average"
               onClick={() => updateActiveChar((prev) => ({ ...prev, hpMethod: "average" }))}
             >
-              Média (Padrão: {avgPerLvl} + CON/nível)
+              Média ({derived.isMulticlass ? "média por classe + CON/nível" : `Padrão: ${avgPerLvl} + CON/nível`})
             </button>
             <button
               type="button"
@@ -425,7 +427,7 @@ export function Step5AbilitiesHp() {
               data-hp-method="roll"
               onClick={() => updateActiveChar((prev) => ({ ...prev, hpMethod: "roll" }))}
             >
-              Rolagem (1d{hd} + CON/nível)
+              Rolagem ({derived.isMulticlass ? "dado da classe + CON/nível" : `1d${hd} + CON/nível`})
             </button>
           </div>
           {hpMethod === "roll" && activeChar.level > 1 && (
@@ -436,8 +438,10 @@ export function Step5AbilitiesHp() {
               onClick={() => {
                 updateActiveChar((prev) => {
                   const rolls = { ...(prev.hpRolls || {}) };
+                  const tl = R.getCharacterLevelClassTimeline(prev);
                   for (let l = 2; l <= prev.level; l++) {
-                    rolls[String(l)] = R.rollHitDie(hd);
+                    const entryHd = tl[l - 1]?.hd || hd;
+                    rolls[String(l)] = R.rollHitDie(entryHd);
                   }
                   return { ...prev, hpRolls: rolls };
                 });
@@ -453,13 +457,15 @@ export function Step5AbilitiesHp() {
           className="text-secondary"
           style={{ fontSize: "12px", marginBottom: hpMethod === "roll" ? "10px" : "0" }}
         >
-          No <strong>Nível 1</strong>, os PV iniciais são sempre o máximo do dado (
+          No <strong>Nível 1</strong>, os PV iniciais são sempre o máximo do dado da 1ª classe (
           <strong>
             {hd} + {R.formatMod(conMod)} = {Math.max(1, hd + conMod)}
           </strong>
           ).{" "}
           {hpMethod === "average" &&
-            `Do nível 2 em diante, soma-se a média fixa (${avgPerLvl} + CON).`}
+            (derived.isMulticlass
+              ? "Do nível 2 em diante, soma-se a média fixa do dado de cada classe + CON."
+              : `Do nível 2 em diante, soma-se a média fixa (${avgPerLvl} + CON).`)}
         </p>
 
         {hpMethod === "roll" &&
@@ -471,14 +477,17 @@ export function Step5AbilitiesHp() {
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fill,minmax(160px,1fr))",
+                gridTemplateColumns: "repeat(auto-fill,minmax(175px,1fr))",
                 gap: "8px",
               }}
             >
               {Array.from({ length: activeChar.level - 1 }, (_, i) => i + 2).map((lvl) => {
                 const lvlKey = String(lvl);
+                const tlEntry = levelTimeline[lvl - 1];
+                const lvlHd = tlEntry?.hd || hd;
+                const lvlAvg = Math.floor(lvlHd / 2) + 1;
                 const val = activeChar.hpRolls?.[lvlKey];
-                const effDie = val ? Math.min(hd, Math.max(1, Number(val))) : avgPerLvl;
+                const effDie = val ? Math.min(lvlHd, Math.max(1, Number(val))) : lvlAvg;
                 const gained = Math.max(1, effDie + conMod);
                 return (
                   <div
@@ -499,15 +508,18 @@ export function Step5AbilitiesHp() {
                         fontSize: "12px",
                       }}
                     >
-                      <strong>Nível {lvl}</strong>
+                      <strong>
+                        Nível {lvl}
+                        {derived.isMulticlass && tlEntry ? ` (${tlEntry.className} d${lvlHd})` : ""}
+                      </strong>
                       <span className="muted">+{gained} PV</span>
                     </div>
                     <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
                       <input
                         type="number"
                         min={1}
-                        max={hd}
-                        placeholder={String(avgPerLvl)}
+                        max={lvlHd}
+                        placeholder={String(lvlAvg)}
                         value={val ?? ""}
                         data-hp-input-lvl={lvl}
                         aria-label={`Pontos de vida rolados no nível ${lvl}`}
@@ -521,7 +533,7 @@ export function Step5AbilitiesHp() {
                             } else {
                               rolls[lvlKey] = Math.max(
                                 1,
-                                Math.min(hd, parseInt(raw, 10) || 1)
+                                Math.min(lvlHd, parseInt(raw, 10) || 1)
                               );
                             }
                             return { ...prev, hpRolls: rolls };
@@ -532,14 +544,14 @@ export function Step5AbilitiesHp() {
                         type="button"
                         className="btn btn-sm btn-secondary"
                         data-hp-roll-lvl={lvl}
-                        aria-label={`Rolar 1d${hd} para o nível ${lvl}`}
-                        title={`Rolar 1d${hd}`}
+                        aria-label={`Rolar 1d${lvlHd} para o nível ${lvl}`}
+                        title={`Rolar 1d${lvlHd}`}
                         onClick={() =>
                           updateActiveChar((prev) => ({
                             ...prev,
                             hpRolls: {
                               ...(prev.hpRolls || {}),
-                              [lvlKey]: R.rollHitDie(hd),
+                              [lvlKey]: R.rollHitDie(lvlHd),
                             },
                           }))
                         }

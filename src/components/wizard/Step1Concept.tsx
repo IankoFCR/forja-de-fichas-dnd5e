@@ -1,5 +1,6 @@
 import { useApp } from "../../context/AppContext";
 import * as R from "../../domain/rules";
+import * as S from "../../domain/state";
 import * as I from "../../i18n";
 
 const ALIGNMENTS = [
@@ -16,14 +17,23 @@ const ALIGNMENTS = [
 ];
 
 export function Step1Concept() {
-  const { activeChar, updateActiveChar } = useApp();
+  const { activeChar, derived, setStep, updateActiveChar } = useApp();
   const sources = R.getData().meta?.sources || [];
   const isAllSources = activeChar.sourceFilter === "ALL";
   const selectedSources = Array.isArray(activeChar.sourceFilter) ? activeChar.sourceFilter : [];
 
   const handleLevelChange = (rawVal: string) => {
     const clamped = Math.max(1, Math.min(20, parseInt(rawVal, 10) || 1));
-    updateActiveChar((prev) => ({ ...prev, level: clamped }));
+    updateActiveChar((prev) => {
+      if (prev.classes && prev.classes.length === 1) {
+        return S.syncCharacterClasses({
+          ...prev,
+          level: clamped,
+          classes: [{ ...prev.classes[0], level: clamped }],
+        });
+      }
+      return { ...prev, level: clamped };
+    });
   };
 
   const toggleSource = (src: string) => {
@@ -81,29 +91,49 @@ export function Step1Concept() {
 
           <div>
             <label className="field-label" htmlFor="char-level-range">
-              Nível (1–20): <strong id="lvl-display">{activeChar.level}</strong>
+              Nível {derived.isMulticlass ? "Total " : ""}(1–20):{" "}
+              <strong id="lvl-display">{activeChar.level}</strong>
             </label>
-            <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-              <input
-                type="range"
-                id="char-level-range"
-                min={1}
-                max={20}
-                value={activeChar.level}
-                style={{ flex: 1 }}
-                onChange={(e) => handleLevelChange(e.target.value)}
-              />
-              <input
-                type="number"
-                id="char-level-num"
-                aria-label="Nível numérico"
-                min={1}
-                max={20}
-                value={activeChar.level}
-                style={{ width: "72px" }}
-                onChange={(e) => handleLevelChange(e.target.value)}
-              />
-            </div>
+            {derived.isMulticlass ? (
+              <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
+                <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                  {derived.classes.map((dc) => (
+                    <span key={dc.cls.id} className="badge badge-gold">
+                      {I.tClassName(dc.cls)} {dc.level}
+                    </span>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-secondary"
+                  onClick={() => setStep(3)}
+                >
+                  Ajustar níveis na Etapa 3
+                </button>
+              </div>
+            ) : (
+              <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+                <input
+                  type="range"
+                  id="char-level-range"
+                  min={1}
+                  max={20}
+                  value={activeChar.level}
+                  style={{ flex: 1 }}
+                  onChange={(e) => handleLevelChange(e.target.value)}
+                />
+                <input
+                  type="number"
+                  id="char-level-num"
+                  aria-label="Nível numérico"
+                  min={1}
+                  max={20}
+                  value={activeChar.level}
+                  style={{ width: "72px" }}
+                  onChange={(e) => handleLevelChange(e.target.value)}
+                />
+              </div>
+            )}
           </div>
 
           <div>

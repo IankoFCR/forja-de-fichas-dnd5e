@@ -1,18 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
 import { useApp } from "../../context/AppContext";
 import * as R from "../../domain/rules";
+import * as S from "../../domain/state";
 import { normSearch } from "../../domain/wizardHelpers";
 import * as I from "../../i18n";
-import type { AbilityKey } from "../../types/dnd";
+import type { AbilityKey, CharacterClassEntry, DerivedClassInfo } from "../../types/dnd";
 import { AbilitySelect } from "../common/AbilitySelect";
 import { BookBadge } from "../common/BookBadge";
 import { InlineWarning } from "../common/InlineWarning";
 
 export function Step3Class() {
   const { activeChar, derived, updateActiveChar, showToast } = useApp();
-  const [featSearchInputs, setFeatSearchInputs] = useState<Record<number, string>>({});
-  const [featSearchFilters, setFeatSearchFilters] = useState<Record<number, string>>({});
+  const [featSearchInputs, setFeatSearchInputs] = useState<Record<string, string>>({});
+  const [featSearchFilters, setFeatSearchFilters] = useState<Record<string, string>>({});
   const [choiceSearchInputs, setChoiceSearchInputs] = useState<Record<string, string>>({});
+  const [addClassId, setAddClassId] = useState<string>("");
 
   useEffect(() => {
     const t = setTimeout(() => setFeatSearchFilters(featSearchInputs), 150);
@@ -20,111 +22,343 @@ export function Step3Class() {
   }, [featSearchInputs]);
 
   const classes = R.getData().classes;
-  const selectedCls = derived.cls;
+  const derivedClasses = derived.classes;
   const allFeats = useMemo(
     () => R.getData().feats.filter((f) => R.matchesSourceFilter(f, activeChar.sourceFilter)),
     [activeChar.sourceFilter]
   );
 
-  const handleSelectClass = (newId: string) => {
+  const totalLevel = activeChar.level || 1;
+  const remainingLevels = Math.max(0, 20 - totalLevel);
+  const existingClassIds = new Set(derivedClasses.map((dc) => dc.cls.id));
+  const availableMulticlasses = classes.filter((c) => !existingClassIds.has(c.id));
+
+  const handleSelectPrimaryClass = (newId: string) => {
     updateActiveChar((prev) => {
-      if (prev.classId === newId) return prev;
-      return {
-        ...prev,
+      const current = S.getCharacterClasses(prev);
+      if (current[0]?.classId === newId) return prev;
+      const existingIdx = current.findIndex((c) => c.classId === newId);
+      if (existingIdx > 0) {
+        const promoted = current[existingIdx];
+        const reordered = [promoted, ...current.filter((_, i) => i !== existingIdx)];
+        return S.syncCharacterClasses({
+          ...prev,
+          classes: reordered,
+          startingGearChoices: {},
+          startingGearSubPicks: {},
+          hpRolls: {},
+        });
+      }
+      const primaryLevel = current[0]?.level || prev.level || 1;
+      const nextPrimary: CharacterClassEntry = {
         classId: newId,
+        level: primaryLevel,
         subclassId: "",
         subclassChoices: {},
+        asiChoices: {},
         skillProficiencies: [],
+      };
+      return S.syncCharacterClasses({
+        ...prev,
+        classes: [nextPrimary, ...current.slice(1)],
         skillExpertise: [],
         startingGearChoices: {},
         startingGearSubPicks: {},
         hpRolls: {},
-      };
+      });
     });
   };
 
-  const renderProgression = () => {
-    if (!selectedCls) return null;
+  const handleAddMulticlass = () => {
+    if (!addClassId) return;
+    if (remainingLevels <= 0) {
+      showToast("Nível total máximo (20) atingido. Reduza o nível de outra classe primeiro.");
+      return;
+    }
+    const targetCls = R.getClassById(addClassId);
+    if (!targetCls) return;
+    const primaryCls = derivedClasses[0]?.cls;
+    if (primaryCls && R.getMulticlassRule(primaryCls)?.forbidden) {
+      showToast(`${I.tClassName(primaryCls)} não permite multiclasse.`);
+    }
+    if (R.getMulticlassRule(targetCls)?.forbidden) {
+      showToast(`${I.tClassName(targetCls)} não permite multiclasse.`);
+    }
+    updateActiveChar((prev) => {
+      const current = S.getCharacterClasses(prev);
+      if (current.some((c) => c.classId === addClassId)) return prev;
+      const sum = current.reduce((acc, c) => acc + c.level, 0);
+      if (sum >= 20) return prev;
+      const added: CharacterClassEntry = {
+        classId: addClassId,
+        level: 1,
+        subclassId: "",
+        subclassChoices: {},
+        asiChoices: {},
+        skillProficiencies: [],
+      };
+      return S.syncCharacterClasses({
+        ...prev,
+        classes: [...current, added],
+      });
+    });
+    setAddClassId("");
+  };
+
+  const handleUpdateClassEntry = (
+    classId: string,
+    updater: (entry: CharacterClassEntry) => CharacterClassEntry
+  ) => {
+    updateActiveChar((prev) => {
+      const current = S.getCharacterClasses(prev);
+      const nextClasses = current.map((e) => (e.classId === classId ? updater(e) : e));
+      return S.syncCharacterClasses({ ...prev, classes: nextClasses });
+    });
+  };
+
+  const handleChangeClassLevel = (classId: string, rawVal: number) => {
+    updateActiveChar((prev) => {
+      const current = S.getCharacterClasses(prev);
+      const otherSum = current
+        .filter((e) => e.classId !== classId)
+        .reduce((sum, e) => sum + e.level, 0);
+      const maxAllowed = Math.max(1, 20 - otherSum);
+      const clamped = Math.max(1, Math.min(maxAllowed, Math.floor(rawVal) || 1));
+      const nextClasses = current.map((e) =>
+        e.classId === classId ? { ...e, level: clamped } : e
+      );
+      return S.syncCharacterClasses({ ...prev, classes: nextClasses });
+    });
+  };
+
+  const handleMakePrimary = (classId: string) => {
+    updateActiveChar((prev) => {
+      const current = S.getCharacterClasses(prev);
+      const idx = current.findIndex((e) => e.classId === classId);
+      if (idx <= 0) return prev;
+      const nextClasses = [current[idx], ...current.filter((_, i) => i !== idx)];
+      return S.syncCharacterClasses({
+        ...prev,
+        classes: nextClasses,
+        startingGearChoices: {},
+        startingGearSubPicks: {},
+      });
+    });
+  };
+
+  const handleRemoveClass = (classId: string) => {
+    updateActiveChar((prev) => {
+      const current = S.getCharacterClasses(prev);
+      if (current.length <= 1) return prev;
+      const nextClasses = current.filter((e) => e.classId !== classId);
+      return S.syncCharacterClasses({ ...prev, classes: nextClasses });
+    });
+  };
+
+  const renderClassEntrySection = (dc: DerivedClassInfo) => {
+    const selectedCls = dc.cls;
+    const classLevel = dc.level;
+    const otherLevels = totalLevel - classLevel;
+    const maxForThisClass = Math.max(1, 20 - otherLevels);
+    const charEntries = S.getCharacterClasses(activeChar);
+    const rawEntry = charEntries[dc.index];
+    const entrySkillPicks =
+      rawEntry?.skillProficiencies && rawEntry.skillProficiencies.length > 0
+        ? rawEntry.skillProficiencies
+        : dc.isPrimary
+          ? activeChar.skillProficiencies || []
+          : [];
+    const entrySubChoices =
+      rawEntry?.subclassChoices && Object.keys(rawEntry.subclassChoices).length > 0
+        ? rawEntry.subclassChoices
+        : dc.isPrimary
+          ? activeChar.subclassChoices || {}
+          : {};
+    const entryAsiChoices =
+      rawEntry?.asiChoices && Object.keys(rawEntry.asiChoices).length > 0
+        ? rawEntry.asiChoices
+        : dc.isPrimary
+          ? activeChar.asiChoices || {}
+          : {};
 
     const validSubclasses = (selectedCls.subclasses || []).filter((s) =>
       R.matchesSourceFilter(s, activeChar.sourceFilter)
     );
-    const scUnlocked = activeChar.level >= selectedCls.subclassLevel;
-    const unlockedAsi = R.getUnlockedAsiLevels(selectedCls, activeChar.level);
-    const unlockedFeatures = derived.features;
+    const scUnlocked = dc.subclassUnlocked;
+    const unlockedAsi = dc.unlockedAsiLevels;
 
-    const allowedFrom = selectedCls.skillChoices?.from || [];
-    const allowAny = allowedFrom === "any";
-    const maxClassSkills = selectedCls.skillChoices?.count ?? 2;
-    const allowedSkills = allowAny
-      ? R.SKILLS
-      : R.SKILLS.filter((sk) =>
-          (allowedFrom as string[]).map((s) => s.toLowerCase()).includes(sk.key)
-        );
+    const { count: maxClassSkills, allowedSkills } = R.getClassSkillConfig(selectedCls, dc.isPrimary);
 
     const raceSkillSet = new Set([
       ...(derived.race?.skills?.fixed || []).map((s) => s.toLowerCase()),
       ...(activeChar.raceSkillChoices || []).map((s) => s.toLowerCase()),
     ]);
     const bgSkillSet = new Set((derived.bg?.skills?.fixed || []).map((s) => s.toLowerCase()));
-    const pickedClassSkills = (activeChar.skillProficiencies || []).filter((s) =>
+    const otherClassSkillSet = new Set<string>();
+    charEntries.forEach((e, idx) => {
+      if (idx === dc.index) return;
+      const picks =
+        e.skillProficiencies && e.skillProficiencies.length > 0
+          ? e.skillProficiencies
+          : idx === 0
+            ? activeChar.skillProficiencies || []
+            : [];
+      for (const s of picks) otherClassSkillSet.add(s.toLowerCase());
+    });
+
+    const pickedClassSkills = entrySkillPicks.filter((s) =>
       allowedSkills.some((sk) => sk.key === s)
     );
     const limitReached = pickedClassSkills.length >= maxClassSkills;
 
     const handleToggleClassSkill = (key: string, checked: boolean) => {
-      const allowedSet = allowAny
-        ? null
-        : new Set((allowedFrom as string[]).map((s) => s.toLowerCase()));
-      let list = (activeChar.skillProficiencies || []).filter(
-        (s) => !allowedSet || allowedSet.has(s)
-      );
+      const allowedSet = new Set(allowedSkills.map((sk) => sk.key));
+      let list = entrySkillPicks.filter((s) => allowedSet.has(s));
 
       if (checked) {
         if (list.length >= maxClassSkills) {
-          showToast(`Limite de ${maxClassSkills} perícias da classe atingido.`);
+          showToast(`Limite de ${maxClassSkills} perícias desta classe atingido.`);
           return;
         }
         if (!list.includes(key)) list = [...list, key];
-        updateActiveChar((prev) => ({ ...prev, skillProficiencies: list }));
+        handleUpdateClassEntry(selectedCls.id, (entry) => ({
+          ...entry,
+          skillProficiencies: list,
+        }));
       } else {
         list = list.filter((s) => s !== key);
-        updateActiveChar((prev) => ({
-          ...prev,
-          skillProficiencies: list,
-          skillExpertise: (prev.skillExpertise || []).filter((s) => s !== key),
-        }));
+        updateActiveChar((prev) => {
+          const current = S.getCharacterClasses(prev);
+          const nextClasses = current.map((e) =>
+            e.classId === selectedCls.id ? { ...e, skillProficiencies: list } : e
+          );
+          return S.syncCharacterClasses({
+            ...prev,
+            classes: nextClasses,
+            skillExpertise: (prev.skillExpertise || []).filter((s) => s !== key),
+          });
+        });
       }
     };
 
+    const mcRule = !dc.isPrimary ? R.getMulticlassRule(selectedCls) : null;
+    const mcProfSummary = mcRule
+      ? [
+          ...I.tProfList(mcRule.armorProficiencies),
+          ...I.tProfList(mcRule.weaponProficiencies),
+          ...mcRule.toolProficiencies,
+          ...(mcRule.skillCount > 0 ? [`${mcRule.skillCount} perícia`] : []),
+        ].join(", ") || "Nenhuma"
+      : "";
+
     return (
-      <div className="panel" style={{ marginTop: "16px" }}>
-        <div className="panel-title">
-          <span>
-            {I.tClassName(selectedCls)} — Progressão até Nível {activeChar.level}
-          </span>
-          <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+      <div
+        key={selectedCls.id}
+        className="panel"
+        data-class-entry={selectedCls.id}
+        style={{ marginTop: "16px" }}
+      >
+        <div className="panel-title" style={{ flexWrap: "wrap", gap: "8px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+            <span>
+              {I.tClassName(selectedCls)} — Nível {classLevel}
+            </span>
+            <span className={`badge ${dc.isPrimary ? "badge-gold" : "badge-blue"}`}>
+              {dc.isPrimary ? "1ª Classe (Inicial)" : "Multiclasse"}
+            </span>
             <BookBadge source={selectedCls.source} extraClass="badge-gold" />
             <span className="badge badge-gold">Dado de Vida: d{selectedCls.hd}</span>
           </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+            <div className="stepper-ctrl" aria-label={`Nível de ${I.tClassName(selectedCls)}`}>
+              <button
+                type="button"
+                data-class-lvl-dec={selectedCls.id}
+                aria-label={`Diminuir nível de ${I.tClassName(selectedCls)}`}
+                disabled={classLevel <= 1}
+                onClick={() => handleChangeClassLevel(selectedCls.id, classLevel - 1)}
+              >
+                -
+              </button>
+              <strong
+                data-class-lvl-val={selectedCls.id}
+                style={{ minWidth: "28px", display: "inline-block", textAlign: "center" }}
+              >
+                Nv.{classLevel}
+              </strong>
+              <button
+                type="button"
+                data-class-lvl-inc={selectedCls.id}
+                aria-label={`Aumentar nível de ${I.tClassName(selectedCls)}`}
+                disabled={classLevel >= maxForThisClass}
+                onClick={() => handleChangeClassLevel(selectedCls.id, classLevel + 1)}
+              >
+                +
+              </button>
+            </div>
+
+            {!dc.isPrimary && (
+              <button
+                type="button"
+                className="btn btn-sm btn-secondary"
+                data-make-primary-class={selectedCls.id}
+                onClick={() => handleMakePrimary(selectedCls.id)}
+              >
+                Tornar Inicial
+              </button>
+            )}
+            {derivedClasses.length > 1 && (
+              <button
+                type="button"
+                className="btn btn-sm btn-danger"
+                data-remove-class={selectedCls.id}
+                aria-label={`Remover classe ${I.tClassName(selectedCls)}`}
+                onClick={() => handleRemoveClass(selectedCls.id)}
+              >
+                Remover
+              </button>
+            )}
+          </div>
         </div>
+
+        {derived.isMulticlass && (
+          <div style={{ marginBottom: "10px", display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
+            <span className={`badge ${dc.prereq.met ? "badge-green" : "badge-red"}`}>
+              {dc.prereq.met ? "✓" : "✗"} Pré-requisito: {dc.prereq.requirementText}
+            </span>
+            {!dc.prereq.met && dc.prereq.missingText && (
+              <span className="text-secondary" style={{ fontSize: "12px" }}>
+                {dc.prereq.missingText}
+              </span>
+            )}
+          </div>
+        )}
 
         <div className="form-grid" style={{ marginBottom: "14px" }}>
           <div>
-            <div className="field-label">Salvaguardas (Saving Throws)</div>
+            <div className="field-label">
+              {dc.isPrimary ? "Salvaguardas (Classe Inicial)" : "Salvaguardas"}
+            </div>
             <div>
-              {(selectedCls.savingThrows || [])
-                .map((s) => R.ABILITY_LABELS[s as AbilityKey]?.short || s.toUpperCase())
-                .join(", ") || "-"}
+              {dc.isPrimary
+                ? (selectedCls.savingThrows || [])
+                    .map((s) => R.ABILITY_LABELS[s as AbilityKey]?.short || s.toUpperCase())
+                    .join(", ") || "-"
+                : "Mantém as da 1ª classe (PHB p. 163)"}
             </div>
           </div>
           <div>
-            <div className="field-label">Armaduras &amp; Armas</div>
+            <div className="field-label">
+              {dc.isPrimary ? "Armaduras & Armas" : "Proficiências de Multiclasse"}
+            </div>
             <div className="text-secondary" style={{ fontSize: "12.5px" }}>
-              {[
-                ...I.tProfList(selectedCls.armorProficiencies),
-                ...I.tProfList(selectedCls.weaponProficiencies),
-              ].join(", ") || "Nenhuma"}
+              {dc.isPrimary
+                ? [
+                    ...I.tProfList(selectedCls.armorProficiencies),
+                    ...I.tProfList(selectedCls.weaponProficiencies),
+                  ].join(", ") || "Nenhuma"
+                : mcProfSummary}
             </div>
           </div>
         </div>
@@ -139,7 +373,10 @@ export function Step3Class() {
             marginBottom: "14px",
           }}
         >
-          <label className="field-label" htmlFor="subclass-select">
+          <label
+            className="field-label"
+            htmlFor={dc.isPrimary ? "subclass-select" : `subclass-select-${selectedCls.id}`}
+          >
             {I.tSubclassTitle(selectedCls.subclassTitle)}{" "}
             {scUnlocked ? (
               <span className="badge badge-green" style={{ marginLeft: "6px" }}>
@@ -147,23 +384,27 @@ export function Step3Class() {
               </span>
             ) : (
               <span className="badge badge-red" style={{ marginLeft: "6px" }}>
-                Desbloqueia no nível {selectedCls.subclassLevel}
+                Desbloqueia no nível {selectedCls.subclassLevel} da classe
               </span>
             )}
-            {derived.subclass && (
+            {dc.subclass && (
               <span style={{ marginLeft: "6px" }}>
-                <BookBadge source={derived.subclass.source} />
+                <BookBadge source={dc.subclass.source} />
               </span>
             )}
           </label>
           <select
-            id="subclass-select"
+            id={dc.isPrimary ? "subclass-select" : `subclass-select-${selectedCls.id}`}
             disabled={!scUnlocked}
-            value={activeChar.subclassId}
+            value={rawEntry?.subclassId || ""}
             onChange={(e) => {
               const subclassId = e.target.value;
               setChoiceSearchInputs({});
-              updateActiveChar((prev) => ({ ...prev, subclassId, subclassChoices: {} }));
+              handleUpdateClassEntry(selectedCls.id, (entry) => ({
+                ...entry,
+                subclassId,
+                subclassChoices: {},
+              }));
             }}
           >
             <option value="">
@@ -181,8 +422,8 @@ export function Step3Class() {
         {/* Subclass Choices Picker */}
         {(() => {
           const unlockedChoiceGroups =
-            scUnlocked && derived.subclass
-              ? R.getUnlockedSubclassChoiceGroups(selectedCls, derived.subclass, activeChar.level)
+            scUnlocked && dc.subclass
+              ? R.getUnlockedSubclassChoiceGroups(selectedCls, dc.subclass, classLevel)
               : [];
           if (unlockedChoiceGroups.length === 0) return null;
 
@@ -197,19 +438,19 @@ export function Step3Class() {
               }}
             >
               <div className="field-label" style={{ marginBottom: "8px" }}>
-                Escolhas da Subclasse ({I.tSubclassName(derived.subclass!)})
+                Escolhas da Subclasse ({I.tSubclassName(dc.subclass!)})
               </div>
               {unlockedChoiceGroups.map((group) => {
                 const groupOut = I.tSubclassChoiceGroup(group);
-                const maxCount = R.getSubclassChoiceCount(group, activeChar.level);
-                const rawSelected = Array.isArray(activeChar.subclassChoices?.[group.id])
-                  ? activeChar.subclassChoices[group.id]
+                const maxCount = R.getSubclassChoiceCount(group, classLevel);
+                const rawSelected = Array.isArray(entrySubChoices[group.id])
+                  ? entrySubChoices[group.id]
                   : [];
                 const eligibleSelected: string[] = [];
                 for (const id of rawSelected) {
                   if (eligibleSelected.includes(id)) continue;
                   const opt = group.options.find((o) => o.id === id);
-                  if (!opt || (opt.minLevel || group.level) > activeChar.level) continue;
+                  if (!opt || (opt.minLevel || group.level) > classLevel) continue;
                   eligibleSelected.push(id);
                 }
                 const validSelected = eligibleSelected.slice(0, maxCount);
@@ -218,7 +459,8 @@ export function Step3Class() {
                   rawSelected.some((id, idx) => validSelected[idx] !== id);
                 const isComplete = validSelected.length >= maxCount;
 
-                const searchVal = choiceSearchInputs[group.id] || "";
+                const searchKey = `${selectedCls.id}:${group.id}`;
+                const searchVal = choiceSearchInputs[searchKey] || "";
                 const searchNorm = normSearch(searchVal);
                 const filteredOptions = group.options.filter((opt) => {
                   if (!searchNorm) return true;
@@ -231,11 +473,11 @@ export function Step3Class() {
                 });
 
                 const handleSetSingleChoice = (optId: string) => {
-                  updateActiveChar((prev) => {
-                    const nextChoices = { ...(prev.subclassChoices || {}) };
+                  handleUpdateClassEntry(selectedCls.id, (entry) => {
+                    const nextChoices = { ...(entry.subclassChoices || {}) };
                     if (optId) nextChoices[group.id] = [optId];
                     else delete nextChoices[group.id];
-                    return { ...prev, subclassChoices: nextChoices };
+                    return { ...entry, subclassChoices: nextChoices };
                   });
                 };
 
@@ -247,11 +489,11 @@ export function Step3Class() {
                   const nextList = checked
                     ? [...validSelected, optId]
                     : validSelected.filter((id) => id !== optId);
-                  updateActiveChar((prev) => {
-                    const nextChoices = { ...(prev.subclassChoices || {}) };
+                  handleUpdateClassEntry(selectedCls.id, (entry) => {
+                    const nextChoices = { ...(entry.subclassChoices || {}) };
                     if (nextList.length > 0) nextChoices[group.id] = nextList;
                     else delete nextChoices[group.id];
-                    return { ...prev, subclassChoices: nextChoices };
+                    return { ...entry, subclassChoices: nextChoices };
                   });
                 };
 
@@ -300,18 +542,18 @@ export function Step3Class() {
                     {hasStale && (
                       <div style={{ marginBottom: "8px" }}>
                         <InlineWarning
-                          message={`Algumas escolhas salvas em "${groupOut.name}" excedem o limite (${maxCount}) ou exigem nível superior ao nível ${activeChar.level}.`}
+                          message={`Algumas escolhas salvas em "${groupOut.name}" excedem o limite (${maxCount}) ou exigem nível superior ao nível ${classLevel} desta classe.`}
                         />
                         <button
                           type="button"
                           className="btn btn-sm btn-secondary"
                           style={{ marginTop: "4px" }}
                           onClick={() =>
-                            updateActiveChar((prev) => {
-                              const nextChoices = { ...(prev.subclassChoices || {}) };
+                            handleUpdateClassEntry(selectedCls.id, (entry) => {
+                              const nextChoices = { ...(entry.subclassChoices || {}) };
                               if (validSelected.length > 0) nextChoices[group.id] = validSelected;
                               else delete nextChoices[group.id];
-                              return { ...prev, subclassChoices: nextChoices };
+                              return { ...entry, subclassChoices: nextChoices };
                             })
                           }
                         >
@@ -332,7 +574,7 @@ export function Step3Class() {
                           <option value="">-- Selecione: {groupOut.name} --</option>
                           {group.options.map((opt) => {
                             const optOut = I.tSubclassChoiceOption(group.id, opt);
-                            const locked = (opt.minLevel || group.level) > activeChar.level;
+                            const locked = (opt.minLevel || group.level) > classLevel;
                             return (
                               <option key={opt.id} value={opt.id} disabled={locked}>
                                 {optOut.name}
@@ -362,7 +604,7 @@ export function Step3Class() {
                             style={{ marginBottom: "8px" }}
                             onChange={(e) => {
                               const v = e.target.value;
-                              setChoiceSearchInputs((prev) => ({ ...prev, [group.id]: v }));
+                              setChoiceSearchInputs((prev) => ({ ...prev, [searchKey]: v }));
                             }}
                           />
                         )}
@@ -370,7 +612,7 @@ export function Step3Class() {
                           {filteredOptions.map((opt) => {
                             const optOut = I.tSubclassChoiceOption(group.id, opt);
                             const isChecked = validSelected.includes(opt.id);
-                            const locked = (opt.minLevel || group.level) > activeChar.level;
+                            const locked = (opt.minLevel || group.level) > classLevel;
                             const disabled = locked || (!isChecked && isComplete);
                             return (
                               <label
@@ -423,92 +665,99 @@ export function Step3Class() {
         })()}
 
         {/* Class Skills Picker */}
-        <div
-          style={{
-            background: "var(--bg-input)",
-            padding: "12px",
-            borderRadius: "var(--radius-sm)",
-            border: "1px solid var(--border-subtle)",
-            marginBottom: "14px",
-          }}
-        >
+        {maxClassSkills > 0 && (
           <div
             style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              gap: "8px",
-              marginBottom: "8px",
-              flexWrap: "wrap",
+              background: "var(--bg-input)",
+              padding: "12px",
+              borderRadius: "var(--radius-sm)",
+              border: "1px solid var(--border-subtle)",
+              marginBottom: "14px",
             }}
           >
-            <span className="field-label" style={{ margin: 0 }}>
-              Perícias da Classe ({I.tClassName(selectedCls)})
-            </span>
-            <span className={`badge ${limitReached ? "badge-green" : "badge-gold"}`}>
-              Escolhidas: {pickedClassSkills.length} / {maxClassSkills}
-            </span>
-          </div>
-          <p className="text-secondary" style={{ fontSize: "12px", marginBottom: "10px" }}>
-            Escolha até {maxClassSkills} perícia(s) da lista permitida da classe. Perícias já ganhas
-            por Raça ou Antecedente aparecem marcadas automaticamente sem gastar suas escolhas.
-          </p>
-          <div className="skills-grid">
-            {allowedSkills.map((sk) => {
-              const fromRace = raceSkillSet.has(sk.key);
-              const fromBg = bgSkillSet.has(sk.key);
-              const isAuto = fromRace || fromBg;
-              const isChecked = pickedClassSkills.includes(sk.key);
-              const disabled = isAuto || (!isChecked && limitReached);
-              return (
-                <label
-                  key={sk.key}
-                  className={`skill-row${isChecked || isAuto ? " proficient" : ""}`}
-                  style={{
-                    cursor: disabled ? "not-allowed" : "pointer",
-                    opacity: !isChecked && !isAuto && limitReached ? 0.55 : 1,
-                  }}
-                >
-                  <div className="skill-left">
-                    <input
-                      type="checkbox"
-                      data-class-skill={sk.key}
-                      checked={isChecked || isAuto}
-                      disabled={disabled}
-                      style={{ width: "auto" }}
-                      onChange={(e) => handleToggleClassSkill(sk.key, e.target.checked)}
-                    />
-                    <div>
-                      <div style={{ fontSize: "12.5px", fontWeight: 500 }}>
-                        {sk.pt} <span className="muted">({sk.en})</span>
-                      </div>
-                      <div style={{ fontSize: "11px", color: "var(--text-muted)" }}>
-                        {R.ABILITY_LABELS[sk.ability].short}
-                        {fromRace ? " • Raça" : ""}
-                        {fromBg ? " • Antecedente" : ""}
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: "8px",
+                marginBottom: "8px",
+                flexWrap: "wrap",
+              }}
+            >
+              <span className="field-label" style={{ margin: 0 }}>
+                {dc.isPrimary
+                  ? `Perícias da Classe (${I.tClassName(selectedCls)})`
+                  : `Perícia Bônus de Multiclasse (${I.tClassName(selectedCls)})`}
+              </span>
+              <span className={`badge ${limitReached ? "badge-green" : "badge-gold"}`}>
+                Escolhidas: {pickedClassSkills.length} / {maxClassSkills}
+              </span>
+            </div>
+            <p className="text-secondary" style={{ fontSize: "12px", marginBottom: "10px" }}>
+              Escolha até {maxClassSkills} perícia(s) da lista permitida. Perícias já ganhas por
+              Raça, Antecedente ou outra classe aparecem marcadas automaticamente.
+            </p>
+            <div className="skills-grid">
+              {allowedSkills.map((sk) => {
+                const fromRace = raceSkillSet.has(sk.key);
+                const fromBg = bgSkillSet.has(sk.key);
+                const fromOther = otherClassSkillSet.has(sk.key);
+                const isAuto = fromRace || fromBg || fromOther;
+                const isChecked = pickedClassSkills.includes(sk.key);
+                const disabled = isAuto || (!isChecked && limitReached);
+                return (
+                  <label
+                    key={sk.key}
+                    className={`skill-row${isChecked || isAuto ? " proficient" : ""}`}
+                    style={{
+                      cursor: disabled ? "not-allowed" : "pointer",
+                      opacity: !isChecked && !isAuto && limitReached ? 0.55 : 1,
+                    }}
+                  >
+                    <div className="skill-left">
+                      <input
+                        type="checkbox"
+                        data-class-skill={sk.key}
+                        checked={isChecked || isAuto}
+                        disabled={disabled}
+                        style={{ width: "auto" }}
+                        onChange={(e) => handleToggleClassSkill(sk.key, e.target.checked)}
+                      />
+                      <div>
+                        <div style={{ fontSize: "12.5px", fontWeight: 500 }}>
+                          {sk.pt} <span className="muted">({sk.en})</span>
+                        </div>
+                        <div style={{ fontSize: "11px", color: "var(--text-muted)" }}>
+                          {R.ABILITY_LABELS[sk.ability].short}
+                          {fromRace ? " • Raça" : ""}
+                          {fromBg ? " • Antecedente" : ""}
+                          {fromOther ? " • Outra Classe" : ""}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </label>
-              );
-            })}
+                  </label>
+                );
+              })}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* ASI / Feats */}
-        <div style={{ marginBottom: "14px" }}>
+        <div>
           <div className="field-label" style={{ marginBottom: "8px" }}>
-            Aumentos de Atributo (ASI) e Talentos (Feats)
+            Aumentos de Atributo (ASI) e Talentos (Feats) — {I.tClassName(selectedCls)}
           </div>
           {unlockedAsi.length === 0 ? (
-            <p className="muted" style={{ fontSize: "12.5px" }}>
-              Nenhum ASI desbloqueado no nível {activeChar.level} (próximo no nível{" "}
-              {selectedCls.asiLevels[0] || 4}).
+            <p className="muted" style={{ fontSize: "12.5px", marginBottom: 0 }}>
+              Nenhum ASI desbloqueado no nível {classLevel} desta classe (próximo no nível{" "}
+              {selectedCls.asiLevels[0] || 4} de {I.tClassName(selectedCls)}).
             </p>
           ) : (
             unlockedAsi.map((lvl) => {
               const lvlKey = String(lvl);
-              const choice = activeChar.asiChoices?.[lvlKey] || {
+              const searchKey = `${selectedCls.id}:${lvl}`;
+              const choice = entryAsiChoices[lvlKey] || {
                 type: "asi" as const,
                 asiMode: "2" as const,
                 asiAb1: "" as const,
@@ -517,8 +766,8 @@ export function Step3Class() {
                 featAbility: "" as const,
               };
               const asiMode = choice.asiMode || "2";
-              const featSearchInput = featSearchInputs[lvl] || "";
-              const featSearchNorm = normSearch(featSearchFilters[lvl] || "");
+              const featSearchInput = featSearchInputs[searchKey] || "";
+              const featSearchNorm = normSearch(featSearchFilters[searchKey] || "");
               const filteredFeats = allFeats.filter((f) => {
                 if (!featSearchNorm) return true;
                 const fOut = I.tFeat(f);
@@ -536,6 +785,19 @@ export function Step3Class() {
               const asiDup = Boolean(
                 asiMode === "1_1" && choice.asiAb1 && choice.asiAb2 && choice.asiAb1 === choice.asiAb2
               );
+
+              const updateAsi = (patch: Partial<typeof choice>) => {
+                handleUpdateClassEntry(selectedCls.id, (entry) => ({
+                  ...entry,
+                  asiChoices: {
+                    ...(entry.asiChoices || {}),
+                    [lvlKey]: {
+                      ...(entry.asiChoices?.[lvlKey] || {}),
+                      ...patch,
+                    },
+                  },
+                }));
+              };
 
               return (
                 <div
@@ -558,7 +820,9 @@ export function Step3Class() {
                       flexWrap: "wrap",
                     }}
                   >
-                    <strong>Nível {lvl}</strong>
+                    <strong>
+                      Nível {lvl} ({I.tClassName(selectedCls)})
+                    </strong>
                     <div style={{ display: "flex", gap: "6px" }}>
                       <button
                         type="button"
@@ -566,21 +830,14 @@ export function Step3Class() {
                         data-asi-type="asi"
                         data-asi-lvl={lvl}
                         onClick={() =>
-                          updateActiveChar((prev) => ({
-                            ...prev,
-                            asiChoices: {
-                              ...prev.asiChoices,
-                              [lvlKey]: {
-                                asiMode: "2",
-                                asiAb1: "",
-                                asiAb2: "",
-                                featId: "",
-                                featAbility: "",
-                                ...prev.asiChoices?.[lvlKey],
-                                type: "asi",
-                              },
-                            },
-                          }))
+                          updateAsi({
+                            asiMode: choice.asiMode || "2",
+                            asiAb1: choice.asiAb1 || "",
+                            asiAb2: choice.asiAb2 || "",
+                            featId: "",
+                            featAbility: "",
+                            type: "asi",
+                          })
                         }
                       >
                         +2 Atributos (ASI)
@@ -591,21 +848,14 @@ export function Step3Class() {
                         data-asi-type="feat"
                         data-asi-lvl={lvl}
                         onClick={() =>
-                          updateActiveChar((prev) => ({
-                            ...prev,
-                            asiChoices: {
-                              ...prev.asiChoices,
-                              [lvlKey]: {
-                                asiMode: "2",
-                                asiAb1: "",
-                                asiAb2: "",
-                                featId: "",
-                                featAbility: "",
-                                ...prev.asiChoices?.[lvlKey],
-                                type: "feat",
-                              },
-                            },
-                          }))
+                          updateAsi({
+                            asiMode: choice.asiMode || "2",
+                            asiAb1: choice.asiAb1 || "",
+                            asiAb2: choice.asiAb2 || "",
+                            featId: choice.featId || "",
+                            featAbility: choice.featAbility || "",
+                            type: "feat",
+                          })
                         }
                       >
                         Talento (Feat)
@@ -617,35 +867,27 @@ export function Step3Class() {
                     <>
                       <input
                         type="search"
-                        aria-label={`Filtrar talentos do nível ${lvl}`}
+                        aria-label={`Filtrar talentos do nível ${lvl} de ${I.tClassName(selectedCls)}`}
                         placeholder="Filtrar talentos..."
                         value={featSearchInput}
                         data-feat-search={lvl}
                         style={{ marginBottom: "8px" }}
                         onChange={(e) => {
                           const v = e.target.value;
-                          setFeatSearchInputs((prev) => ({ ...prev, [lvl]: v }));
+                          setFeatSearchInputs((prev) => ({ ...prev, [searchKey]: v }));
                         }}
                       />
                       <select
                         data-feat-select={lvl}
-                        aria-label={`Talento do nível ${lvl}`}
+                        aria-label={`Talento do nível ${lvl} de ${I.tClassName(selectedCls)}`}
                         value={choice.featId || ""}
                         onChange={(e) => {
-                          const featId = e.target.value;
-                          updateActiveChar((prev) => ({
-                            ...prev,
-                            asiChoices: {
-                              ...prev.asiChoices,
-                              [lvlKey]: {
-                                ...prev.asiChoices?.[lvlKey],
-                                type: "feat",
-                                featId,
-                                featAbility: "",
-                                featWeapons: [],
-                              },
-                            },
-                          }));
+                          updateAsi({
+                            type: "feat",
+                            featId: e.target.value,
+                            featAbility: "",
+                            featWeapons: [],
+                          });
                         }}
                       >
                         <option value="">-- Escolha um Talento ({filteredFeats.length}) --</option>
@@ -714,17 +956,7 @@ export function Step3Class() {
                                     : "")
                                 }
                                 onChange={(e) => {
-                                  const featAbility = e.target.value as AbilityKey | "";
-                                  updateActiveChar((prev) => ({
-                                    ...prev,
-                                    asiChoices: {
-                                      ...prev.asiChoices,
-                                      [lvlKey]: {
-                                        ...prev.asiChoices?.[lvlKey],
-                                        featAbility,
-                                      },
-                                    },
-                                  }));
+                                  updateAsi({ featAbility: e.target.value as AbilityKey | "" });
                                 }}
                               >
                                 <option value="">-- Escolher --</option>
@@ -768,23 +1000,11 @@ export function Step3Class() {
                                         value={curVal}
                                         onChange={(e) => {
                                           const wId = e.target.value;
-                                          updateActiveChar((prev) => {
-                                            const prevWeapons = prev.asiChoices?.[lvlKey]?.featWeapons;
-                                            const list = Array.isArray(prevWeapons)
-                                              ? [...prevWeapons]
-                                              : ["", "", "", ""];
-                                            list[slotIdx] = wId;
-                                            return {
-                                              ...prev,
-                                              asiChoices: {
-                                                ...prev.asiChoices,
-                                                [lvlKey]: {
-                                                  ...prev.asiChoices?.[lvlKey],
-                                                  featWeapons: list,
-                                                },
-                                              },
-                                            };
-                                          });
+                                          const list = Array.isArray(choice.featWeapons)
+                                            ? [...choice.featWeapons]
+                                            : ["", "", "", ""];
+                                          list[slotIdx] = wId;
+                                          updateAsi({ featWeapons: list });
                                         }}
                                       >
                                         <option value="">-- Arma {slotIdx + 1} --</option>
@@ -820,21 +1040,7 @@ export function Step3Class() {
                           className={`btn btn-sm ${asiMode !== "1_1" ? "btn-primary" : "btn-secondary"}`}
                           data-asi-mode="2"
                           data-asi-lvl={lvl}
-                          onClick={() =>
-                            updateActiveChar((prev) => ({
-                              ...prev,
-                              asiChoices: {
-                                ...prev.asiChoices,
-                                [lvlKey]: {
-                                  type: "asi",
-                                  asiAb1: "",
-                                  asiAb2: "",
-                                  ...prev.asiChoices?.[lvlKey],
-                                  asiMode: "2",
-                                },
-                              },
-                            }))
-                          }
+                          onClick={() => updateAsi({ type: "asi", asiMode: "2" })}
                         >
                           +2 em 1 Atributo
                         </button>
@@ -843,21 +1049,7 @@ export function Step3Class() {
                           className={`btn btn-sm ${asiMode === "1_1" ? "btn-primary" : "btn-secondary"}`}
                           data-asi-mode="1_1"
                           data-asi-lvl={lvl}
-                          onClick={() =>
-                            updateActiveChar((prev) => ({
-                              ...prev,
-                              asiChoices: {
-                                ...prev.asiChoices,
-                                [lvlKey]: {
-                                  type: "asi",
-                                  asiAb1: "",
-                                  asiAb2: "",
-                                  ...prev.asiChoices?.[lvlKey],
-                                  asiMode: "1_1",
-                                },
-                              },
-                            }))
-                          }
+                          onClick={() => updateAsi({ type: "asi", asiMode: "1_1" })}
                         >
                           +1 em 2 Atributos
                         </button>
@@ -875,18 +1067,7 @@ export function Step3Class() {
                                 dataAsiSlot="asiAb1"
                                 ariaLabel={`Atributo +1 (1º) do nível ${lvl}`}
                                 onChange={(val) =>
-                                  updateActiveChar((prev) => ({
-                                    ...prev,
-                                    asiChoices: {
-                                      ...prev.asiChoices,
-                                      [lvlKey]: {
-                                        type: "asi",
-                                        asiMode: "1_1",
-                                        ...prev.asiChoices?.[lvlKey],
-                                        asiAb1: val,
-                                      },
-                                    },
-                                  }))
+                                  updateAsi({ type: "asi", asiMode: "1_1", asiAb1: val })
                                 }
                               />
                             </div>
@@ -899,18 +1080,7 @@ export function Step3Class() {
                                 dataAsiSlot="asiAb2"
                                 ariaLabel={`Atributo +1 (2º) do nível ${lvl}`}
                                 onChange={(val) =>
-                                  updateActiveChar((prev) => ({
-                                    ...prev,
-                                    asiChoices: {
-                                      ...prev.asiChoices,
-                                      [lvlKey]: {
-                                        type: "asi",
-                                        asiMode: "1_1",
-                                        ...prev.asiChoices?.[lvlKey],
-                                        asiAb2: val,
-                                      },
-                                    },
-                                  }))
+                                  updateAsi({ type: "asi", asiMode: "1_1", asiAb2: val })
                                 }
                               />
                             </div>
@@ -928,18 +1098,7 @@ export function Step3Class() {
                             dataAsiSlot="asiAb1"
                             ariaLabel={`Atributo +2 do nível ${lvl}`}
                             onChange={(val) =>
-                              updateActiveChar((prev) => ({
-                                ...prev,
-                                asiChoices: {
-                                  ...prev.asiChoices,
-                                  [lvlKey]: {
-                                    type: "asi",
-                                    asiMode: "2",
-                                    ...prev.asiChoices?.[lvlKey],
-                                    asiAb1: val,
-                                  },
-                                },
-                              }))
+                              updateAsi({ type: "asi", asiMode: "2", asiAb1: val })
                             }
                           />
                         </div>
@@ -951,49 +1110,6 @@ export function Step3Class() {
             })
           )}
         </div>
-
-        {/* Unlocked Features */}
-        <div>
-          <div className="field-label" style={{ marginBottom: "8px" }}>
-            Habilidades Desbloqueadas ({unlockedFeatures.length})
-          </div>
-          <div style={{ maxHeight: "360px", overflowY: "auto", paddingRight: "4px" }}>
-            {unlockedFeatures.map((f, idx) => {
-              const fOut = I.tClassFeature(f);
-              const srcLabel =
-                f.isSubclass && derived.subclass
-                  ? I.tSubclassName(derived.subclass)
-                  : I.tClassName(selectedCls);
-              return (
-                <details
-                  key={`${f.level}-${f.name}-${idx}`}
-                  className="spell-card"
-                  style={{ marginBottom: "6px" }}
-                >
-                  <summary
-                    style={{
-                      cursor: "pointer",
-                      fontWeight: 600,
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                    }}
-                  >
-                    <span>
-                      Nv. {f.level} — {fOut.name}
-                    </span>
-                    <span className={`badge${f.isSubclass ? " badge-gold" : ""}`}>
-                      {srcLabel}
-                    </span>
-                  </summary>
-                  <div className="spell-desc">
-                    {fOut.text || "Sem descrição adicional."}
-                  </div>
-                </details>
-              );
-            })}
-          </div>
-        </div>
       </div>
     );
   };
@@ -1001,57 +1117,179 @@ export function Step3Class() {
   return (
     <>
       <div className="cards-grid">
-        {classes.map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            className={`select-card${activeChar.classId === c.id ? " selected" : ""}`}
-            aria-pressed={activeChar.classId === c.id}
-            data-select-class={c.id}
-            onClick={() => handleSelectClass(c.id)}
-          >
-            <div className="card-top">
-              <div className="card-title">
-                {I.tClassName(c)}{" "}
-                {c.homebrew && (
-                  <span className="badge badge-blue" style={{ marginLeft: "4px" }}>
-                    HB
-                  </span>
-                )}
+        {classes.map((c) => {
+          const isPrimary = activeChar.classId === c.id;
+          const isSecondary = !isPrimary && existingClassIds.has(c.id);
+          return (
+            <button
+              key={c.id}
+              type="button"
+              className={`select-card${isPrimary || isSecondary ? " selected" : ""}`}
+              aria-pressed={isPrimary || isSecondary}
+              data-select-class={c.id}
+              onClick={() => handleSelectPrimaryClass(c.id)}
+            >
+              <div className="card-top">
+                <div className="card-title">
+                  {I.tClassName(c)}{" "}
+                  {c.homebrew && (
+                    <span className="badge badge-blue" style={{ marginLeft: "4px" }}>
+                      HB
+                    </span>
+                  )}
+                  {isSecondary && (
+                    <span className="badge badge-gold" style={{ marginLeft: "4px" }}>
+                      MC
+                    </span>
+                  )}
+                </div>
+                <div style={{ display: "flex", gap: "4px", alignItems: "center" }}>
+                  <BookBadge source={c.source} />
+                  <span className="badge">d{c.hd}</span>
+                </div>
               </div>
-              <div style={{ display: "flex", gap: "4px", alignItems: "center" }}>
-                <BookBadge source={c.source} />
-                <span className="badge">d{c.hd}</span>
+              <div className="card-meta">
+                <div>
+                  <strong>Saves:</strong>{" "}
+                  {(c.savingThrows || [])
+                    .map((s) => R.ABILITY_LABELS[s as AbilityKey]?.short || s.toUpperCase())
+                    .join(", ")}
+                </div>
+                <div>
+                  <strong>Perícias:</strong> {c.skillChoices?.count || 2} à escolha
+                </div>
+                <div>
+                  <strong>Magia:</strong>{" "}
+                  {c.casterProgression
+                    ? `${c.casterProgression} (${
+                        c.spellcastingAbility
+                          ? R.ABILITY_LABELS[c.spellcastingAbility]?.short || c.spellcastingAbility
+                          : ""
+                      })`
+                    : "Não conjurador"}
+                </div>
+                <div>
+                  <strong>Subclasse:</strong> Nível {c.subclassLevel}
+                </div>
               </div>
-            </div>
-            <div className="card-meta">
-              <div>
-                <strong>Saves:</strong>{" "}
-                {(c.savingThrows || [])
-                  .map((s) => R.ABILITY_LABELS[s as AbilityKey]?.short || s.toUpperCase())
-                  .join(", ")}
-              </div>
-              <div>
-                <strong>Perícias:</strong> {c.skillChoices?.count || 2} à escolha
-              </div>
-              <div>
-                <strong>Magia:</strong>{" "}
-                {c.casterProgression
-                  ? `${c.casterProgression} (${
-                      c.spellcastingAbility
-                        ? R.ABILITY_LABELS[c.spellcastingAbility]?.short || c.spellcastingAbility
-                        : ""
-                    })`
-                  : "Não conjurador"}
-              </div>
-              <div>
-                <strong>Subclasse:</strong> Nível {c.subclassLevel}
-              </div>
-            </div>
-          </button>
-        ))}
+            </button>
+          );
+        })}
       </div>
-      {renderProgression()}
+
+      {derivedClasses.length > 0 && (
+        <>
+          {/* Multiclass Control Bar */}
+          <div className="panel" style={{ marginTop: "16px" }}>
+            <div className="panel-title">
+              <span>Multiclasse &amp; Distribuição de Níveis</span>
+              <span className={`badge ${totalLevel === 20 ? "badge-green" : "badge-gold"}`}>
+                Nível Total: {totalLevel} / 20
+              </span>
+            </div>
+            <p className="text-secondary" style={{ fontSize: "12px", marginBottom: "10px" }}>
+              Sua <strong>1ª Classe (Inicial)</strong> define suas salvaguardas, equipamento inicial
+              e perícias iniciais. Classes secundárias concedem proficiências parciais de
+              multiclasse (PHB p. 163–164 / Xyleff).
+            </p>
+
+            {derived.multiclassWarnings.length > 0 && (
+              <div style={{ marginBottom: "10px" }}>
+                {derived.multiclassWarnings.map((w, idx) => (
+                  <InlineWarning key={idx} amber message={`Pré-requisito de multiclasse: ${w}`} />
+                ))}
+              </div>
+            )}
+
+            <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
+              <select
+                id="multiclass-add-select"
+                aria-label="Escolher classe secundária para multiclasse"
+                style={{ flex: "1 1 240px", maxWidth: "360px" }}
+                value={addClassId}
+                disabled={remainingLevels <= 0 || availableMulticlasses.length === 0}
+                onChange={(e) => setAddClassId(e.target.value)}
+              >
+                <option value="">
+                  {remainingLevels <= 0
+                    ? "-- Nível total 20 atingido (reduza outra classe) --"
+                    : "-- Adicionar Classe Secundária (Multiclasse) --"}
+                </option>
+                {availableMulticlasses.map((c) => {
+                  const check = R.evaluateClassMulticlassPrereq(c, derived.abilities);
+                  const tag = check.forbidden
+                    ? " [Não permite multiclasse]"
+                    : ` [${check.met ? "✓" : "✗"} ${check.requirementText}]`;
+                  return (
+                    <option key={c.id} value={c.id}>
+                      {I.tClassName(c)} (d{c.hd}){tag}
+                    </option>
+                  );
+                })}
+              </select>
+              <button
+                type="button"
+                className="btn btn-sm btn-primary"
+                id="btn-add-multiclass"
+                disabled={!addClassId || remainingLevels <= 0}
+                onClick={handleAddMulticlass}
+              >
+                + Adicionar Classe (Nv. 1)
+              </button>
+            </div>
+          </div>
+
+          {derivedClasses.map((dc) => renderClassEntrySection(dc))}
+
+          {/* Unlocked Features (All Classes) */}
+          <div className="panel" style={{ marginTop: "16px" }}>
+            <div className="panel-title">
+              <span>Habilidades Desbloqueadas ({derived.features.length})</span>
+            </div>
+            <div style={{ maxHeight: "360px", overflowY: "auto", paddingRight: "4px" }}>
+              {derived.features.map((f, idx) => {
+                const fOut = I.tClassFeature(f);
+                const dc = f.classId
+                  ? derivedClasses.find((c) => c.cls.id === f.classId)
+                  : derivedClasses[0];
+                const srcLabel =
+                  f.isSubclass && dc?.subclass
+                    ? I.tSubclassName(dc.subclass)
+                    : dc
+                      ? I.tClassName(dc.cls)
+                      : f.source;
+                return (
+                  <details
+                    key={`${f.classId || "c"}-${f.level}-${f.name}-${idx}`}
+                    className="spell-card"
+                    style={{ marginBottom: "6px" }}
+                  >
+                    <summary
+                      style={{
+                        cursor: "pointer",
+                        fontWeight: 600,
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                      }}
+                    >
+                      <span>
+                        Nv. {f.level} — {fOut.name}
+                      </span>
+                      <span className={`badge${f.isSubclass ? " badge-gold" : ""}`}>
+                        {srcLabel}
+                      </span>
+                    </summary>
+                    <div className="spell-desc">
+                      {fOut.text || "Sem descrição adicional."}
+                    </div>
+                  </details>
+                );
+              })}
+            </div>
+          </div>
+        </>
+      )}
     </>
   );
 }

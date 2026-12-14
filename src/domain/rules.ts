@@ -1,26 +1,33 @@
 import { getData } from "../data/catalog";
 import { getChoiceGroupsForSubclass } from "../data/subclassChoices";
+import { getCharacterClasses } from "./state";
 import type {
   AbilityBreakdown,
   AbilityKey,
   AbilityScores,
+  AsiChoice,
   Background,
   Character,
+  CharacterClassEntry,
   ClassDef,
   ComputedSkill,
   ComputedWeapon,
   Currency,
   DerivedCharacter,
+  DerivedClassInfo,
   DmgWealthRoll,
   EquipmentItem,
   Feat,
+  HitDiePool,
   Item,
+  MulticlassPrereqCheck,
   Race,
   ResolvedSubclassChoice,
   RollPoolEntry,
   SaveInfo,
   SkillDefinition,
   Spell,
+  SpellcastingCasterInfo,
   SpellcastingInfo,
   StartingWealthRoll,
   SubclassChoiceGroup,
@@ -262,6 +269,314 @@ export const POINT_BUY_COSTS: Record<number, number> = {
 
 export const STANDARD_ARRAY = [15, 14, 13, 12, 10, 8];
 
+export interface MulticlassRuleConfig {
+  forbidden?: boolean;
+  requires: AbilityKey[][];
+  minScore?: number;
+  armorProficiencies: string[];
+  weaponProficiencies: string[];
+  toolProficiencies: string[];
+  skillCount: number;
+  skillFromAny?: boolean;
+}
+
+export const MULTICLASS_RULES: Record<string, MulticlassRuleConfig> = {
+  Artificer: {
+    requires: [["int"]],
+    armorProficiencies: ["light", "medium", "shield"],
+    weaponProficiencies: [],
+    toolProficiencies: ["thieves' tools", "tinker's tools"],
+    skillCount: 0,
+  },
+  Barbarian: {
+    requires: [["str"]],
+    armorProficiencies: ["shield"],
+    weaponProficiencies: ["simple", "martial"],
+    toolProficiencies: [],
+    skillCount: 0,
+  },
+  Bard: {
+    requires: [["cha"]],
+    armorProficiencies: ["light"],
+    weaponProficiencies: [],
+    toolProficiencies: ["one musical instrument of your choice"],
+    skillCount: 1,
+    skillFromAny: true,
+  },
+  "Blood Hunter": {
+    requires: [["str", "dex"], ["int"]],
+    armorProficiencies: ["light", "medium", "shield"],
+    weaponProficiencies: ["simple", "martial"],
+    toolProficiencies: ["alchemist's supplies"],
+    skillCount: 1,
+    skillFromAny: false,
+  },
+  Cleric: {
+    requires: [["wis"]],
+    armorProficiencies: ["light", "medium", "shield"],
+    weaponProficiencies: [],
+    toolProficiencies: [],
+    skillCount: 0,
+  },
+  Druid: {
+    requires: [["wis"]],
+    armorProficiencies: ["light", "medium (nonmetal)", "shield (nonmetal)"],
+    weaponProficiencies: [],
+    toolProficiencies: [],
+    skillCount: 0,
+  },
+  Fighter: {
+    requires: [["str", "dex"]],
+    armorProficiencies: ["light", "medium", "shield"],
+    weaponProficiencies: ["simple", "martial"],
+    toolProficiencies: [],
+    skillCount: 0,
+  },
+  Monk: {
+    requires: [["dex"], ["wis"]],
+    armorProficiencies: [],
+    weaponProficiencies: ["simple", "shortswords"],
+    toolProficiencies: [],
+    skillCount: 0,
+  },
+  Paladin: {
+    requires: [["str"], ["cha"]],
+    armorProficiencies: ["light", "medium", "shield"],
+    weaponProficiencies: ["simple", "martial"],
+    toolProficiencies: [],
+    skillCount: 0,
+  },
+  Ranger: {
+    requires: [["dex"], ["wis"]],
+    armorProficiencies: ["light", "medium", "shield"],
+    weaponProficiencies: ["simple", "martial"],
+    toolProficiencies: [],
+    skillCount: 1,
+    skillFromAny: false,
+  },
+  Rogue: {
+    requires: [["dex"]],
+    armorProficiencies: ["light"],
+    weaponProficiencies: [],
+    toolProficiencies: ["thieves' tools"],
+    skillCount: 1,
+    skillFromAny: false,
+  },
+  Sorcerer: {
+    requires: [["cha"]],
+    armorProficiencies: [],
+    weaponProficiencies: [],
+    toolProficiencies: [],
+    skillCount: 0,
+  },
+  Warlock: {
+    requires: [["cha"]],
+    armorProficiencies: ["light"],
+    weaponProficiencies: ["simple"],
+    toolProficiencies: [],
+    skillCount: 0,
+  },
+  Wizard: {
+    requires: [["int"]],
+    armorProficiencies: [],
+    weaponProficiencies: [],
+    toolProficiencies: [],
+    skillCount: 0,
+  },
+  // Classes Homebrew Xyleff
+  Aventureiro: {
+    forbidden: true,
+    requires: [],
+    armorProficiencies: [],
+    weaponProficiencies: [],
+    toolProficiencies: [],
+    skillCount: 0,
+  },
+  Curandeiro: {
+    requires: [["wis", "dex"]],
+    armorProficiencies: ["Armaduras leves"],
+    weaponProficiencies: [],
+    toolProficiencies: ["choice of 1"],
+    skillCount: 1,
+    skillFromAny: true,
+  },
+  Cozinheiro: {
+    requires: [["con"]],
+    armorProficiencies: ["Armaduras leves"],
+    weaponProficiencies: ["Armas simples"],
+    toolProficiencies: ["choice of 1"],
+    skillCount: 1,
+    skillFromAny: true,
+  },
+  Forjador: {
+    requires: [["str", "dex"]],
+    armorProficiencies: [],
+    weaponProficiencies: [],
+    toolProficiencies: ["Todas as ferramentas de artesão"],
+    skillCount: 0,
+  },
+  Invocador: {
+    requires: [["int", "cha"]],
+    armorProficiencies: [],
+    weaponProficiencies: [],
+    toolProficiencies: [],
+    skillCount: 0,
+  },
+  Infiltrador: {
+    requires: [["cha"]],
+    armorProficiencies: ["Armaduras leves"],
+    weaponProficiencies: ["Armas improvisadas"],
+    toolProficiencies: ["Kit de falsificação", "Ferramentas de ladrão", "Kit de disfarce", "choice of 1"],
+    skillCount: 0,
+  },
+  Lutador: {
+    requires: [["str"], ["dex"]],
+    armorProficiencies: [],
+    weaponProficiencies: ["Todas as armas com propriedade Corporal (Armas Corporais)"],
+    toolProficiencies: [],
+    skillCount: 0,
+  },
+  "Mártir": {
+    requires: [["str"], ["cha"]],
+    armorProficiencies: ["Armaduras leves", "Armaduras médias", "Escudos"],
+    weaponProficiencies: ["Armas simples", "Armas marciais"],
+    toolProficiencies: [],
+    skillCount: 0,
+  },
+  Runomante: {
+    requires: [["int"]],
+    armorProficiencies: [],
+    weaponProficiencies: [],
+    toolProficiencies: ["one type of artisan's tools of your choice"],
+    skillCount: 0,
+  },
+  Shinobi: {
+    requires: [["dex"], ["con"]],
+    armorProficiencies: [],
+    weaponProficiencies: ["Armas simples", "Armas marciais"],
+    toolProficiencies: ["Ferramentas de ladrão"],
+    skillCount: 0,
+  },
+  "Xamã": {
+    requires: [["wis"]],
+    armorProficiencies: ["Leves, médias e escudos não metálicos"],
+    weaponProficiencies: [],
+    toolProficiencies: ["Kit de herbalismo", "one type of artisan's tools of your choice"],
+    skillCount: 0,
+  },
+};
+
+export function getMulticlassRule(cls: ClassDef | null | undefined): MulticlassRuleConfig | null {
+  if (!cls) return null;
+  return MULTICLASS_RULES[cls.name] || null;
+}
+
+export function evaluateClassMulticlassPrereq(
+  cls: ClassDef,
+  abilities: Record<AbilityKey, AbilityBreakdown> | AbilityScores
+): MulticlassPrereqCheck {
+  const rule = getMulticlassRule(cls);
+  if (!rule) {
+    return {
+      classId: cls.id,
+      className: cls.name,
+      met: true,
+      requirementText: "Sem pré-requisito",
+      missingText: "",
+    };
+  }
+  if (rule.forbidden) {
+    return {
+      classId: cls.id,
+      className: cls.name,
+      met: false,
+      forbidden: true,
+      requirementText: "Não pode fazer multiclasse",
+      missingText: `${cls.name} não pode fazer multiclasse.`,
+    };
+  }
+  const minScore = rule.minScore ?? 13;
+  const getScore = (ab: AbilityKey): number => {
+    const val = (abilities as Record<AbilityKey, AbilityBreakdown | number>)[ab];
+    return typeof val === "number" ? val : (val?.total ?? 0);
+  };
+
+  const reqParts: string[] = [];
+  const missingParts: string[] = [];
+  let allMet = true;
+
+  for (const group of rule.requires) {
+    const groupText = group.map((ab) => `${ABILITY_LABELS[ab].short} ${minScore}+`).join(" ou ");
+    reqParts.push(groupText);
+    const groupMet = group.some((ab) => getScore(ab) >= minScore);
+    if (!groupMet) {
+      allMet = false;
+      const curText = group.map((ab) => `${ABILITY_LABELS[ab].short} ${getScore(ab)}`).join(", ");
+      missingParts.push(`${groupText} (atual: ${curText})`);
+    }
+  }
+
+  return {
+    classId: cls.id,
+    className: cls.name,
+    met: allMet,
+    requirementText: reqParts.join(" e "),
+    missingText: missingParts.length > 0 ? `${cls.name}: requer ${missingParts.join(" e ")}` : "",
+  };
+}
+
+export function getCharacterLevelClassTimeline(
+  char: Character
+): Array<{ charLevel: number; classId: string; className: string; hd: number; classLevel: number }> {
+  const entries = getCharacterClasses(char);
+  const timeline: Array<{ charLevel: number; classId: string; className: string; hd: number; classLevel: number }> = [];
+  let charLevel = 1;
+  for (const entry of entries) {
+    const cls = getClassById(entry.classId);
+    if (!cls) continue;
+    for (let cl = 1; cl <= entry.level && charLevel <= 20; cl++) {
+      timeline.push({
+        charLevel,
+        classId: cls.id,
+        className: cls.name,
+        hd: cls.hd,
+        classLevel: cl,
+      });
+      charLevel++;
+    }
+  }
+  return timeline;
+}
+
+export function getClassSkillConfig(
+  cls: ClassDef,
+  isPrimary: boolean
+): { count: number; allowedSkills: SkillDefinition[] } {
+  if (isPrimary) {
+    const allowedFrom = cls.skillChoices?.from || [];
+    const allowAny = allowedFrom === "any";
+    const allowedSkills = allowAny
+      ? SKILLS
+      : SKILLS.filter((sk) => (allowedFrom as string[]).map((s) => s.toLowerCase()).includes(sk.key));
+    return {
+      count: cls.skillChoices?.count ?? 2,
+      allowedSkills,
+    };
+  }
+  const rule = getMulticlassRule(cls);
+  const count = rule?.skillCount || 0;
+  if (count <= 0) return { count: 0, allowedSkills: [] };
+  if (rule?.skillFromAny || cls.skillChoices?.from === "any") {
+    return { count, allowedSkills: SKILLS };
+  }
+  const allowedFrom = Array.isArray(cls.skillChoices?.from) ? cls.skillChoices.from : [];
+  const allowedSet = new Set(allowedFrom.map((s) => s.toLowerCase()));
+  return {
+    count,
+    allowedSkills: SKILLS.filter((sk) => allowedSet.has(sk.key)),
+  };
+}
+
 const FULL_CASTER_SLOTS: Record<number, number[]> = {
   1: [2, 0, 0, 0, 0, 0, 0, 0, 0],
   2: [3, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -502,21 +817,22 @@ export function getUnlockedSubclassChoiceGroups(
   return getChoiceGroupsForSubclass(subclass.id).filter((g) => lvl >= g.level);
 }
 
-export function resolveSubclassChoices(
-  char: Character,
+export function resolveSubclassChoicesForLevel(
+  level: number,
+  rawChoices: Record<string, string[]> | undefined,
   cls: ClassDef | null | undefined,
   subclass: SubclassDef | null | undefined
 ): ResolvedSubclassChoice[] {
-  const groups = getUnlockedSubclassChoiceGroups(cls, subclass, char.level);
+  const lvl = Number(level) || 1;
+  const groups = getUnlockedSubclassChoiceGroups(cls, subclass, lvl);
   if (groups.length === 0) return [];
-  const rawChoices = char.subclassChoices || {};
+  const choicesMap = rawChoices || {};
   const resolved: ResolvedSubclassChoice[] = [];
-  const lvl = Number(char.level) || 1;
 
   for (const group of groups) {
     const maxCount = getSubclassChoiceCount(group, lvl);
     if (maxCount <= 0) continue;
-    const pickedIds = Array.isArray(rawChoices[group.id]) ? rawChoices[group.id] : [];
+    const pickedIds = Array.isArray(choicesMap[group.id]) ? choicesMap[group.id] : [];
     const seen = new Set<string>();
     let added = 0;
 
@@ -532,6 +848,8 @@ export function resolveSubclassChoices(
         groupName: group.name,
         groupLevel: group.level,
         option: opt,
+        classId: cls?.id,
+        classLevel: lvl,
       });
       added++;
     }
@@ -539,8 +857,16 @@ export function resolveSubclassChoices(
   return resolved;
 }
 
+export function resolveSubclassChoices(
+  char: Character,
+  cls: ClassDef | null | undefined,
+  subclass: SubclassDef | null | undefined
+): ResolvedSubclassChoice[] {
+  return resolveSubclassChoicesForLevel(char.level, char.subclassChoices, cls, subclass);
+}
+
 function collectActiveSubclassChoiceEffects(resolved: ResolvedSubclassChoice[], level: number) {
-  const lvl = Number(level) || 1;
+  const fallbackLvl = Number(level) || 1;
   const resistances: string[] = [];
   const skills = new Set<string>();
   const languages: string[] = [];
@@ -550,8 +876,9 @@ function collectActiveSubclassChoiceEffects(resolved: ResolvedSubclassChoice[], 
   for (const ch of resolved) {
     const eff = ch.option.effects;
     if (!eff) continue;
+    const effLevel = ch.classLevel ?? fallbackLvl;
     const minLvl = eff.minLevel ?? ch.groupLevel;
-    if (lvl < minLvl) continue;
+    if (effLevel < minLvl) continue;
     if (Array.isArray(eff.resistances)) {
       for (const r of eff.resistances) {
         if (!resistances.includes(r)) resistances.push(r);
@@ -752,45 +1079,104 @@ function getRaceBonuses(char: Character, race: Race | null): AbilityScores {
   return bonuses;
 }
 
+interface ResolvedClassEntry {
+  index: number;
+  isPrimary: boolean;
+  entry: CharacterClassEntry;
+  cls: ClassDef;
+  subclass: SubclassDef | null;
+  level: number;
+  subclassUnlocked: boolean;
+  subclassChoices: ResolvedSubclassChoice[];
+}
+
+function resolveCharacterClassEntries(char: Character): ResolvedClassEntry[] {
+  const rawEntries = getCharacterClasses(char);
+  const out: ResolvedClassEntry[] = [];
+  for (const entry of rawEntries) {
+    const cls = getClassById(entry.classId);
+    if (!cls) continue;
+    const isPrimary = out.length === 0;
+    const level = Math.max(1, Math.min(20, Number(entry.level) || 1));
+    const subclass = getSubclass(cls, entry.subclassId);
+    const subclassUnlocked = level >= (cls.subclassLevel || 3);
+    const rawSubChoices =
+      entry.subclassChoices && Object.keys(entry.subclassChoices).length > 0
+        ? entry.subclassChoices
+        : isPrimary
+          ? char.subclassChoices
+          : {};
+    const subclassChoices = resolveSubclassChoicesForLevel(level, rawSubChoices, cls, subclass);
+    out.push({
+      index: out.length,
+      isPrimary,
+      entry,
+      cls,
+      subclass,
+      level,
+      subclassUnlocked,
+      subclassChoices,
+    });
+  }
+  return out;
+}
+
 export function getUnlockedAsiLevels(cls: ClassDef | null | undefined, level: number): number[] {
   if (!cls || !Array.isArray(cls.asiLevels)) return [];
   return cls.asiLevels.filter((lvl) => lvl <= level);
 }
 
-function getAsiBonusesAndFeats(char: Character, cls: ClassDef | null) {
-  const bonuses: AbilityScores = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
-  const feats: Array<{ level: number; feat: Feat }> = [];
-  const unlocked = getUnlockedAsiLevels(cls, char.level);
+interface ComputedFeatEntry {
+  level: number;
+  feat: Feat;
+  classId?: string;
+  className?: string;
+  choice?: AsiChoice;
+}
 
-  for (const lvl of unlocked) {
-    const choice = char.asiChoices?.[String(lvl)];
-    if (!choice) continue;
-    if (choice.type === "feat" && choice.featId) {
-      const feat = getFeatById(choice.featId);
-      if (feat) {
-        feats.push({ level: lvl, feat });
-        if (feat.ability) {
-          const ab = choice.featAbility || (feat.ability.options.length === 1 ? feat.ability.options[0] : "");
-          if (ab && ABILITY_KEYS.includes(ab)) {
-            bonuses[ab] += Number(feat.ability.amount || 1);
+function getAsiBonusesAndFeats(char: Character, resolvedClasses: ResolvedClassEntry[]) {
+  const bonuses: AbilityScores = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
+  const feats: ComputedFeatEntry[] = [];
+
+  for (const rc of resolvedClasses) {
+    const unlocked = getUnlockedAsiLevels(rc.cls, rc.level);
+    const choicesMap =
+      rc.entry.asiChoices && Object.keys(rc.entry.asiChoices).length > 0
+        ? rc.entry.asiChoices
+        : rc.isPrimary
+          ? char.asiChoices || {}
+          : {};
+
+    for (const lvl of unlocked) {
+      const choice = choicesMap[String(lvl)];
+      if (!choice) continue;
+      if (choice.type === "feat" && choice.featId) {
+        const feat = getFeatById(choice.featId);
+        if (feat) {
+          feats.push({ level: lvl, feat, classId: rc.cls.id, className: rc.cls.name, choice });
+          if (feat.ability) {
+            const ab = choice.featAbility || (feat.ability.options.length === 1 ? feat.ability.options[0] : "");
+            if (ab && ABILITY_KEYS.includes(ab)) {
+              bonuses[ab] += Number(feat.ability.amount || 1);
+            }
           }
         }
-      }
-    } else if (choice.type !== "feat") {
-      if (choice.asiMode === "1_1") {
-        const a1 = choice.asiAb1;
-        const a2 = choice.asiAb2;
-        if (a1 && ABILITY_KEYS.includes(a1)) bonuses[a1] += 1;
-        if (a2 && ABILITY_KEYS.includes(a2) && a2 !== a1) bonuses[a2] += 1;
-      } else if (choice.asiAb1 && ABILITY_KEYS.includes(choice.asiAb1)) {
-        bonuses[choice.asiAb1] += 2;
-      } else if (choice.abilities) {
-        let cap = 2;
-        for (const k of ABILITY_KEYS) {
-          const v = Math.min(2, Math.max(0, Number(choice.abilities[k] || 0)));
-          const take = Math.min(v, cap);
-          bonuses[k] += take;
-          cap -= take;
+      } else if (choice.type !== "feat") {
+        if (choice.asiMode === "1_1") {
+          const a1 = choice.asiAb1;
+          const a2 = choice.asiAb2;
+          if (a1 && ABILITY_KEYS.includes(a1)) bonuses[a1] += 1;
+          if (a2 && ABILITY_KEYS.includes(a2) && a2 !== a1) bonuses[a2] += 1;
+        } else if (choice.asiAb1 && ABILITY_KEYS.includes(choice.asiAb1)) {
+          bonuses[choice.asiAb1] += 2;
+        } else if (choice.abilities) {
+          let cap = 2;
+          for (const k of ABILITY_KEYS) {
+            const v = Math.min(2, Math.max(0, Number(choice.abilities[k] || 0)));
+            const take = Math.min(v, cap);
+            bonuses[k] += take;
+            cap -= take;
+          }
         }
       }
     }
@@ -798,15 +1184,16 @@ function getAsiBonusesAndFeats(char: Character, cls: ClassDef | null) {
   return { bonuses, feats };
 }
 
-function computeAbilities(char: Character, race: Race | null, cls: ClassDef | null) {
+function computeAbilities(char: Character, race: Race | null, resolvedClasses: ResolvedClassEntry[]) {
   const base = getBaseAbilitiesForChar(char);
   const raceB = getRaceBonuses(char, race);
-  const { bonuses: asiB, feats } = getAsiBonusesAndFeats(char, cls);
+  const { bonuses: asiB, feats } = getAsiBonusesAndFeats(char, resolvedClasses);
 
+  const barbLevel = resolvedClasses.find((rc) => rc.cls.name === "Barbarian")?.level || 0;
   const breakdown = {} as Record<AbilityKey, AbilityBreakdown>;
   for (const k of ABILITY_KEYS) {
     const rawTotal = base[k] + raceB[k] + asiB[k];
-    const cap = cls && cls.name === "Barbarian" && char.level >= 20 && (k === "str" || k === "con") ? 24 : 20;
+    const cap = barbLevel >= 20 && (k === "str" || k === "con") ? 24 : 20;
     const total = Math.min(cap, rawTotal);
     breakdown[k] = {
       base: base[k],
@@ -819,40 +1206,75 @@ function computeAbilities(char: Character, race: Race | null, cls: ClassDef | nu
   return { breakdown, feats };
 }
 
+function computeHitDice(char: Character, resolvedClasses: ResolvedClassEntry[]): { hitDice: HitDiePool[]; hitDiceDisplay: string } {
+  if (resolvedClasses.length === 0) {
+    const lvl = Math.max(1, Math.min(20, Number(char.level) || 1));
+    return { hitDice: [{ hd: 8, count: lvl }], hitDiceDisplay: `${lvl}d8` };
+  }
+  const byHd = new Map<number, number>();
+  const order: number[] = [];
+  for (const rc of resolvedClasses) {
+    const hd = rc.cls.hd || 8;
+    if (!byHd.has(hd)) order.push(hd);
+    byHd.set(hd, (byHd.get(hd) || 0) + rc.level);
+  }
+  const hitDice = order.map((hd) => ({ hd, count: byHd.get(hd) || 0 }));
+  const hitDiceDisplay = hitDice.map((d) => `${d.count}d${d.hd}`).join(" + ");
+  return { hitDice, hitDiceDisplay };
+}
+
 function computeHitPoints(
   char: Character,
   race: Race | null,
-  cls: ClassDef | null,
-  subclass: SubclassDef | null,
+  resolvedClasses: ResolvedClassEntry[],
   conMod: number,
-  feats: Array<{ level: number; feat: Feat }>
+  feats: ComputedFeatEntry[]
 ): number {
   if (char.hpOverride !== null && (char.hpOverride as unknown) !== "" && !isNaN(Number(char.hpOverride))) {
     return Number(char.hpOverride);
   }
-  const hd = cls ? cls.hd : 8;
-  const lvl = char.level;
-  const avgPerLevel = Math.floor(hd / 2) + 1;
-  let hp = hd + conMod;
-  if (lvl > 1) {
-    if (char.hpMethod === "roll") {
-      for (let l = 2; l <= lvl; l++) {
-        const rawDie = Number(char.hpRolls?.[String(l)]);
-        const die = rawDie >= 1 ? Math.min(hd, rawDie) : avgPerLevel;
-        hp += Math.max(1, die + conMod);
-      }
-    } else {
-      hp += (lvl - 1) * Math.max(1, avgPerLevel + conMod);
+  const levelHds: number[] = [];
+  for (const rc of resolvedClasses) {
+    for (let i = 0; i < rc.level; i++) {
+      levelHds.push(rc.cls.hd || 8);
     }
   }
-  if (race && race.name.toLowerCase().includes("hill dwarf")) {
-    hp += lvl;
+  if (levelHds.length === 0) {
+    const lvl = Math.max(1, Math.min(20, Number(char.level) || 1));
+    for (let i = 0; i < lvl; i++) levelHds.push(8);
   }
-  if (cls && cls.name === "Sorcerer" && subclass && subclass.name.toLowerCase().includes("draconic")) {
-    hp += lvl;
+
+  const totalLvl = levelHds.length;
+  const firstHd = levelHds[0];
+  let hp = firstHd + conMod;
+  for (let i = 1; i < totalLvl; i++) {
+    const charLvl = i + 1;
+    const hd = levelHds[i];
+    const avgPerLevel = Math.floor(hd / 2) + 1;
+    if (char.hpMethod === "roll") {
+      const rawDie = Number(char.hpRolls?.[String(charLvl)]);
+      const die = rawDie >= 1 ? Math.min(hd, rawDie) : avgPerLevel;
+      hp += Math.max(1, die + conMod);
+    } else {
+      hp += Math.max(1, avgPerLevel + conMod);
+    }
+  }
+
+  if (race && race.name.toLowerCase().includes("hill dwarf")) {
+    hp += totalLvl;
+  }
+  const draconicSorc = resolvedClasses.find(
+    (rc) =>
+      rc.cls.name === "Sorcerer" &&
+      rc.subclass &&
+      rc.subclassUnlocked &&
+      rc.subclass.name.toLowerCase().includes("draconic")
+  );
+  if (draconicSorc) {
+    hp += draconicSorc.level;
   }
   if (feats.some((f) => f.feat.name === "Tough")) {
-    hp += lvl * 2;
+    hp += totalLvl * 2;
   }
   return Math.max(1, hp);
 }
@@ -898,8 +1320,7 @@ function getEquippedGearProtectionBonuses(char: Character) {
 
 function computeArmorClass(
   char: Character,
-  cls: ClassDef | null,
-  subclass: SubclassDef | null,
+  resolvedClasses: ResolvedClassEntry[],
   abilities: Record<AbilityKey, AbilityBreakdown>
 ): number {
   if (char.acOverride !== null && (char.acOverride as unknown) !== "" && !isNaN(Number(char.acOverride))) {
@@ -928,12 +1349,24 @@ function computeArmorClass(
     }
     baseAc = best;
   } else {
-    if (cls && cls.name === "Barbarian") {
-      baseAc = Math.max(baseAc, 10 + dex + con);
-    } else if (cls && cls.name === "Monk" && !hasShield) {
-      baseAc = Math.max(baseAc, 10 + dex + wis);
-    } else if (cls && cls.name === "Sorcerer" && subclass && subclass.name.toLowerCase().includes("draconic")) {
-      baseAc = Math.max(baseAc, 13 + dex);
+    let gainedUnarmoredDefense = false;
+    for (const rc of resolvedClasses) {
+      if (!gainedUnarmoredDefense && rc.cls.name === "Barbarian") {
+        baseAc = Math.max(baseAc, 10 + dex + con);
+        gainedUnarmoredDefense = true;
+      } else if (!gainedUnarmoredDefense && rc.cls.name === "Monk") {
+        if (!hasShield) {
+          baseAc = Math.max(baseAc, 10 + dex + wis);
+        }
+        gainedUnarmoredDefense = true;
+      } else if (
+        rc.cls.name === "Sorcerer" &&
+        rc.subclass &&
+        rc.subclassUnlocked &&
+        rc.subclass.name.toLowerCase().includes("draconic")
+      ) {
+        baseAc = Math.max(baseAc, 13 + dex);
+      }
     }
   }
 
@@ -956,7 +1389,7 @@ function computeArmorClass(
 function computeSkills(
   char: Character,
   race: Race | null,
-  cls: ClassDef | null,
+  resolvedClasses: ResolvedClassEntry[],
   bg: Background | null,
   abilities: Record<AbilityKey, AbilityBreakdown>,
   profBonus: number,
@@ -966,10 +1399,23 @@ function computeSkills(
   const raceFixed = new Set((race?.skills?.fixed || []).map((s) => s.toLowerCase()));
   const racePicked = new Set((char.raceSkillChoices || []).map((s) => s.toLowerCase()));
   const bgFixed = new Set((bg?.skills?.fixed || []).map((s) => s.toLowerCase()));
-  const classPicked = new Set((char.skillProficiencies || []).map((s) => s.toLowerCase()));
+  const classPicked = new Set<string>();
+  for (const rc of resolvedClasses) {
+    const picks =
+      rc.entry.skillProficiencies && rc.entry.skillProficiencies.length > 0
+        ? rc.entry.skillProficiencies
+        : rc.isPrimary
+          ? char.skillProficiencies || []
+          : [];
+    for (const s of picks) classPicked.add(s.toLowerCase());
+  }
+  if (resolvedClasses.length === 0) {
+    for (const s of char.skillProficiencies || []) classPicked.add(s.toLowerCase());
+  }
   const expertiseSet = new Set((char.skillExpertise || []).map((s) => s.toLowerCase()));
 
-  const jackOfAllTrades = Boolean(cls && cls.name === "Bard" && char.level >= 2);
+  const bardLevel = resolvedClasses.find((rc) => rc.cls.name === "Bard")?.level || 0;
+  const jackOfAllTrades = bardLevel >= 2;
 
   const list: ComputedSkill[] = SKILLS.map((sk) => {
     const k = sk.key;
@@ -1019,10 +1465,29 @@ export interface ToolChoiceSlot {
   label: string;
 }
 
-export function getGrantedToolChoices(cls: ClassDef | null | undefined, bg: Background | null | undefined): ToolChoiceSlot[] {
+type ClassOrDerivedList = ClassDef | DerivedClassInfo[] | ResolvedClassEntry[] | null | undefined;
+
+function collectClassToolEntries(clsOrList: ClassOrDerivedList): Array<{ source: string; text: string }> {
+  if (!clsOrList) return [];
+  if (Array.isArray(clsOrList)) {
+    const out: Array<{ source: string; text: string }> = [];
+    for (const item of clsOrList) {
+      const tools = item.isPrimary
+        ? item.cls.toolProficiencies || []
+        : getMulticlassRule(item.cls)?.toolProficiencies || [];
+      for (const t of tools) {
+        out.push({ source: item.cls.name, text: t });
+      }
+    }
+    return out;
+  }
+  return (clsOrList.toolProficiencies || []).map((t) => ({ source: clsOrList.name, text: t }));
+}
+
+export function getGrantedToolChoices(clsOrList: ClassOrDerivedList, bg: Background | null | undefined): ToolChoiceSlot[] {
   const slots: ToolChoiceSlot[] = [];
   const entries = [
-    ...(cls?.toolProficiencies || []).map((t) => ({ source: cls!.name, text: t })),
+    ...collectClassToolEntries(clsOrList),
     ...(bg?.tools || []).map((t) => ({ source: bg!.name, text: t })),
   ];
 
@@ -1030,9 +1495,15 @@ export function getGrantedToolChoices(cls: ClassDef | null | undefined, bg: Back
     const low = item.text.toLowerCase();
     if (low.includes("artisan") && low.includes("musical instrument")) {
       slots.push({ category: "any", label: `Ferramenta de Artesão ou Instrumento (${item.source})` });
+    } else if (low.includes("ferramenta de artes") && low.includes("instrumento musical")) {
+      slots.push({ category: "any", label: `Ferramenta de Artesão ou Instrumento (${item.source})` });
     } else if (low.includes("artisan")) {
+      if (!low.includes("todas")) {
+        slots.push({ category: "artisan", label: `Ferramenta de Artesão (${item.source})` });
+      }
+    } else if (low.includes("ferramenta de artes") && (low.includes("escolha") || low.includes("um tipo"))) {
       slots.push({ category: "artisan", label: `Ferramenta de Artesão (${item.source})` });
-    } else if (low.includes("musical instrument")) {
+    } else if (low.includes("musical instrument") || (low.includes("instrumento musical") && low.includes("escolha"))) {
       const cnt = low.includes("three") ? 3 : low.includes("two") ? 2 : 1;
       for (let i = 0; i < cnt; i++) {
         slots.push({ category: "instrument", label: `Instrumento Musical #${i + 1} (${item.source})` });
@@ -1045,14 +1516,19 @@ export function getGrantedToolChoices(cls: ClassDef | null | undefined, bg: Back
       for (let i = 0; i < cnt; i++) {
         slots.push({ category: "any", label: `Ferramenta à escolha (${item.source})` });
       }
+    } else if (low.includes("outro à sua escolha") || low.includes("à escolha")) {
+      slots.push({ category: "any", label: `Ferramenta à escolha (${item.source})` });
     }
   }
   return slots;
 }
 
-export function getFixedTools(cls: ClassDef | null | undefined, bg: Background | null | undefined): string[] {
+export function getFixedTools(clsOrList: ClassOrDerivedList, bg: Background | null | undefined): string[] {
   const fixed: string[] = [];
-  const entries = [...(cls?.toolProficiencies || []), ...(bg?.tools || [])];
+  const entries = [
+    ...collectClassToolEntries(clsOrList).map((e) => e.text),
+    ...(bg?.tools || []),
+  ];
   for (const t of entries) {
     const low = t.toLowerCase();
     if (
@@ -1060,7 +1536,9 @@ export function getFixedTools(cls: ClassDef | null | undefined, bg: Background |
       !low.includes("one musical") &&
       !low.includes("one gaming") &&
       !low.includes("of your choice") &&
-      !low.includes("choice of")
+      !low.includes("choice of") &&
+      !low.includes("escolha um tipo") &&
+      !low.includes("à escolha")
     ) {
       fixed.push(t);
     }
@@ -1068,73 +1546,56 @@ export function getFixedTools(cls: ClassDef | null | undefined, bg: Background |
   return [...new Set(fixed)];
 }
 
-function computeSpellcasting(
-  char: Character,
-  cls: ClassDef | null,
+export function getSpellListClassName(clsName: string, subclassName?: string | null): string {
+  const sc = subclassName || "";
+  if (
+    sc.includes("Eldritch Knight") ||
+    sc.includes("Arcane Trickster") ||
+    sc.includes("Forja Arcana")
+  ) {
+    return "Wizard";
+  }
+  if (sc.includes("Profane Soul")) {
+    return "Warlock";
+  }
+  if (clsName === "Runomante" || clsName === "Invocador") return "Wizard";
+  if (clsName === "Mártir") return "Paladin";
+  if (clsName === "Xamã") return "Druid";
+  return clsName;
+}
+
+function getEffectiveMaxClassSpellLevel(progression: string, classLevel: number, slots: number[], pactLevel: number): number {
+  if (progression === "pact") {
+    if (classLevel >= 17) return 9;
+    if (classLevel >= 15) return 8;
+    if (classLevel >= 13) return 7;
+    if (classLevel >= 11) return 6;
+    return pactLevel;
+  }
+  if (progression === "pact-1/3") {
+    return classLevel >= 19 ? 4 : classLevel >= 13 ? 3 : classLevel >= 7 ? 2 : classLevel >= 3 ? 1 : 0;
+  }
+  let eff = 0;
+  if (progression === "full") eff = classLevel;
+  else if (progression === "1/2") eff = classLevel >= 2 ? Math.ceil(classLevel / 2) : 0;
+  else if (progression === "artificer") eff = Math.ceil(classLevel / 2);
+  else if (progression === "1/3") eff = classLevel >= 3 ? Math.ceil(classLevel / 3) : 0;
+  if (eff <= 0) return 0;
+  const classSlots = FULL_CASTER_SLOTS[Math.min(20, eff)] || slots;
+  let maxLvl = 0;
+  for (let i = 0; i < classSlots.length; i++) {
+    if (classSlots[i] > 0) maxLvl = i + 1;
+  }
+  return maxLvl;
+}
+
+function computeSingleCasterLimits(
+  cls: ClassDef,
   subclass: SubclassDef | null,
-  abilities: Record<AbilityKey, AbilityBreakdown>,
-  profBonus: number
-): SpellcastingInfo {
-  const level = char.level;
-  const scActive =
-    (cls && cls.casterProgression) ||
-    (subclass && subclass.casterProgression && level >= (cls ? cls.subclassLevel : 3));
-
-  if (!scActive || !cls) {
-    return {
-      enabled: false,
-      ability: null,
-      saveDC: null,
-      attackBonus: null,
-      slots: [0, 0, 0, 0, 0, 0, 0, 0, 0],
-      pact: null,
-      cantripsLimit: 0,
-      spellsLimit: 0,
-      spellsLimitLabel: "",
-      spellbookLimit: 0,
-      maxSpellLevel: 0,
-    };
-  }
-
-  const progression = (subclass && subclass.casterProgression) || cls.casterProgression;
-  const ability: AbilityKey = (subclass && subclass.spellcastingAbility) || cls.spellcastingAbility || "int";
-  const mod = abilities[ability]?.mod ?? 0;
-  const saveDC = 8 + profBonus + mod;
-  const attackBonus = profBonus + mod;
-
-  let slots = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-  let pact: { slots: number; slotLevel: number } | null = null;
-
-  if (progression === "full") {
-    slots = [...FULL_CASTER_SLOTS[level]];
-  } else if (progression === "1/2") {
-    if (level >= 2) {
-      const eff = Math.ceil(level / 2);
-      slots = [...FULL_CASTER_SLOTS[eff]];
-    }
-  } else if (progression === "artificer") {
-    const eff = Math.ceil(level / 2);
-    slots = [...FULL_CASTER_SLOTS[eff]];
-  } else if (progression === "1/3") {
-    if (level >= 3) {
-      const eff = Math.ceil(level / 3);
-      slots = [...FULL_CASTER_SLOTS[eff]];
-    }
-  } else if (progression === "pact") {
-    pact = { ...PACT_SLOTS[level] };
-    if (level >= 11) slots[5] = 1;
-    if (level >= 13) slots[6] = 1;
-    if (level >= 15) slots[7] = 1;
-    if (level >= 17) slots[8] = 1;
-  } else if (progression === "pact-1/3") {
-    if (level >= 3) {
-      pact = {
-        slots: level >= 6 ? 2 : 1,
-        slotLevel: level >= 19 ? 4 : level >= 13 ? 3 : level >= 7 ? 2 : 1,
-      };
-    }
-  }
-
+  level: number,
+  progression: string,
+  mod: number
+) {
   let cantripsLimit = cls?.tableData?.cantripsKnown?.[level - 1] || 0;
   if (subclass?.tableData?.cantripsKnown?.[level - 1] !== undefined) {
     cantripsLimit = subclass.tableData.cantripsKnown[level - 1];
@@ -1177,17 +1638,175 @@ function computeSpellcasting(
     spellsLimitLabel = "Magias Preparadas";
   }
 
+  return { cantripsLimit, spellsLimit, spellsLimitLabel, spellbookLimit };
+}
+
+function computeSpellcasting(
+  resolvedClasses: ResolvedClassEntry[],
+  abilities: Record<AbilityKey, AbilityBreakdown>,
+  profBonus: number
+): SpellcastingInfo {
+  const activeCasters: Array<{
+    rc: ResolvedClassEntry;
+    progression: string;
+    ability: AbilityKey;
+    mod: number;
+    saveDC: number;
+    attackBonus: number;
+    isPact: boolean;
+  }> = [];
+
+  for (const rc of resolvedClasses) {
+    const cls = rc.cls;
+    const subclass = rc.subclass;
+    const lvl = rc.level;
+    const subActive = Boolean(subclass && subclass.casterProgression && rc.subclassUnlocked);
+    const progression = subActive ? subclass!.casterProgression! : cls.casterProgression;
+    if (!progression) continue;
+    // Paladin e Ranger (1/2) só desbloqueiam Conjuração no nível 2
+    if (progression === "1/2" && lvl < 2) continue;
+    if ((progression === "1/3" || progression === "pact-1/3") && !subActive) continue;
+
+    const ability: AbilityKey = (subActive && subclass?.spellcastingAbility) || cls.spellcastingAbility || "int";
+    const mod = abilities[ability]?.mod ?? 0;
+    activeCasters.push({
+      rc,
+      progression,
+      ability,
+      mod,
+      saveDC: 8 + profBonus + mod,
+      attackBonus: profBonus + mod,
+      isPact: progression === "pact" || progression === "pact-1/3",
+    });
+  }
+
+  if (activeCasters.length === 0) {
+    return {
+      enabled: false,
+      ability: null,
+      saveDC: null,
+      attackBonus: null,
+      slots: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+      pact: null,
+      cantripsLimit: 0,
+      spellsLimit: 0,
+      spellsLimitLabel: "",
+      spellbookLimit: 0,
+      maxSpellLevel: 0,
+      casters: [],
+      combinedCasterLevel: 0,
+      isMulticlass: false,
+    };
+  }
+
+  const standardCasters = activeCasters.filter((c) => !c.isPact);
+  const pactCasters = activeCasters.filter((c) => c.isPact);
+
+  let slots = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  let combinedCasterLevel = 0;
+
+  if (standardCasters.length === 1) {
+    const sc = standardCasters[0];
+    const lvl = sc.rc.level;
+    if (sc.progression === "full") {
+      combinedCasterLevel = lvl;
+    } else if (sc.progression === "1/2") {
+      combinedCasterLevel = lvl >= 2 ? Math.ceil(lvl / 2) : 0;
+    } else if (sc.progression === "artificer") {
+      combinedCasterLevel = Math.ceil(lvl / 2);
+    } else if (sc.progression === "1/3") {
+      combinedCasterLevel = lvl >= 3 ? Math.ceil(lvl / 3) : 0;
+    }
+    if (combinedCasterLevel >= 1) {
+      slots = [...FULL_CASTER_SLOTS[Math.min(20, combinedCasterLevel)]];
+    }
+  } else if (standardCasters.length >= 2) {
+    for (const sc of standardCasters) {
+      const lvl = sc.rc.level;
+      if (sc.progression === "full") combinedCasterLevel += lvl;
+      else if (sc.progression === "1/2") combinedCasterLevel += Math.floor(lvl / 2);
+      else if (sc.progression === "artificer") combinedCasterLevel += Math.ceil(lvl / 2);
+      else if (sc.progression === "1/3") combinedCasterLevel += Math.floor(lvl / 3);
+    }
+    combinedCasterLevel = Math.max(0, Math.min(20, combinedCasterLevel));
+    if (combinedCasterLevel >= 1) {
+      slots = [...FULL_CASTER_SLOTS[combinedCasterLevel]];
+    }
+  }
+
+  let pact: { slots: number; slotLevel: number } | null = null;
+  const fullPactCasters = pactCasters.filter((c) => c.progression === "pact");
+  const thirdPactCasters = pactCasters.filter((c) => c.progression === "pact-1/3");
+
+  if (fullPactCasters.length > 0) {
+    let pactLevel = 0;
+    for (const pc of fullPactCasters) {
+      pactLevel += pc.rc.level;
+      // Mystic Arcanum (slots 6-9) depende do nível individual na classe Warlock/Xamã
+      if (pc.rc.level >= 11) slots[5] = Math.max(slots[5], 1);
+      if (pc.rc.level >= 13) slots[6] = Math.max(slots[6], 1);
+      if (pc.rc.level >= 15) slots[7] = Math.max(slots[7], 1);
+      if (pc.rc.level >= 17) slots[8] = Math.max(slots[8], 1);
+    }
+    for (const tpc of thirdPactCasters) {
+      pactLevel += Math.floor(tpc.rc.level / 3);
+    }
+    pactLevel = Math.max(1, Math.min(20, pactLevel));
+    pact = { ...PACT_SLOTS[pactLevel] };
+  } else if (thirdPactCasters.length > 0) {
+    const lvl = thirdPactCasters[0].rc.level;
+    if (lvl >= 3) {
+      pact = {
+        slots: lvl >= 6 ? 2 : 1,
+        slotLevel: lvl >= 19 ? 4 : lvl >= 13 ? 3 : lvl >= 7 ? 2 : 1,
+      };
+    }
+  }
+
+  const casters: SpellcastingCasterInfo[] = activeCasters.map((ac) => {
+    const limits = computeSingleCasterLimits(ac.rc.cls, ac.rc.subclass, ac.rc.level, ac.progression, ac.mod);
+    const maxClassSpellLevel = getEffectiveMaxClassSpellLevel(
+      ac.progression,
+      ac.rc.level,
+      slots,
+      pact?.slotLevel || 0
+    );
+    return {
+      classId: ac.rc.cls.id,
+      className: ac.rc.cls.name,
+      subclassName: ac.rc.subclass && ac.rc.subclassUnlocked ? ac.rc.subclass.name : null,
+      classLevel: ac.rc.level,
+      spellListClass: getSpellListClassName(ac.rc.cls.name, ac.rc.subclass?.name),
+      progression: ac.progression,
+      ability: ac.ability,
+      saveDC: ac.saveDC,
+      attackBonus: ac.attackBonus,
+      cantripsLimit: limits.cantripsLimit,
+      spellsLimit: limits.spellsLimit,
+      spellsLimitLabel: limits.spellsLimitLabel,
+      spellbookLimit: limits.spellbookLimit,
+      maxClassSpellLevel,
+    };
+  });
+
+  const primaryCaster = casters[0];
   let maxSpellLevel = pact ? pact.slotLevel : 0;
   for (let i = 0; i < slots.length; i++) {
     if (slots[i] > 0) maxSpellLevel = Math.max(maxSpellLevel, i + 1);
   }
 
+  const cantripsLimit = casters.reduce((sum, c) => sum + c.cantripsLimit, 0);
+  const spellsLimit = casters.reduce((sum, c) => sum + c.spellsLimit, 0);
+  const spellbookLimit = casters.reduce((sum, c) => sum + c.spellbookLimit, 0);
+  const spellsLimitLabel =
+    casters.length === 1 ? primaryCaster.spellsLimitLabel : "Magias Conhecidas/Preparadas";
+
   return {
     enabled: true,
-    progression,
-    ability,
-    saveDC,
-    attackBonus,
+    progression: primaryCaster.progression,
+    ability: primaryCaster.ability,
+    saveDC: primaryCaster.saveDC,
+    attackBonus: primaryCaster.attackBonus,
     slots,
     pact,
     cantripsLimit,
@@ -1195,6 +1814,9 @@ function computeSpellcasting(
     spellsLimitLabel,
     spellbookLimit,
     maxSpellLevel,
+    casters,
+    combinedCasterLevel,
+    isMulticlass: standardCasters.length >= 2 || casters.length >= 2,
   };
 }
 
@@ -1237,11 +1859,13 @@ function hasSubclassWeaponProficiency(
   char: Character | undefined,
   cls: ClassDef | null | undefined,
   subclass: SubclassDef | null | undefined,
-  weapon: Partial<Item>
+  weapon: Partial<Item>,
+  classLevel?: number
 ): boolean {
   if (!subclass) return false;
   const reqLevel = cls?.subclassLevel || 3;
-  if (char && (char.level || 1) < reqLevel) return false;
+  const effectiveLevel = classLevel ?? char?.level ?? 1;
+  if (effectiveLevel < reqLevel) return false;
   if (Array.isArray(subclass.weaponProficiencies) && matchesProficiencyList(subclass.weaponProficiencies.map((p) => p.toLowerCase()), weapon)) {
     return true;
   }
@@ -1256,7 +1880,7 @@ function hasSubclassWeaponProficiency(
 
 function hasFeatWeaponProficiency(
   char: Character | undefined,
-  feats: Array<{ level: number; feat: Feat }> | undefined,
+  feats: ComputedFeatEntry[] | undefined,
   weapon: Partial<Item>
 ): boolean {
   if (!char || !Array.isArray(feats) || feats.length === 0) return false;
@@ -1264,7 +1888,7 @@ function hasFeatWeaponProficiency(
   const weaponName = (weapon.name || "").toLowerCase();
   for (const f of feats) {
     if (f.feat?.name !== "Weapon Master") continue;
-    const chosen = char.asiChoices?.[String(f.level)]?.featWeapons;
+    const chosen = f.choice?.featWeapons ?? char.asiChoices?.[String(f.level)]?.featWeapons;
     if (!Array.isArray(chosen)) continue;
     if (chosen.some((sel) => sel && (sel === weaponId || sel.toLowerCase() === weaponName))) {
       return true;
@@ -1277,15 +1901,37 @@ interface WeaponProfExtra {
   char?: Character;
   race?: Race | null;
   subclass?: SubclassDef | null;
-  feats?: Array<{ level: number; feat: Feat }>;
+  feats?: ComputedFeatEntry[];
+  resolvedClasses?: ResolvedClassEntry[];
+  classLevel?: number;
+}
+
+function getClassEffectiveWeaponProficiencies(rc: ResolvedClassEntry): string[] {
+  if (rc.isPrimary) return rc.cls.weaponProficiencies || [];
+  return getMulticlassRule(rc.cls)?.weaponProficiencies || [];
+}
+
+function getClassEffectiveArmorProficiencies(rc: ResolvedClassEntry): string[] {
+  if (rc.isPrimary) return rc.cls.armorProficiencies || [];
+  return getMulticlassRule(rc.cls)?.armorProficiencies || [];
 }
 
 function isWeaponProficient(weapon: Partial<Item>, cls: ClassDef | null, extra: WeaponProfExtra = {}): boolean {
+  if (extra.resolvedClasses && extra.resolvedClasses.length > 0) {
+    for (const rc of extra.resolvedClasses) {
+      const profs = getClassEffectiveWeaponProficiencies(rc).map((p) => p.toLowerCase());
+      if (matchesProficiencyList(profs, weapon)) return true;
+      if (hasSubclassWeaponProficiency(extra.char, rc.cls, rc.subclass, weapon, rc.level)) return true;
+    }
+    if (hasRaceWeaponProficiency(extra.race, weapon)) return true;
+    if (hasFeatWeaponProficiency(extra.char, extra.feats, weapon)) return true;
+    return false;
+  }
   if (!cls) return true;
   const profs = (cls.weaponProficiencies || []).map((p) => p.toLowerCase());
   if (matchesProficiencyList(profs, weapon)) return true;
   if (hasRaceWeaponProficiency(extra.race, weapon)) return true;
-  if (hasSubclassWeaponProficiency(extra.char, cls, extra.subclass, weapon)) return true;
+  if (hasSubclassWeaponProficiency(extra.char, cls, extra.subclass, weapon, extra.classLevel)) return true;
   if (hasFeatWeaponProficiency(extra.char, extra.feats, weapon)) return true;
   return false;
 }
@@ -1315,7 +1961,7 @@ export function getWeaponMasteryConfig(
   cls: ClassDef | null,
   subclass: SubclassDef | null,
   abilities: Record<AbilityKey, AbilityBreakdown>,
-  extra: { race?: Race | null; feats?: Array<{ level: number; feat: Feat }> } = {}
+  extra: { race?: Race | null; feats?: ComputedFeatEntry[]; resolvedClasses?: ResolvedClassEntry[] } = {}
 ): WeaponMasteryConfig {
   if (!cls) return { maxCount: 0, ruleLabel: "", isEligible: () => false };
   const lvl = char.level || 1;
@@ -1323,7 +1969,14 @@ export function getWeaponMasteryConfig(
   const scName = (subclass?.shortName || subclass?.name || "").toLowerCase();
   const dexMod = abilities?.dex?.mod ?? 0;
   const strMod = abilities?.str?.mod ?? 0;
-  const profExtra: WeaponProfExtra = { char, race: extra.race, subclass, feats: extra.feats };
+  const profExtra: WeaponProfExtra = {
+    char,
+    race: extra.race,
+    subclass,
+    feats: extra.feats,
+    resolvedClasses: extra.resolvedClasses,
+    classLevel: lvl,
+  };
 
   if (name === "Artificer") {
     if (lvl < 2) return { maxCount: 0, ruleLabel: "Desbloqueia no 2º nível (2 armas)", isEligible: () => false };
@@ -1390,6 +2043,45 @@ export function getWeaponMasteryConfig(
   return { maxCount: 0, ruleLabel: "", isEligible: () => false };
 }
 
+function getCombinedWeaponMasteryConfig(
+  char: Character,
+  resolvedClasses: ResolvedClassEntry[],
+  abilities: Record<AbilityKey, AbilityBreakdown>,
+  extra: { race?: Race | null; feats?: ComputedFeatEntry[] } = {}
+): WeaponMasteryConfig {
+  if (resolvedClasses.length <= 1) {
+    const rc = resolvedClasses[0];
+    return getWeaponMasteryConfig(
+      rc ? { ...char, level: rc.level } : char,
+      rc?.cls || null,
+      rc?.subclass || null,
+      abilities,
+      { ...extra, resolvedClasses }
+    );
+  }
+  const configs = resolvedClasses.map((rc) => ({
+    clsName: rc.cls.name,
+    cfg: getWeaponMasteryConfig({ ...char, level: rc.level }, rc.cls, rc.subclass, abilities, {
+      ...extra,
+      resolvedClasses,
+    }),
+  }));
+  const active = configs.filter((c) => c.cfg.maxCount > 0);
+  const labeled = configs.filter((c) => c.cfg.ruleLabel);
+  if (active.length === 0) {
+    return {
+      maxCount: 0,
+      ruleLabel: labeled.map((c) => `${c.clsName}: ${c.cfg.ruleLabel}`).join(" • "),
+      isEligible: () => false,
+    };
+  }
+  return {
+    maxCount: active.reduce((sum, c) => sum + c.cfg.maxCount, 0),
+    ruleLabel: active.map((c) => `${c.clsName}: ${c.cfg.ruleLabel}`).join(" • "),
+    isEligible: (w) => active.some((c) => c.cfg.isEligible(w)),
+  };
+}
+
 export function getEligibleMasteryWeapons(
   char: Character,
   cls: ClassDef | null,
@@ -1397,8 +2089,12 @@ export function getEligibleMasteryWeapons(
   abilities: Record<AbilityKey, AbilityBreakdown>
 ): Item[] {
   const race = getRaceById(char.raceId);
-  const { feats } = computeAbilities(char, race, cls);
-  const config = getWeaponMasteryConfig(char, cls, subclass, abilities, { race, feats });
+  const resolvedClasses = resolveCharacterClassEntries(char);
+  const { feats } = computeAbilities(char, race, resolvedClasses);
+  const config =
+    resolvedClasses.length > 0
+      ? getCombinedWeaponMasteryConfig(char, resolvedClasses, abilities, { race, feats })
+      : getWeaponMasteryConfig(char, cls, subclass, abilities, { race, feats });
   if (config.maxCount <= 0) return [];
   const items = getData().items || [];
   return items
@@ -1452,7 +2148,10 @@ function computeWeaponAttack(
   const isRanged = (weapon.type || "").toLowerCase().includes("ranged");
   const isFinesse = props.includes("finesse");
   const { hasArmor, hasShield } = hasArmorOrShieldEquipped(extra.char);
-  const monkMartialArts = cls?.name === "Monk" && !hasArmor && !hasShield && isMonkWeapon(weapon);
+  const monkEntry = extra.resolvedClasses?.find((rc) => rc.cls.name === "Monk");
+  const hasMonk = Boolean(monkEntry) || cls?.name === "Monk";
+  const monkLevel = monkEntry ? monkEntry.level : extra.char?.level;
+  const monkMartialArts = hasMonk && !hasArmor && !hasShield && isMonkWeapon(weapon);
 
   let abMod = abilities.str.mod;
   if (isRanged) {
@@ -1470,7 +2169,7 @@ function computeWeaponAttack(
   let dmg1 = weapon.dmg1 || "";
   let dmg2 = weapon.dmg2 || "";
   if (monkMartialArts) {
-    const maSides = getMonkMartialArtsDieSides(extra.char?.level);
+    const maSides = getMonkMartialArtsDieSides(monkLevel);
     const maDie = `1d${maSides}`;
     if (dmg1 && maSides > getDiceMaxValue(dmg1)) dmg1 = maDie;
     if (dmg2 && maSides > getDiceMaxValue(dmg2)) dmg2 = maDie;
@@ -1490,39 +2189,43 @@ function computeWeaponAttack(
   };
 }
 
-function getUnlockedFeatures(
-  char: Character,
-  cls: ClassDef | null,
-  subclass: SubclassDef | null,
-  resolvedChoices: ResolvedSubclassChoice[] = []
-): UnlockedFeature[] {
+function getUnlockedFeaturesForClasses(resolvedClasses: ResolvedClassEntry[]): UnlockedFeature[] {
   const features: UnlockedFeature[] = [];
-  if (cls && cls.featuresByLevel) {
-    for (let lvl = 1; lvl <= char.level; lvl++) {
-      const list = cls.featuresByLevel[String(lvl)] || [];
-      for (const f of list) {
-        features.push({ level: lvl, source: cls.name, ...f });
+  for (const rc of resolvedClasses) {
+    if (rc.cls.featuresByLevel) {
+      for (let lvl = 1; lvl <= rc.level; lvl++) {
+        const list = rc.cls.featuresByLevel[String(lvl)] || [];
+        for (const f of list) {
+          features.push({ level: lvl, source: rc.cls.name, classId: rc.cls.id, ...f });
+        }
       }
     }
-  }
-  if (subclass && subclass.featuresByLevel && cls && char.level >= cls.subclassLevel) {
-    for (let lvl = 1; lvl <= char.level; lvl++) {
-      const list = subclass.featuresByLevel[String(lvl)] || [];
-      for (const f of list) {
-        features.push({ level: lvl, source: subclass.shortName || subclass.name, isSubclass: true, ...f });
+    if (rc.subclass && rc.subclass.featuresByLevel && rc.subclassUnlocked) {
+      for (let lvl = 1; lvl <= rc.level; lvl++) {
+        const list = rc.subclass.featuresByLevel[String(lvl)] || [];
+        for (const f of list) {
+          features.push({
+            level: lvl,
+            source: rc.subclass.shortName || rc.subclass.name,
+            classId: rc.cls.id,
+            isSubclass: true,
+            ...f,
+          });
+        }
       }
-    }
-    for (const ch of resolvedChoices) {
-      features.push({
-        level: Math.max(ch.groupLevel, ch.option.minLevel || ch.groupLevel),
-        source: subclass.shortName || subclass.name,
-        isSubclass: true,
-        isSubclassChoice: true,
-        choiceGroupId: ch.groupId,
-        choiceOptionId: ch.option.id,
-        name: `${ch.groupName}: ${ch.option.name}`,
-        text: ch.option.text,
-      });
+      for (const ch of rc.subclassChoices) {
+        features.push({
+          level: Math.max(ch.groupLevel, ch.option.minLevel || ch.groupLevel),
+          source: rc.subclass.shortName || rc.subclass.name,
+          classId: rc.cls.id,
+          isSubclass: true,
+          isSubclassChoice: true,
+          choiceGroupId: ch.groupId,
+          choiceOptionId: ch.option.id,
+          name: `${ch.groupName}: ${ch.option.name}`,
+          text: ch.option.text,
+        });
+      }
     }
   }
   features.sort((a, b) => a.level - b.level);
@@ -1750,35 +2453,138 @@ export function resolveEquipmentEntries(
   return { items: resolved, bgGp };
 }
 
+function collectCombinedArmorAndWeaponProfs(
+  resolvedClasses: ResolvedClassEntry[],
+  race: Race | null | undefined,
+  feats: ComputedFeatEntry[]
+) {
+  const armor: string[] = [...(race?.armorProficiencies || [])];
+  const weapon: string[] = [...(race?.weaponProficiencies || [])];
+
+  for (const rc of resolvedClasses) {
+    armor.push(...getClassEffectiveArmorProficiencies(rc));
+    weapon.push(...getClassEffectiveWeaponProficiencies(rc));
+    if (rc.subclass && rc.subclassUnlocked) {
+      armor.push(...(rc.subclass.armorProficiencies || []));
+      weapon.push(...(rc.subclass.weaponProficiencies || []));
+      const scLow = (rc.subclass.name || "").toLowerCase();
+      if (["college of valor", "the hexblade"].some((s) => scLow.includes(s))) {
+        armor.push("light", "medium");
+        weapon.push("martial");
+      }
+      if (["life domain", "nature domain", "tempest domain", "war domain", "order domain", "twilight domain", "forge domain"].some((s) => scLow.includes(s))) {
+        armor.push("light", "medium", "heavy");
+      }
+      if (["war domain", "tempest domain"].some((s) => scLow.includes(s))) {
+        weapon.push("martial");
+      }
+    }
+  }
+
+  const featNames = new Set(feats.map((f) => f.feat?.name));
+  if (featNames.has("Heavily Armored")) armor.push("heavy");
+  if (featNames.has("Moderately Armored")) armor.push("medium");
+  if (featNames.has("Lightly Armored")) armor.push("light");
+
+  return {
+    armorProficiencies: [...new Set(armor.filter(Boolean))],
+    weaponProficiencies: [...new Set(weapon.filter(Boolean))],
+  };
+}
+
+export function getExpertiseConfig(classes: DerivedClassInfo[]): {
+  canExpertise: boolean;
+  maxExpertise: number;
+  sources: string[];
+} {
+  let maxExpertise = 0;
+  const sources: string[] = [];
+  for (const dc of classes) {
+    if (dc.cls.name === "Rogue") {
+      const cnt = dc.level >= 6 ? 4 : 2;
+      maxExpertise += cnt;
+      sources.push(`Rogue Nv.${dc.level} (${cnt})`);
+    } else if (dc.cls.name === "Bard" && dc.level >= 3) {
+      const cnt = dc.level >= 10 ? 4 : 2;
+      maxExpertise += cnt;
+      sources.push(`Bard Nv.${dc.level} (${cnt})`);
+    }
+  }
+  return {
+    canExpertise: maxExpertise > 0,
+    maxExpertise,
+    sources,
+  };
+}
+
 export function computeDerived(char: Character): DerivedCharacter {
   const race = getRaceById(char.raceId);
-  const cls = getClassById(char.classId);
-  const subclass = getSubclass(cls, char.subclassId);
+  const resolvedClasses = resolveCharacterClassEntries(char);
+  const primary = resolvedClasses[0] || null;
+  const cls = primary?.cls || null;
+  const subclass = primary?.subclass || null;
   const bg = getBackgroundById(char.backgroundId);
-  const profBonus = getProficiencyBonus(char.level);
 
-  const { breakdown: abilities, feats } = computeAbilities(char, race, cls);
-  const maxHp = computeHitPoints(char, race, cls, subclass, abilities.con.mod, feats);
-  const ac = computeArmorClass(char, cls, subclass, abilities);
+  const totalLevel =
+    resolvedClasses.length > 0
+      ? Math.max(1, Math.min(20, resolvedClasses.reduce((sum, rc) => sum + rc.level, 0)))
+      : Math.max(1, Math.min(20, Number(char.level) || 1));
+  const profBonus = getProficiencyBonus(totalLevel);
+
+  const { breakdown: abilities, feats } = computeAbilities(char, race, resolvedClasses);
+  const maxHp = computeHitPoints(char, race, resolvedClasses, abilities.con.mod, feats);
+  const { hitDice, hitDiceDisplay } = computeHitDice(char, resolvedClasses);
+  const ac = computeArmorClass(char, resolvedClasses, abilities);
   const { hasArmor, hasShield } = hasArmorOrShieldEquipped(char);
   const hasHeavyArmor = (char.equipment || []).some((e) => e.equipped && e.category === "armor" && e.armorType === "HA");
 
-  const jackOfAllTrades = cls?.name === "Bard" && (char.level || 1) >= 2;
-  const remarkableAthlete = cls?.name === "Fighter" && Boolean(subclass?.name?.toLowerCase().includes("champion")) && (char.level || 1) >= 7;
+  const isMulticlass = resolvedClasses.length > 1;
+  const derivedClasses: DerivedClassInfo[] = resolvedClasses.map((rc) => ({
+    index: rc.index,
+    isPrimary: rc.isPrimary,
+    cls: rc.cls,
+    level: rc.level,
+    subclass: rc.subclass,
+    subclassUnlocked: rc.subclassUnlocked,
+    subclassChoices: rc.subclassChoices,
+    unlockedAsiLevels: getUnlockedAsiLevels(rc.cls, rc.level),
+    prereq: evaluateClassMulticlassPrereq(rc.cls, abilities),
+  }));
+
+  const multiclassWarnings: string[] = [];
+  if (isMulticlass) {
+    for (const dc of derivedClasses) {
+      if (!dc.prereq.met && dc.prereq.missingText) {
+        multiclassWarnings.push(dc.prereq.missingText);
+      }
+    }
+  }
+
+  const bardLevel = resolvedClasses.find((rc) => rc.cls.name === "Bard")?.level || 0;
+  const champEntry = resolvedClasses.find(
+    (rc) =>
+      rc.cls.name === "Fighter" &&
+      rc.subclassUnlocked &&
+      Boolean(rc.subclass?.name?.toLowerCase().includes("champion"))
+  );
+  const jackOfAllTrades = bardLevel >= 2;
+  const remarkableAthlete = Boolean(champEntry && champEntry.level >= 7);
   let initiative = abilities.dex.mod + (feats.some((f) => f.feat.name === "Alert") ? 5 : 0);
   if (jackOfAllTrades) initiative += Math.floor(profBonus / 2);
   else if (remarkableAthlete) initiative += Math.ceil(profBonus / 2);
 
-  const subclassChoices = resolveSubclassChoices(char, cls, subclass);
-  const choiceEffects = collectActiveSubclassChoiceEffects(subclassChoices, char.level);
+  const subclassChoices = resolvedClasses.flatMap((rc) => rc.subclassChoices);
+  const choiceEffects = collectActiveSubclassChoiceEffects(subclassChoices, totalLevel);
 
   const baseWalkSpeed = race?.speed || 30;
   let speed = baseWalkSpeed;
-  if (cls?.name === "Barbarian" && (char.level || 1) >= 5 && !hasHeavyArmor) {
+  const barbEntry = resolvedClasses.find((rc) => rc.cls.name === "Barbarian");
+  if (barbEntry && barbEntry.level >= 5 && !hasHeavyArmor) {
     speed += 10;
   }
-  if (cls?.name === "Monk" && (char.level || 1) >= 2 && !hasArmor && !hasShield) {
-    const lvl = char.level || 1;
+  const monkEntry = resolvedClasses.find((rc) => rc.cls.name === "Monk");
+  if (monkEntry && monkEntry.level >= 2 && !hasArmor && !hasShield) {
+    const lvl = monkEntry.level;
     if (lvl >= 18) speed += 30;
     else if (lvl >= 14) speed += 25;
     else if (lvl >= 10) speed += 20;
@@ -1804,13 +2610,15 @@ export function computeDerived(char: Character): DerivedCharacter {
   const resilientAbilities = new Set<string>();
   for (const f of feats) {
     if (f.feat.name === "Resilient") {
-      const ch = char.asiChoices?.[String(f.level)];
+      const ch = f.choice ?? char.asiChoices?.[String(f.level)];
       if (ch && ch.featAbility) resilientAbilities.add(ch.featAbility.toLowerCase());
     }
   }
-  const diamondSoul = cls?.name === "Monk" && (char.level || 1) >= 14;
-  const slipperyMind = cls?.name === "Rogue" && (char.level || 1) >= 15;
-  const auraOfProtection = cls?.name === "Paladin" && (char.level || 1) >= 6 ? Math.max(1, abilities.cha.mod) : 0;
+  const diamondSoul = Boolean(monkEntry && monkEntry.level >= 14);
+  const rogueEntry = resolvedClasses.find((rc) => rc.cls.name === "Rogue");
+  const slipperyMind = Boolean(rogueEntry && rogueEntry.level >= 15);
+  const paladinEntry = resolvedClasses.find((rc) => rc.cls.name === "Paladin");
+  const auraOfProtection = paladinEntry && paladinEntry.level >= 6 ? Math.max(1, abilities.cha.mod) : 0;
   const gearSaveBonus = getEquippedGearProtectionBonuses(char).saveBonus;
 
   for (const k of ABILITY_KEYS) {
@@ -1821,20 +2629,23 @@ export function computeDerived(char: Character): DerivedCharacter {
     };
   }
 
+  const subclassLabels = resolvedClasses
+    .filter((rc) => rc.subclass && rc.subclassUnlocked)
+    .map((rc) => rc.subclass!.shortName || rc.subclass!.name);
   const skills = computeSkills(
     char,
     race,
-    cls,
+    resolvedClasses,
     bg,
     abilities,
     profBonus,
     choiceEffects.skills,
-    subclass?.shortName || subclass?.name
+    subclassLabels[0]
   );
-  const spellcasting = computeSpellcasting(char, cls, subclass, abilities, profBonus);
-  const features = getUnlockedFeatures(char, cls, subclass, subclassChoices);
+  const spellcasting = computeSpellcasting(resolvedClasses, abilities, profBonus);
+  const features = getUnlockedFeaturesForClasses(resolvedClasses);
 
-  const masteryConfig = getWeaponMasteryConfig(char, cls, subclass, abilities, { race, feats });
+  const masteryConfig = getCombinedWeaponMasteryConfig(char, resolvedClasses, abilities, { race, feats });
   const masterySelectedIds = masteryConfig.maxCount > 0
     ? (char.weaponMasteries || []).slice(0, masteryConfig.maxCount)
     : [];
@@ -1854,14 +2665,33 @@ export function computeDerived(char: Character): DerivedCharacter {
         ...w,
         masteryName,
         masteryActive,
-        attack: computeWeaponAttack(w, cls, abilities, profBonus, { char, race, subclass, feats }),
+        attack: computeWeaponAttack(w, cls, abilities, profBonus, {
+          char,
+          race,
+          subclass,
+          feats,
+          resolvedClasses,
+        }),
       };
     });
+
+  const { armorProficiencies, weaponProficiencies } = collectCombinedArmorAndWeaponProfs(
+    resolvedClasses,
+    race,
+    feats
+  );
 
   return {
     race,
     cls,
     subclass,
+    classes: derivedClasses,
+    isMulticlass,
+    multiclassWarnings,
+    hitDice,
+    hitDiceDisplay,
+    armorProficiencies,
+    weaponProficiencies,
     bg,
     profBonus,
     abilities,
@@ -1888,52 +2718,21 @@ export function computeDerived(char: Character): DerivedCharacter {
   };
 }
 
-function hasArmorCategoryProficiency(category: "light" | "medium" | "heavy", char: Character, derived: DerivedCharacter): boolean {
-  const cls = derived?.cls;
-  const subclass = derived?.subclass;
-  const race = derived?.race;
-  const feats = derived?.feats || [];
-  const entries: string[] = [
-    ...(cls?.armorProficiencies || []),
-    ...(race?.armorProficiencies || []),
-  ];
-  if (subclass && (char?.level || 1) >= (cls?.subclassLevel || 3)) {
-    entries.push(...(subclass.armorProficiencies || []));
-    const scLow = (subclass.name || "").toLowerCase();
-    if (["college of valor", "the hexblade"].some((s) => scLow.includes(s))) {
-      entries.push("light", "medium");
-    }
-    if (["life domain", "nature domain", "tempest domain", "war domain", "order domain", "twilight domain", "forge domain"].some((s) => scLow.includes(s))) {
-      entries.push("light", "medium", "heavy");
-    }
-  }
+function hasArmorCategoryProficiency(category: "light" | "medium" | "heavy", _char: Character, derived: DerivedCharacter): boolean {
+  const entries = derived?.armorProficiencies || [];
   const lowEntries = entries.map((e) => String(e).toLowerCase());
   const hasAll = lowEntries.some((e) => e.includes("todas as armaduras"));
-  const featNames = new Set(feats.map((f) => f.feat?.name));
-  const hasHeavy = hasAll || lowEntries.some((e) => e.includes("heavy") || e.includes("pesad")) || featNames.has("Heavily Armored");
-  const hasMedium = hasHeavy || lowEntries.some((e) => e.includes("medium") || e.includes("média") || e.includes("media")) || featNames.has("Moderately Armored");
-  const hasLight = hasMedium || lowEntries.some((e) => e.includes("light") || e.includes("leve")) || featNames.has("Lightly Armored");
+  const hasHeavy = hasAll || lowEntries.some((e) => e.includes("heavy") || e.includes("pesad"));
+  const hasMedium = hasHeavy || lowEntries.some((e) => e.includes("medium") || e.includes("média") || e.includes("media"));
+  const hasLight = hasMedium || lowEntries.some((e) => e.includes("light") || e.includes("leve"));
   if (category === "heavy") return hasHeavy;
   if (category === "medium") return hasMedium;
   if (category === "light") return hasLight;
   return false;
 }
 
-function hasMartialWeaponProficiency(char: Character, derived: DerivedCharacter): boolean {
-  const cls = derived?.cls;
-  const subclass = derived?.subclass;
-  const race = derived?.race;
-  const entries: string[] = [
-    ...(cls?.weaponProficiencies || []),
-    ...(race?.weaponProficiencies || []),
-  ];
-  if (subclass && (char?.level || 1) >= (cls?.subclassLevel || 3)) {
-    entries.push(...(subclass.weaponProficiencies || []));
-    const scLow = (subclass.name || "").toLowerCase();
-    if (["college of valor", "war domain", "tempest domain", "the hexblade"].some((s) => scLow.includes(s))) {
-      entries.push("martial");
-    }
-  }
+function hasMartialWeaponProficiency(_char: Character, derived: DerivedCharacter): boolean {
+  const entries = derived?.weaponProficiencies || [];
   return entries.some((e) => {
     const low = String(e).toLowerCase();
     return low.includes("martial") || low.includes("marcia");
@@ -1999,10 +2798,12 @@ export function evaluateFeatPrerequisite(
 
   const classLevelMatches = [...raw.matchAll(/Level\s*\{\s*'level'\s*:\s*(\d+)\s*,\s*'class'\s*:\s*\{\s*'name'\s*:\s*'([^']+)'/gi)];
   if (classLevelMatches.length > 0) {
-    const clsName = (derived?.cls?.name || "").toLowerCase();
-    const met = Boolean(clsName) && classLevelMatches.some((m) =>
-      clsName === m[2].toLowerCase() && (char?.level || 1) >= parseInt(m[1], 10)
-    );
+    const classes = derived?.classes || [];
+    const met = classLevelMatches.some((m) => {
+      const targetName = m[2].toLowerCase();
+      const reqLvl = parseInt(m[1], 10);
+      return classes.some((dc) => dc.cls.name.toLowerCase() === targetName && dc.level >= reqLvl);
+    });
     return { met, status: met ? "met" : "unmet", text: raw };
   }
 
@@ -2047,48 +2848,69 @@ export function isStepCompleted(stepId: number, char: Character, derived: Derive
     case 2:
       return Boolean(derived?.race);
     case 3: {
-      const cls = derived?.cls;
-      if (!cls) return false;
-      if ((char.level || 1) >= (cls.subclassLevel || 3) && !derived.subclass) return false;
+      const derivedClasses = derived?.classes || [];
+      if (derivedClasses.length === 0) return false;
+      const charEntries = getCharacterClasses(char);
 
-      const allowedFrom = cls.skillChoices?.from || [];
-      const allowAny = allowedFrom === "any";
-      const maxClassSkills = cls.skillChoices?.count ?? 2;
-      const allowedSkills = allowAny
-        ? SKILLS
-        : SKILLS.filter((sk) => (allowedFrom as string[]).map((s) => s.toLowerCase()).includes(sk.key));
       const autoSkillSet = new Set([
         ...(derived.race?.skills?.fixed || []).map((s) => s.toLowerCase()),
         ...(char.raceSkillChoices || []).map((s) => s.toLowerCase()),
         ...(derived.bg?.skills?.fixed || []).map((s) => s.toLowerCase()),
       ]);
-      const availableNonAutoCount = allowedSkills.filter((sk) => !autoSkillSet.has(sk.key)).length;
-      const pickedClassSkills = (char.skillProficiencies || []).filter((s) =>
-        allowedSkills.some((sk) => sk.key === s) && !autoSkillSet.has(s)
-      );
-      if (pickedClassSkills.length < Math.min(maxClassSkills, availableNonAutoCount)) return false;
 
-      const unlockedAsi = getUnlockedAsiLevels(cls, char.level || 1);
-      for (const lvl of unlockedAsi) {
-        const ch = char.asiChoices?.[String(lvl)];
-        if (!ch) return false;
-        if (ch.type === "feat") {
-          if (!ch.featId) return false;
-          const feat = getFeatById(ch.featId);
-          if (!feat) return false;
-          if (feat.ability && Array.isArray(feat.ability.options) && feat.ability.options.length > 1 && !ch.featAbility) {
-            return false;
-          }
-          if (feat.name === "Weapon Master") {
-            const weapons = Array.isArray(ch.featWeapons) ? ch.featWeapons.filter(Boolean) : [];
-            if (weapons.length < 4 || new Set(weapons).size < 4) return false;
-          }
-        } else {
-          const mode = ch.asiMode || "2";
-          if (mode === "1_1") {
-            if (!ch.asiAb1 || !ch.asiAb2 || ch.asiAb1 === ch.asiAb2) return false;
-          } else if (!ch.asiAb1) {
-            return false;
+      for (const dc of derivedClasses) {
+        if (dc.subclassUnlocked && !dc.subclass) return false;
+        const entry = charEntries[dc.index];
+        const { count: maxSkills, allowedSkills } = getClassSkillConfig(dc.cls, dc.isPrimary);
+        if (maxSkills > 0) {
+          const availableNonAutoCount = allowedSkills.filter((sk) => !autoSkillSet.has(sk.key)).length;
+          const entrySkills =
+            entry?.skillProficiencies && entry.skillProficiencies.length > 0
+              ? entry.skillProficiencies
+              : dc.isPrimary
+                ? char.skillProficiencies || []
+                : [];
+          const pickedSkills = entrySkills.filter(
+            (s) => allowedSkills.some((sk) => sk.key === s) && !autoSkillSet.has(s)
+          );
+          if (pickedSkills.length < Math.min(maxSkills, availableNonAutoCount)) return false;
+        }
+        // Inclui perícias já escolhidas desta classe como automáticas para classes seguintes não ficarem travadas
+        const entrySkills =
+          entry?.skillProficiencies && entry.skillProficiencies.length > 0
+            ? entry.skillProficiencies
+            : dc.isPrimary
+              ? char.skillProficiencies || []
+              : [];
+        for (const s of entrySkills) autoSkillSet.add(s.toLowerCase());
+
+        const asiMap =
+          entry?.asiChoices && Object.keys(entry.asiChoices).length > 0
+            ? entry.asiChoices
+            : dc.isPrimary
+              ? char.asiChoices || {}
+              : {};
+        for (const lvl of dc.unlockedAsiLevels) {
+          const ch = asiMap[String(lvl)];
+          if (!ch) return false;
+          if (ch.type === "feat") {
+            if (!ch.featId) return false;
+            const feat = getFeatById(ch.featId);
+            if (!feat) return false;
+            if (feat.ability && Array.isArray(feat.ability.options) && feat.ability.options.length > 1 && !ch.featAbility) {
+              return false;
+            }
+            if (feat.name === "Weapon Master") {
+              const weapons = Array.isArray(ch.featWeapons) ? ch.featWeapons.filter(Boolean) : [];
+              if (weapons.length < 4 || new Set(weapons).size < 4) return false;
+            }
+          } else {
+            const mode = ch.asiMode || "2";
+            if (mode === "1_1") {
+              if (!ch.asiAb1 || !ch.asiAb2 || ch.asiAb1 === ch.asiAb2) return false;
+            } else if (!ch.asiAb1) {
+              return false;
+            }
           }
         }
       }
@@ -2124,7 +2946,7 @@ export function isStepCompleted(stepId: number, char: Character, derived: Derive
       const allLangs = [...grantedLangs, ...(char.extraLanguages || [])].filter(Boolean);
       if (new Set(allLangs.map((l) => l.toLowerCase())).size !== allLangs.length) return false;
 
-      const toolSlots = getGrantedToolChoices(derived?.cls, derived?.bg);
+      const toolSlots = getGrantedToolChoices(derived?.classes?.length ? derived.classes : derived?.cls, derived?.bg);
       const grantedTools = toolSlots.map((_, i) => char.toolProficiencies?.[i] || "");
       if (grantedTools.some((t) => !t)) return false;
       const allTools = [...grantedTools, ...(char.extraTools || [])].filter(Boolean);
@@ -2136,12 +2958,10 @@ export function isStepCompleted(stepId: number, char: Character, derived: Derive
         if (mSlots.some((m) => !m) || new Set(mSlots).size !== mSlots.length) return false;
       }
 
-      const cls = derived?.cls;
-      const canExpertise = cls && (cls.name === "Rogue" || (cls.name === "Bard" && (char.level || 1) >= 3));
-      if (canExpertise) {
-        const maxExp = cls.name === "Rogue" ? ((char.level || 1) >= 6 ? 4 : 2) : ((char.level || 1) >= 10 ? 4 : 2);
+      const expCfg = getExpertiseConfig(derived?.classes || []);
+      if (expCfg.canExpertise) {
         const proficientCount = (derived?.skills?.list || []).filter((s) => s.proficient).length;
-        if ((char.skillExpertise || []).length < Math.min(maxExp, proficientCount)) return false;
+        if ((char.skillExpertise || []).length < Math.min(expCfg.maxExpertise, proficientCount)) return false;
       }
       return true;
     }
