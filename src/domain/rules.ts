@@ -2789,6 +2789,84 @@ export function getExpertiseConfig(classes: DerivedClassInfo[]): {
   };
 }
 
+export const ATTUNEMENT_LIMIT = 3;
+
+export function parseItemWeightLb(weight: number | string | undefined | null): number {
+  if (typeof weight === "number") {
+    return Number.isFinite(weight) && weight > 0 ? weight : 0;
+  }
+  if (typeof weight === "string") {
+    const cleaned = weight.trim().replace(",", ".");
+    const parsed = parseFloat(cleaned);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+  }
+  return 0;
+}
+
+export function lbToKg(lb: number): number {
+  return Math.round(lb * 0.5 * 100) / 100;
+}
+
+function formatDecimalPt(val: number): string {
+  const rounded = Math.round(val * 100) / 100;
+  return Number.isInteger(rounded) ? String(rounded) : String(rounded).replace(".", ",");
+}
+
+export function formatWeight(lb: number): string {
+  const safeLb = Math.max(0, Math.round(lb * 100) / 100);
+  const kg = lbToKg(safeLb);
+  return `${formatDecimalPt(safeLb)} lb (${formatDecimalPt(kg)} kg)`;
+}
+
+export function getSizeCarryingMultiplier(size: string): number {
+  const s = String(size || "M").trim().toUpperCase();
+  if (s === "T" || s === "TINY") return 0.5;
+  if (s === "L" || s === "LARGE") return 2;
+  if (s === "H" || s === "HUGE") return 4;
+  if (s === "G" || s === "GARGANTUAN") return 8;
+  return 1;
+}
+
+export function computeEncumbrance(char: Character, strScore: number, size: string) {
+  let itemsWeightLb = 0;
+  for (const item of char.equipment || []) {
+    const w = parseItemWeightLb(item.weight);
+    const qty = Math.max(1, Number(item.qty) || 1);
+    itemsWeightLb += w * qty;
+  }
+  itemsWeightLb = Math.round(itemsWeightLb * 100) / 100;
+
+  const c = char.currency || { pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 };
+  const totalCoins =
+    Math.max(0, Number(c.pp) || 0) +
+    Math.max(0, Number(c.gp) || 0) +
+    Math.max(0, Number(c.ep) || 0) +
+    Math.max(0, Number(c.sp) || 0) +
+    Math.max(0, Number(c.cp) || 0);
+  const coinsWeightLb = Math.round((totalCoins / 50) * 100) / 100;
+  const totalWeightLb = Math.round((itemsWeightLb + coinsWeightLb) * 100) / 100;
+  const capacityLb = Math.max(0, Math.round(strScore * 15 * getSizeCarryingMultiplier(size) * 100) / 100);
+
+  return {
+    itemsWeightLb,
+    coinsWeightLb,
+    totalWeightLb,
+    capacityLb,
+    isOverencumbered: totalWeightLb > capacityLb,
+  };
+}
+
+export function computeAttunement(char: Character) {
+  const count = (char.equipment || []).filter(
+    (item) => Boolean(item.attunement) && Boolean(item.attuned)
+  ).length;
+  return {
+    count,
+    limit: ATTUNEMENT_LIMIT,
+    isOverLimit: count > ATTUNEMENT_LIMIT,
+  };
+}
+
 export function computeDerived(char: Character): DerivedCharacter {
   const race = getRaceById(char.raceId);
   const size = resolveRaceSize(char, race);
@@ -2994,6 +3072,8 @@ export function computeDerived(char: Character): DerivedCharacter {
       selectedIds: masterySelectedIds,
       weapons: masteryWeapons,
     },
+    encumbrance: computeEncumbrance(char, abilities.str.total, size),
+    attunement: computeAttunement(char),
   };
 }
 
