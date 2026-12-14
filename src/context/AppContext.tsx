@@ -372,7 +372,7 @@ export function AppProvider({
   const exportActivePdf = useCallback(async () => {
     try {
       const { buildCharacterPdfBytes } = await import("../domain/pdfExport");
-      const bytes = await buildCharacterPdfBytes(activeChar, derived);
+      const bytes = await buildCharacterPdfBytes(activeChar, derived, state.theme);
       const safeName =
         (activeChar.name || "personagem")
           .toLowerCase()
@@ -384,7 +384,7 @@ export function AppProvider({
       console.error("Erro ao gerar PDF editável:", err);
       showToast("Erro ao gerar PDF editável.", "error");
     }
-  }, [activeChar, derived, showToast]);
+  }, [activeChar, derived, state.theme, showToast]);
 
   const importJsonFile = useCallback(
     (file: File | undefined | null) => {

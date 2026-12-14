@@ -4,7 +4,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, describe, expect, it } from "vitest";
 import { FinalSheet } from "../src/components/sheet/FinalSheet";
 import { AppProvider } from "../src/context/AppContext";
-import { buildCharacterPdfBytes, toWinAnsiSafe } from "../src/domain/pdfExport";
+import {
+  PDF_THEME_PALETTES,
+  buildCharacterPdfBytes,
+  getPdfThemePalette,
+  toWinAnsiSafe,
+} from "../src/domain/pdfExport";
+import { THEMES } from "../src/domain/themes";
 import * as R from "../src/domain/rules";
 import { createDefaultCharacter } from "../src/domain/state";
 import { ensureTestCatalogs } from "./setup";
@@ -124,5 +130,29 @@ describe("DND_PDF / Exportação de PDF editável (AcroForm)", () => {
 
     expect(html.includes('id="btn-sheet-export-pdf"')).toBe(true);
     expect(html.includes("Exportar PDF")).toBe(true);
+  });
+
+  it("gera PDF estilizado com a paleta de cada tema do aplicativo", async () => {
+    const char = createDefaultCharacter({ name: "Eldrin" });
+    const derived = R.computeDerived(char);
+
+    for (const theme of THEMES) {
+      expect(PDF_THEME_PALETTES[theme.id]).toBeDefined();
+      expect(getPdfThemePalette(theme.id)).toEqual(PDF_THEME_PALETTES[theme.id]);
+    }
+
+    const darkBytes = await buildCharacterPdfBytes(char, derived, "dark");
+    const lightBytes = await buildCharacterPdfBytes(char, derived, "light");
+    const mochaBytes = await buildCharacterPdfBytes(char, derived, "catppuccin-mocha");
+
+    expect(new TextDecoder().decode(darkBytes.slice(0, 5))).toBe("%PDF-");
+    expect(new TextDecoder().decode(lightBytes.slice(0, 5))).toBe("%PDF-");
+    expect(new TextDecoder().decode(mochaBytes.slice(0, 5))).toBe("%PDF-");
+    const bytesEqual = (a: Uint8Array, b: Uint8Array) =>
+      a.length === b.length && a.every((v, i) => v === b[i]);
+
+    // Os bytes diferem devido às cores do tema aplicado
+    expect(bytesEqual(darkBytes, lightBytes)).toBe(false);
+    expect(bytesEqual(darkBytes, mochaBytes)).toBe(false);
   });
 });
