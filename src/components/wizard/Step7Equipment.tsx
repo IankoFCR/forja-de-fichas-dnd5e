@@ -6,6 +6,64 @@ import { normSearch } from "../../domain/wizardHelpers";
 import * as I from "../../i18n";
 import type { Currency, EquipmentItem } from "../../types/dnd";
 import { BookTag } from "../common/BookBadge";
+import { InlineWarning } from "../common/InlineWarning";
+
+interface CustomItemDraft {
+  name: string;
+  category: string;
+  weight: string;
+  rarity: string;
+  attunement: boolean;
+  description: string;
+  weaponCategory: "simple" | "martial";
+  weaponRange: "melee" | "ranged";
+  dmg1: string;
+  dmg2: string;
+  dmgType: string;
+  properties: string[];
+  armorType: "LA" | "MA" | "HA" | "S";
+  ac: string;
+  bonusMagic: string;
+}
+
+const DEFAULT_CUSTOM_DRAFT: CustomItemDraft = {
+  name: "",
+  category: "gear",
+  weight: "",
+  rarity: "none",
+  attunement: false,
+  description: "",
+  weaponCategory: "simple",
+  weaponRange: "melee",
+  dmg1: "1d6",
+  dmg2: "",
+  dmgType: "cortante",
+  properties: [],
+  armorType: "LA",
+  ac: "11",
+  bonusMagic: "0",
+};
+
+const CUSTOM_WEAPON_PROPS: Array<{ id: string; label: string }> = [
+  { id: "Finesse", label: "Acuidade" },
+  { id: "Light", label: "Leve" },
+  { id: "Heavy", label: "Pesada" },
+  { id: "Two-Handed", label: "Duas Mãos" },
+  { id: "Versatile", label: "Versátil" },
+  { id: "Thrown", label: "Arremesso" },
+  { id: "Reach", label: "Alcance" },
+  { id: "Ammunition", label: "Munição" },
+];
+
+const CUSTOM_RARITIES: Array<{ value: string; label: string }> = [
+  { value: "none", label: "Comum / Padrão" },
+  { value: "common", label: "Comum (Mágico)" },
+  { value: "uncommon", label: "Incomum" },
+  { value: "rare", label: "Raro" },
+  { value: "very rare", label: "Muito Raro" },
+  { value: "legendary", label: "Lendário" },
+  { value: "artifact", label: "Artefato" },
+];
 
 const RARITY_KEY_MAP: Record<string, string> = {
   Comum: "common",
@@ -22,8 +80,9 @@ export function Step7Equipment() {
   const [itemSearch, setItemSearch] = useState("");
   const [itemCat, setItemCat] = useState("ALL");
   const [itemRarity, setItemRarity] = useState("ALL");
-  const [customItemName, setCustomItemName] = useState("");
-  const [customItemCat, setCustomItemCat] = useState("gear");
+  const [customDraft, setCustomDraft] = useState<CustomItemDraft>(DEFAULT_CUSTOM_DRAFT);
+  const [customEditorOpen, setCustomEditorOpen] = useState(false);
+  const [editingItemIndex, setEditingItemIndex] = useState<number | null>(null);
   const [catalogAlert, setCatalogAlert] = useState("");
   const [dmgMagicDrafts, setDmgMagicDrafts] = useState<Record<string, string>>({});
   const [expandedCatalogItems, setExpandedCatalogItems] = useState<Set<string>>(() => new Set());
@@ -273,6 +332,102 @@ export function Step7Equipment() {
         toAdd.length === 1 ? "item mágico adicionado" : "itens mágicos adicionados"
       } ao inventário!`
     );
+  };
+
+  const buildCustomItemData = (draft: CustomItemDraft, existing?: EquipmentItem): EquipmentItem => {
+    const parsedWeight = parseFloat(String(draft.weight || "").replace(",", "."));
+    const weight = Number.isFinite(parsedWeight) && parsedWeight > 0 ? parsedWeight : undefined;
+    const rarity = draft.rarity && draft.rarity !== "none" ? draft.rarity : undefined;
+    const attunement = draft.attunement ? true : undefined;
+    const description = draft.description.trim() || undefined;
+    const bonusNum = parseInt(draft.bonusMagic, 10) || 0;
+
+    const base: EquipmentItem = {
+      uid: existing?.uid || Date.now().toString(36),
+      id: existing?.id || "custom_" + Date.now(),
+      name: draft.name.trim(),
+      category: draft.category,
+      qty: existing?.qty || 1,
+      equipped: existing?.equipped ?? false,
+      attuned: attunement ? existing?.attuned ?? false : false,
+      custom: true,
+      weight,
+      rarity,
+      attunement,
+      description,
+    };
+
+    if (draft.category === "weapon") {
+      base.type = draft.weaponRange === "ranged" ? "Ranged Weapon" : "Melee Weapon";
+      base.weaponCategory = draft.weaponCategory;
+      base.dmg1 = draft.dmg1.trim() || "1d6";
+      base.dmg2 = draft.dmg2.trim() || undefined;
+      base.dmgType = draft.dmgType.trim() || undefined;
+      base.properties = draft.properties.length > 0 ? [...draft.properties] : undefined;
+      if (bonusNum > 0) base.bonusWeapon = bonusNum;
+    } else if (draft.category === "armor") {
+      base.armorType = draft.armorType;
+      const parsedAc = parseInt(draft.ac, 10);
+      base.ac = Number.isFinite(parsedAc) && parsedAc > 0 ? parsedAc : draft.armorType === "S" ? 2 : 11;
+      if (bonusNum > 0) base.bonusAc = bonusNum;
+    } else if (bonusNum > 0) {
+      base.bonusAc = bonusNum;
+    }
+
+    return base;
+  };
+
+  const resetCustomEditor = () => {
+    setCustomDraft(DEFAULT_CUSTOM_DRAFT);
+    setEditingItemIndex(null);
+  };
+
+  const handleSaveCustomItem = () => {
+    if (!customDraft.name.trim()) return;
+    if (editingItemIndex !== null) {
+      updateActiveChar((prev) => ({
+        ...prev,
+        equipment: prev.equipment.map((item, i) =>
+          i === editingItemIndex ? buildCustomItemData(customDraft, item) : item
+        ),
+      }));
+      showToast(`Item "${customDraft.name.trim()}" atualizado.`);
+    } else {
+      updateActiveChar((prev) => ({
+        ...prev,
+        equipment: [...prev.equipment, buildCustomItemData(customDraft)],
+      }));
+      showToast(`Item "${customDraft.name.trim()}" criado no inventário.`);
+    }
+    resetCustomEditor();
+    setCustomEditorOpen(false);
+  };
+
+  const startEditCustomItem = (idx: number, eq: EquipmentItem) => {
+    const isRanged = (eq.type || "").toLowerCase().includes("ranged");
+    const bonusMagic =
+      eq.category === "weapon"
+        ? String(eq.bonusWeapon ?? eq.bonusAttack ?? 0)
+        : String(eq.bonusAc ?? 0);
+    setCustomDraft({
+      name: eq.name || "",
+      category: eq.category || "gear",
+      weight: eq.weight !== undefined && eq.weight !== null ? String(eq.weight) : "",
+      rarity: eq.rarity || "none",
+      attunement: Boolean(eq.attunement),
+      description: eq.description || "",
+      weaponCategory: eq.weaponCategory === "martial" ? "martial" : "simple",
+      weaponRange: isRanged ? "ranged" : "melee",
+      dmg1: eq.dmg1 || "1d6",
+      dmg2: eq.dmg2 || "",
+      dmgType: eq.dmgType || "cortante",
+      properties: Array.isArray(eq.properties) ? [...eq.properties] : [],
+      armorType: (eq.armorType as "LA" | "MA" | "HA" | "S") || "LA",
+      ac: eq.ac !== undefined && eq.ac !== null ? String(eq.ac) : "11",
+      bonusMagic,
+    });
+    setEditingItemIndex(idx);
+    setCustomEditorOpen(true);
   };
 
   return (
@@ -832,56 +987,308 @@ export function Step7Equipment() {
               marginTop: "14px",
               paddingTop: "12px",
               borderTop: "1px solid var(--border-subtle)",
-              display: "flex",
-              gap: "8px",
-              flexWrap: "wrap",
             }}
           >
-            <input
-              type="text"
-              id="custom-item-name"
-              placeholder="Item personalizado..."
-              value={customItemName}
-              style={{ flex: 2 }}
-              onChange={(e) => setCustomItemName(e.target.value)}
-            />
-            <select
-              id="custom-item-cat"
-              style={{ flex: 1 }}
-              value={customItemCat}
-              onChange={(e) => setCustomItemCat(e.target.value)}
-            >
-              <option value="gear">Equipamento</option>
-              <option value="weapon">Arma</option>
-              <option value="armor">Armadura</option>
-            </select>
-            <button
-              type="button"
-              className="btn btn-sm btn-primary"
-              id="btn-add-custom-item"
-              onClick={() => {
-                const name = customItemName.trim();
-                if (!name) return;
-                updateActiveChar((prev) => ({
-                  ...prev,
-                  equipment: [
-                    ...prev.equipment,
-                    {
-                      uid: Date.now().toString(36),
-                      id: "custom_" + Date.now(),
-                      name,
-                      category: customItemCat,
-                      qty: 1,
-                      equipped: false,
-                      custom: true,
-                    },
-                  ],
-                }));
-                setCustomItemName("");
-              }}
-            >
-              Criar Item
-            </button>
+            <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
+              <input
+                type="text"
+                id="custom-item-name"
+                placeholder="Item personalizado..."
+                value={customDraft.name}
+                style={{ flex: 2, minWidth: "160px" }}
+                onChange={(e) =>
+                  setCustomDraft((prev) => ({ ...prev, name: e.target.value }))
+                }
+              />
+              <select
+                id="custom-item-cat"
+                style={{ flex: 1, minWidth: "120px" }}
+                value={customDraft.category}
+                onChange={(e) => {
+                  const cat = e.target.value;
+                  setCustomDraft((prev) => ({
+                    ...prev,
+                    category: cat,
+                    ac:
+                      cat === "armor" && !prev.ac
+                        ? prev.armorType === "S"
+                          ? "2"
+                          : "11"
+                        : prev.ac,
+                  }));
+                }}
+              >
+                <option value="gear">Equipamento</option>
+                <option value="weapon">Arma</option>
+                <option value="armor">Armadura</option>
+              </select>
+              <button
+                type="button"
+                className="btn btn-sm btn-secondary"
+                id="btn-toggle-custom-editor"
+                onClick={() => setCustomEditorOpen((v) => !v)}
+              >
+                {customEditorOpen ? "Ocultar Opções" : "Editor Completo"}
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm btn-primary"
+                id="btn-add-custom-item"
+                onClick={handleSaveCustomItem}
+              >
+                {editingItemIndex !== null ? "Salvar Item" : "Criar Item"}
+              </button>
+              {editingItemIndex !== null && (
+                <button
+                  type="button"
+                  className="btn btn-sm btn-secondary"
+                  onClick={() => {
+                    resetCustomEditor();
+                    setCustomEditorOpen(false);
+                  }}
+                >
+                  Cancelar
+                </button>
+              )}
+            </div>
+
+            {customEditorOpen && (
+              <div className="custom-item-editor" id="custom-item-editor">
+                <div className="custom-item-grid">
+                  <div>
+                    <label className="field-label" htmlFor="custom-item-weight">
+                      Peso (lb)
+                    </label>
+                    <input
+                      type="number"
+                      id="custom-item-weight"
+                      min={0}
+                      step={0.1}
+                      placeholder="Ex: 3"
+                      value={customDraft.weight}
+                      onChange={(e) =>
+                        setCustomDraft((prev) => ({ ...prev, weight: e.target.value }))
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className="field-label" htmlFor="custom-item-rarity">
+                      Raridade
+                    </label>
+                    <select
+                      id="custom-item-rarity"
+                      value={customDraft.rarity}
+                      onChange={(e) =>
+                        setCustomDraft((prev) => ({ ...prev, rarity: e.target.value }))
+                      }
+                    >
+                      {CUSTOM_RARITIES.map((r) => (
+                        <option key={r.value} value={r.value}>
+                          {r.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="field-label" htmlFor="custom-item-bonus">
+                      Bônus Mágico
+                    </label>
+                    <select
+                      id="custom-item-bonus"
+                      value={customDraft.bonusMagic}
+                      onChange={(e) =>
+                        setCustomDraft((prev) => ({ ...prev, bonusMagic: e.target.value }))
+                      }
+                    >
+                      <option value="0">Nenhum (+0)</option>
+                      <option value="1">+1</option>
+                      <option value="2">+2</option>
+                      <option value="3">+3</option>
+                    </select>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "flex-end", paddingBottom: "6px" }}>
+                    <label className="custom-item-prop-label">
+                      <input
+                        type="checkbox"
+                        id="custom-item-attunement"
+                        checked={customDraft.attunement}
+                        onChange={(e) =>
+                          setCustomDraft((prev) => ({ ...prev, attunement: e.target.checked }))
+                        }
+                      />
+                      Requer Sintonização
+                    </label>
+                  </div>
+                </div>
+
+                {customDraft.category === "weapon" && (
+                  <div style={{ marginTop: "10px" }}>
+                    <div className="custom-item-grid">
+                      <div>
+                        <label className="field-label" htmlFor="custom-weapon-cat">
+                          Categoria da Arma
+                        </label>
+                        <select
+                          id="custom-weapon-cat"
+                          value={customDraft.weaponCategory}
+                          onChange={(e) =>
+                            setCustomDraft((prev) => ({
+                              ...prev,
+                              weaponCategory: e.target.value as "simple" | "martial",
+                            }))
+                          }
+                        >
+                          <option value="simple">Simples</option>
+                          <option value="martial">Marcial</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="field-label" htmlFor="custom-weapon-range">
+                          Alcance
+                        </label>
+                        <select
+                          id="custom-weapon-range"
+                          value={customDraft.weaponRange}
+                          onChange={(e) =>
+                            setCustomDraft((prev) => ({
+                              ...prev,
+                              weaponRange: e.target.value as "melee" | "ranged",
+                            }))
+                          }
+                        >
+                          <option value="melee">Corpo a Corpo</option>
+                          <option value="ranged">À Distância</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="field-label" htmlFor="custom-weapon-dmg1">
+                          Dano (1M)
+                        </label>
+                        <input
+                          type="text"
+                          id="custom-weapon-dmg1"
+                          placeholder="Ex: 1d8"
+                          value={customDraft.dmg1}
+                          onChange={(e) =>
+                            setCustomDraft((prev) => ({ ...prev, dmg1: e.target.value }))
+                          }
+                        />
+                      </div>
+                      <div>
+                        <label className="field-label" htmlFor="custom-weapon-dmg2">
+                          Dano 2M (Versátil)
+                        </label>
+                        <input
+                          type="text"
+                          id="custom-weapon-dmg2"
+                          placeholder="Ex: 1d10"
+                          value={customDraft.dmg2}
+                          onChange={(e) =>
+                            setCustomDraft((prev) => ({ ...prev, dmg2: e.target.value }))
+                          }
+                        />
+                      </div>
+                      <div>
+                        <label className="field-label" htmlFor="custom-weapon-dmgtype">
+                          Tipo de Dano
+                        </label>
+                        <input
+                          type="text"
+                          id="custom-weapon-dmgtype"
+                          placeholder="Ex: cortante"
+                          value={customDraft.dmgType}
+                          onChange={(e) =>
+                            setCustomDraft((prev) => ({ ...prev, dmgType: e.target.value }))
+                          }
+                        />
+                      </div>
+                    </div>
+                    <div style={{ marginTop: "8px" }}>
+                      <span className="field-label">Propriedades</span>
+                      <div className="custom-item-props">
+                        {CUSTOM_WEAPON_PROPS.map((prop) => {
+                          const checked = customDraft.properties.includes(prop.id);
+                          return (
+                            <label key={prop.id} className="custom-item-prop-label">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={(e) => {
+                                  const on = e.target.checked;
+                                  setCustomDraft((prev) => ({
+                                    ...prev,
+                                    properties: on
+                                      ? [...prev.properties, prop.id]
+                                      : prev.properties.filter((p) => p !== prop.id),
+                                  }));
+                                }}
+                              />
+                              {prop.label}
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {customDraft.category === "armor" && (
+                  <div className="custom-item-grid" style={{ marginTop: "10px" }}>
+                    <div>
+                      <label className="field-label" htmlFor="custom-armor-type">
+                        Tipo de Armadura
+                      </label>
+                      <select
+                        id="custom-armor-type"
+                        value={customDraft.armorType}
+                        onChange={(e) => {
+                          const armorType = e.target.value as "LA" | "MA" | "HA" | "S";
+                          setCustomDraft((prev) => ({
+                            ...prev,
+                            armorType,
+                            ac: armorType === "S" ? "2" : armorType === "HA" ? "16" : armorType === "MA" ? "14" : "11",
+                          }));
+                        }}
+                      >
+                        <option value="LA">Leve (CA + DES)</option>
+                        <option value="MA">Média (CA + DES máx. 2)</option>
+                        <option value="HA">Pesada (CA fixa)</option>
+                        <option value="S">Escudo (+2 CA)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="field-label" htmlFor="custom-armor-ac">
+                        CA Base
+                      </label>
+                      <input
+                        type="number"
+                        id="custom-armor-ac"
+                        min={1}
+                        value={customDraft.ac}
+                        onChange={(e) =>
+                          setCustomDraft((prev) => ({ ...prev, ac: e.target.value }))
+                        }
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div style={{ marginTop: "10px" }}>
+                  <label className="field-label" htmlFor="custom-item-desc">
+                    Descrição / Efeitos
+                  </label>
+                  <textarea
+                    id="custom-item-desc"
+                    rows={2}
+                    placeholder="Descrição opcional, propriedades mágicas ou anotações..."
+                    value={customDraft.description}
+                    onChange={(e) =>
+                      setCustomDraft((prev) => ({ ...prev, description: e.target.value }))
+                    }
+                  />
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -889,8 +1296,72 @@ export function Step7Equipment() {
         <div className="panel">
           <div className="panel-title">
             <span>Inventário ({activeChar.equipment.length})</span>
-            <span className="badge badge-gold">CA Atual: {derived.ac}</span>
+            <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", alignItems: "center" }}>
+              <span
+                className={`badge ${derived.attunement.isOverLimit ? "badge-red" : "badge-gold"}`}
+                data-attunement-counter
+              >
+                Sintonização: {derived.attunement.count} / {derived.attunement.limit}
+              </span>
+              <span className="badge badge-gold">CA Atual: {derived.ac}</span>
+            </div>
           </div>
+
+          <div className="encumbrance-box" data-encumbrance-box>
+            <div className="encumbrance-header">
+              <span>
+                <strong>Carga:</strong>{" "}
+                <span data-encumbrance-text>
+                  {R.formatWeight(derived.encumbrance.totalWeightLb)} /{" "}
+                  {R.formatWeight(derived.encumbrance.capacityLb)}
+                </span>
+                {derived.encumbrance.coinsWeightLb > 0 && (
+                  <span className="muted" style={{ marginLeft: "6px", fontSize: "11px" }}>
+                    (inclui {R.formatWeight(derived.encumbrance.coinsWeightLb)} em moedas)
+                  </span>
+                )}
+              </span>
+              <span
+                className={`badge ${
+                  derived.encumbrance.isOverencumbered ? "badge-red" : "badge-green"
+                }`}
+              >
+                {derived.encumbrance.isOverencumbered ? "Sobrecarga" : "Normal"}
+              </span>
+            </div>
+            <div className="encumbrance-track">
+              {(() => {
+                const cap = derived.encumbrance.capacityLb;
+                const pct = cap > 0 ? Math.min(100, (derived.encumbrance.totalWeightLb / cap) * 100) : 100;
+                const clsName = derived.encumbrance.isOverencumbered
+                  ? "over-limit"
+                  : pct >= 80
+                  ? "near-limit"
+                  : "";
+                return (
+                  <div
+                    className={`encumbrance-fill ${clsName}`}
+                    style={{ width: `${pct}%` }}
+                  />
+                );
+              })()}
+            </div>
+          </div>
+
+          <InlineWarning
+            message={
+              derived.encumbrance.isOverencumbered
+                ? "Sobrecarga! O peso total excede a capacidade de carga do personagem."
+                : null
+            }
+          />
+          <InlineWarning
+            message={
+              derived.attunement.isOverLimit
+                ? `Limite de sintonização excedido (${derived.attunement.count} / ${derived.attunement.limit}).`
+                : null
+            }
+          />
 
           {activeChar.equipment.length === 0 ? (
             <p className="muted">
@@ -906,8 +1377,9 @@ export function Step7Equipment() {
                     <th scope="col">Item</th>
                     <th scope="col">Qtd</th>
                     <th scope="col">Equipar</th>
+                    <th scope="col">Sintonizar</th>
                     <th scope="col">
-                      <span className="visually-hidden">Remover</span>
+                      <span className="visually-hidden">Ações</span>
                     </th>
                   </tr>
                 </thead>
@@ -916,6 +1388,8 @@ export function Step7Equipment() {
                     const eqOut = I.tItem(eq);
                     const invKey = String(eq.uid || eq.id || idx);
                     const expanded = expandedInventoryItems.has(invKey);
+                    const unitWeightLb = R.parseItemWeightLb(eq.weight);
+                    const totalItemWeightLb = Math.round(unitWeightLb * Math.max(1, eq.qty || 1) * 100) / 100;
                     return (
                       <Fragment key={invKey}>
                         <tr>
@@ -947,6 +1421,11 @@ export function Step7Equipment() {
                             {eq.category === "armor" && (
                               <div className="muted" style={{ fontSize: "11px" }}>
                                 CA {eq.ac} ({eq.armorType})
+                              </div>
+                            )}
+                            {totalItemWeightLb > 0 && (
+                              <div className="muted" style={{ fontSize: "11px" }}>
+                                Peso: {R.formatWeight(totalItemWeightLb)}
                               </div>
                             )}
                             {Boolean(eqOut.description) && (
@@ -1028,50 +1507,85 @@ export function Step7Equipment() {
                             )}
                           </td>
                           <td>
-                            <button
-                              type="button"
-                              className="btn btn-sm btn-danger"
-                              data-eq-del={idx}
-                              aria-label={`Remover ${eqOut.name}`}
-                              onClick={() => {
-                                const refundable = Math.min(eq.qty || 1, eq.purchasedQty || 0);
-                                let refundMsg: string | null = null;
-                                if (refundable > 0 && (eq.unitCostCp || 0) > 0) {
-                                  const refundCp = refundable * eq.unitCostCp!;
-                                  refundMsg = `Removido: ${eqOut.name} (+${R.formatCpAsCoins(refundCp)} estornados).`;
-                                }
-                                updateActiveChar((prev) => {
-                                  const target = prev.equipment[idx];
-                                  let nextCurrency = prev.currency;
-                                  const refCnt = Math.min(
-                                    target?.qty || 1,
-                                    target?.purchasedQty || 0
-                                  );
-                                  if (refCnt > 0 && (target?.unitCostCp || 0) > 0) {
-                                    nextCurrency = R.addCurrencyCp(
-                                      prev.currency,
-                                      refCnt * target.unitCostCp!
-                                    );
-                                  }
-                                  return {
+                            {eq.attunement ? (
+                              <input
+                                type="checkbox"
+                                data-eq-attuned={idx}
+                                aria-label={`Sintonizar ${eqOut.name}`}
+                                checked={Boolean(eq.attuned)}
+                                style={{ width: "auto" }}
+                                onChange={(e) => {
+                                  const checked = e.target.checked;
+                                  updateActiveChar((prev) => ({
                                     ...prev,
-                                    currency: nextCurrency,
-                                    equipment: prev.equipment.filter((_, i) => i !== idx),
-                                  };
-                                });
-                                if (refundMsg) {
-                                  setCatalogAlert("");
-                                  showToast(refundMsg);
-                                }
-                              }}
-                            >
-                              ✕
-                            </button>
+                                    equipment: prev.equipment.map((item, i) =>
+                                      i === idx ? { ...item, attuned: checked } : item
+                                    ),
+                                  }));
+                                }}
+                              />
+                            ) : (
+                              <span className="muted">-</span>
+                            )}
+                          </td>
+                          <td>
+                            <div style={{ display: "flex", gap: "4px", justifyContent: "flex-end" }}>
+                              {eq.custom && (
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-secondary"
+                                  data-eq-edit={idx}
+                                  aria-label={`Editar ${eqOut.name}`}
+                                  onClick={() => startEditCustomItem(idx, eq)}
+                                >
+                                  Editar
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-danger"
+                                data-eq-del={idx}
+                                aria-label={`Remover ${eqOut.name}`}
+                                onClick={() => {
+                                  const refundable = Math.min(eq.qty || 1, eq.purchasedQty || 0);
+                                  let refundMsg: string | null = null;
+                                  if (refundable > 0 && (eq.unitCostCp || 0) > 0) {
+                                    const refundCp = refundable * eq.unitCostCp!;
+                                    refundMsg = `Removido: ${eqOut.name} (+${R.formatCpAsCoins(refundCp)} estornados).`;
+                                  }
+                                  updateActiveChar((prev) => {
+                                    const target = prev.equipment[idx];
+                                    let nextCurrency = prev.currency;
+                                    const refCnt = Math.min(
+                                      target?.qty || 1,
+                                      target?.purchasedQty || 0
+                                    );
+                                    if (refCnt > 0 && (target?.unitCostCp || 0) > 0) {
+                                      nextCurrency = R.addCurrencyCp(
+                                        prev.currency,
+                                        refCnt * target.unitCostCp!
+                                      );
+                                    }
+                                    return {
+                                      ...prev,
+                                      currency: nextCurrency,
+                                      equipment: prev.equipment.filter((_, i) => i !== idx),
+                                    };
+                                  });
+                                  if (refundMsg) {
+                                    setCatalogAlert("");
+                                    showToast(refundMsg);
+                                  }
+                                }}
+                              >
+                                ✕
+                              </button>
+                            </div>
                           </td>
                         </tr>
                         {expanded && Boolean(eqOut.description) && (
                           <tr className="item-desc-row">
-                            <td colSpan={4} style={{ paddingTop: "6px", paddingBottom: "10px" }}>
+                            <td colSpan={5} style={{ paddingTop: "6px", paddingBottom: "10px" }}>
                               <div className="trait-text">{eqOut.description}</div>
                             </td>
                           </tr>
