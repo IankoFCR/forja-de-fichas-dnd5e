@@ -1,4 +1,4 @@
-import type { Character, CharacterStore } from "../types/dnd";
+import type { AsiChoice, Character, CharacterClassEntry, CharacterStore } from "../types/dnd";
 
 export const STORAGE_KEY = "dnd5e_sheet_creator_v1";
 export const SCHEMA_VERSION = 1;
@@ -7,8 +7,134 @@ export function generateId(): string {
   return "char_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
 }
 
-export function createDefaultCharacter(overrides: Partial<Character> = {}): Character {
+function sanitizeSubclassChoicesMap(raw: unknown): Record<string, string[]> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const clean: Record<string, string[]> = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (Array.isArray(v)) {
+      const filtered = [...new Set(v.filter((x): x is string => typeof x === "string" && x.trim().length > 0))];
+      if (filtered.length > 0) clean[k] = filtered;
+    }
+  }
+  return clean;
+}
+
+function sanitizeAsiChoicesMap(raw: unknown): Record<string, AsiChoice> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  return { ...(raw as Record<string, AsiChoice>) };
+}
+
+function sanitizeStringArray(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return [...new Set(raw.filter((x): x is string => typeof x === "string" && x.trim().length > 0))];
+}
+
+export function getCharacterClasses(char: Pick<Character, "classes" | "classId" | "level" | "subclassId" | "subclassChoices" | "asiChoices" | "skillProficiencies">): CharacterClassEntry[] {
+  if (Array.isArray(char.classes) && char.classes.length > 0) {
+    return char.classes;
+  }
+  if (char.classId) {
+    return [
+      {
+        classId: char.classId,
+        level: Math.max(1, Math.min(20, Number(char.level) || 1)),
+        subclassId: char.subclassId || "",
+        subclassChoices: sanitizeSubclassChoicesMap(char.subclassChoices),
+        asiChoices: sanitizeAsiChoicesMap(char.asiChoices),
+        skillProficiencies: sanitizeStringArray(char.skillProficiencies),
+      },
+    ];
+  }
+  return [];
+}
+
+export function syncCharacterClasses(char: Character): Character {
+  const rawClasses = Array.isArray(char.classes) ? char.classes : [];
+  if (rawClasses.length > 0) {
+    const seenIds = new Set<string>();
+    const cleaned: CharacterClassEntry[] = [];
+    let totalLevel = 0;
+
+    for (const rawEntry of rawClasses) {
+      if (!rawEntry || typeof rawEntry !== "object") continue;
+      const cid = typeof rawEntry.classId === "string" ? rawEntry.classId.trim() : "";
+      if (!cid || seenIds.has(cid)) continue;
+      const remainingBudget = 20 - totalLevel;
+      if (remainingBudget <= 0) break;
+      const lvl = Math.max(1, Math.min(remainingBudget, Math.floor(Number(rawEntry.level) || 1)));
+      seenIds.add(cid);
+      totalLevel += lvl;
+      const isPrimary = cleaned.length === 0;
+      const entrySubChoices = sanitizeSubclassChoicesMap(rawEntry.subclassChoices);
+      const entryAsiChoices = sanitizeAsiChoicesMap(rawEntry.asiChoices);
+      const entrySkills = sanitizeStringArray(rawEntry.skillProficiencies);
+
+      cleaned.push({
+        classId: cid,
+        level: lvl,
+        subclassId: typeof rawEntry.subclassId === "string" ? rawEntry.subclassId : "",
+        subclassChoices:
+          isPrimary && Object.keys(entrySubChoices).length === 0
+            ? sanitizeSubclassChoicesMap(char.subclassChoices)
+            : entrySubChoices,
+        asiChoices:
+          isPrimary && Object.keys(entryAsiChoices).length === 0
+            ? sanitizeAsiChoicesMap(char.asiChoices)
+            : entryAsiChoices,
+        skillProficiencies:
+          isPrimary && entrySkills.length === 0
+            ? sanitizeStringArray(char.skillProficiencies)
+            : entrySkills,
+      });
+    }
+
+    if (cleaned.length > 0) {
+      const primary = cleaned[0];
+      return {
+        ...char,
+        classes: cleaned,
+        classId: primary.classId,
+        subclassId: primary.subclassId,
+        level: Math.max(1, Math.min(20, totalLevel)),
+        subclassChoices: primary.subclassChoices || {},
+        asiChoices: primary.asiChoices || {},
+        skillProficiencies: primary.skillProficiencies || [],
+      };
+    }
+  }
+
+  const clampedLevel = Math.max(1, Math.min(20, Number(char.level) || 1));
+  const cleanSubChoices = sanitizeSubclassChoicesMap(char.subclassChoices);
+  const cleanAsiChoices = sanitizeAsiChoicesMap(char.asiChoices);
+  const cleanSkills = sanitizeStringArray(char.skillProficiencies);
+  const classId = typeof char.classId === "string" ? char.classId : "";
+  const subclassId = typeof char.subclassId === "string" ? char.subclassId : "";
+
   return {
+    ...char,
+    level: clampedLevel,
+    classId,
+    subclassId,
+    subclassChoices: cleanSubChoices,
+    asiChoices: cleanAsiChoices,
+    skillProficiencies: cleanSkills,
+    classes: classId
+      ? [
+          {
+            classId,
+            level: clampedLevel,
+            subclassId,
+            subclassChoices: cleanSubChoices,
+            asiChoices: cleanAsiChoices,
+            skillProficiencies: cleanSkills,
+          },
+        ]
+      : [],
+  };
+}
+
+export function createDefaultCharacter(overrides: Partial<Character> = {}): Character {
+  const draft: Character = {
     id: generateId(),
     updatedAt: Date.now(),
     name: "Novo Aventureiro",
@@ -28,6 +154,7 @@ export function createDefaultCharacter(overrides: Partial<Character> = {}): Char
     subclassId: "",
     subclassChoices: {},
     asiChoices: {},
+    classes: [],
     backgroundId: "",
     abilityMethod: "pointbuy",
     baseAbilities: { str: 15, dex: 14, con: 13, int: 12, wis: 10, cha: 8 },
@@ -64,6 +191,7 @@ export function createDefaultCharacter(overrides: Partial<Character> = {}): Char
     },
     ...overrides,
   };
+  return syncCharacterClasses(draft);
 }
 
 export function normalizeCharacter(raw: unknown): Character {
@@ -96,21 +224,8 @@ export function normalizeCharacter(raw: unknown): Character {
   if (!Array.isArray(merged.raceSkillChoices)) merged.raceSkillChoices = [];
   if (!Array.isArray(merged.raceLanguageChoices)) merged.raceLanguageChoices = [];
   if (!Array.isArray(merged.rolledPool)) merged.rolledPool = [];
-  if (!merged.subclassChoices || typeof merged.subclassChoices !== "object" || Array.isArray(merged.subclassChoices)) {
-    merged.subclassChoices = {};
-  } else {
-    const clean: Record<string, string[]> = {};
-    for (const [k, v] of Object.entries(merged.subclassChoices)) {
-      if (Array.isArray(v)) {
-        const filtered = [...new Set(v.filter((x): x is string => typeof x === "string" && x.trim().length > 0))];
-        if (filtered.length > 0) clean[k] = filtered;
-      }
-    }
-    merged.subclassChoices = clean;
-  }
-  if (!merged.asiChoices || typeof merged.asiChoices !== "object" || Array.isArray(merged.asiChoices)) {
-    merged.asiChoices = {};
-  }
+  merged.subclassChoices = sanitizeSubclassChoicesMap(merged.subclassChoices);
+  merged.asiChoices = sanitizeAsiChoicesMap(merged.asiChoices);
   if (!merged.startingGearChoices || typeof merged.startingGearChoices !== "object" || Array.isArray(merged.startingGearChoices)) {
     merged.startingGearChoices = {};
   }
@@ -122,7 +237,7 @@ export function normalizeCharacter(raw: unknown): Character {
   if (!merged.hpRolls || typeof merged.hpRolls !== "object" || Array.isArray(merged.hpRolls)) {
     merged.hpRolls = {};
   }
-  return merged;
+  return syncCharacterClasses(merged);
 }
 
 export function loadStore(): CharacterStore {
@@ -159,6 +274,7 @@ function isValidCharacterLike(obj: unknown): obj is Partial<Character> {
     typeof obj.name === "string" ||
     typeof obj.raceId === "string" ||
     typeof obj.classId === "string" ||
+    Array.isArray(obj.classes) ||
     typeof obj.level === "number" ||
     isPlainObject(obj.baseAbilities)
   );
