@@ -344,7 +344,7 @@ export function FinalSheet() {
                       (e) =>
                         `${e.qty > 1 ? `${e.qty}x ` : ""}${I.tItem(e).name}${
                           e.equipped ? " (Eq)" : ""
-                        }`
+                        }${e.attunement && e.attuned ? " (Sint)" : ""}`
                     )
                     .join(", ")
                 )}
@@ -360,6 +360,45 @@ export function FinalSheet() {
                 {(["pp", "gp", "ep", "sp", "cp"] as const)
                   .map((c) => `${activeChar.currency?.[c] || 0} ${c.toUpperCase()}`)
                   .join(" • ")}
+              </div>
+              <div
+                style={{
+                  fontSize: "12px",
+                  borderTop: "1px solid var(--border-subtle)",
+                  paddingTop: "6px",
+                  marginTop: "6px",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  flexWrap: "wrap",
+                  gap: "6px",
+                }}
+                data-sheet-encumbrance
+              >
+                <span>
+                  <strong>Carga:</strong>{" "}
+                  {R.formatWeight(derived.encumbrance.totalWeightLb)} /{" "}
+                  {R.formatWeight(derived.encumbrance.capacityLb)}
+                  {derived.encumbrance.isOverencumbered && (
+                    <span
+                      className="badge badge-red"
+                      style={{ fontSize: "10px", marginLeft: "6px" }}
+                    >
+                      Sobrecarga
+                    </span>
+                  )}
+                </span>
+                {(derived.attunement.count > 0 ||
+                  activeChar.equipment.some((e) => Boolean(e.attunement))) && (
+                  <span data-sheet-attunement>
+                    <strong>Sintonização:</strong>{" "}
+                    <span
+                      className={derived.attunement.isOverLimit ? "badge badge-red" : undefined}
+                      style={derived.attunement.isOverLimit ? { fontSize: "10px" } : undefined}
+                    >
+                      {derived.attunement.count} / {derived.attunement.limit}
+                    </span>
+                  </span>
+                )}
               </div>
             </div>
 

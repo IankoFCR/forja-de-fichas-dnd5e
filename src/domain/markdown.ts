@@ -170,8 +170,14 @@ export function buildCharacterMarkdown(char: Character, derived: DerivedCharacte
     });
 
   const equipLines = (char.equipment || []).length > 0
-    ? char.equipment.map((e) => `- ${e.qty > 1 ? `${e.qty}x ` : ""}${I.tItem(e).name}${e.equipped ? " *(Equipado)*" : ""}`)
+    ? char.equipment.map((e) => `- ${e.qty > 1 ? `${e.qty}x ` : ""}${I.tItem(e).name}${e.equipped ? " *(Equipado)*" : ""}${e.attunement && e.attuned ? " *(Sintonizado)*" : ""}`)
     : ["- "];
+  equipLines.push(
+    `- **Carga:** ${R.formatWeight(derived.encumbrance.totalWeightLb)} / ${R.formatWeight(derived.encumbrance.capacityLb)}${derived.encumbrance.isOverencumbered ? " *(Sobrecarga)*" : ""}`
+  );
+  if (derived.attunement.count > 0) {
+    equipLines.push(`- **Sintonização:** ${derived.attunement.count} / ${derived.attunement.limit}`);
+  }
 
   const cur = char.currency || {};
   const moneyLines = [`- PO: ${cur.gp || 0}`];
