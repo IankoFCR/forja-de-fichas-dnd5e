@@ -2512,6 +2512,51 @@ dialog.chars-dialog::backdrop {
   font-weight: 600;
 }
 
+.item-price-suggested {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.price-suggested-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.price-suggested-badge {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--accent-sky, #7dd3fc);
+  border: 1px solid var(--border-subtle);
+  background: rgba(125, 211, 252, 0.08);
+}
+
+.item-buy-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.item-buy-input {
+  width: 120px;
+  padding: 4px 8px;
+  font-size: 13px;
+}
+
 .btn-insufficient {
   opacity: 0.72;
   border-color: var(--accent-crimson-border);
