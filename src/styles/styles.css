@@ -2849,6 +2849,132 @@ dialog.chars-dialog::backdrop {
   font-size: 11.5px;
 }
 
+.dice-roller-panel {
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dice-roller-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.dice-roller-title-group {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.dice-roller-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dice-mode-group {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.dice-roller-results {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dice-latest-roll {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.dice-latest-roll.roll-crit {
+  border-color: var(--accent-gold);
+}
+
+.dice-latest-roll.roll-fumble {
+  border-color: var(--accent-crimson);
+}
+
+.dice-latest-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.dice-latest-total {
+  font-family: var(--font-mono);
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--accent-gold);
+}
+
+.dice-latest-roll.roll-fumble .dice-latest-total {
+  color: var(--accent-crimson);
+}
+
+.dice-history-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dice-history-chip {
+  font-size: 11.5px;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+}
+
+.rollable-box,
+.rollable-row {
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.rollable-box:hover {
+  border-color: var(--accent-gold);
+}
+
+.rollable-row:hover {
+  background-color: var(--bg-surface);
+}
+
+.rollable-inline-btn {
+  background: none;
+  border: 1px solid transparent;
+  color: inherit;
+  font: inherit;
+  padding: 1px 5px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  text-align: left;
+}
+
+.rollable-inline-btn:hover {
+  border-color: var(--accent-gold);
+  background: var(--bg-surface);
+}
+
 @media print {
   .ui-tooltip {
     display: none !important;

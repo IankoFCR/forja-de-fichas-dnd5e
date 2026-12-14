@@ -9,12 +9,16 @@ import {
   applyShortRest,
   resetDeathSaves,
   resolveSession,
+  rollD20Check,
+  rollDamageExpression,
   setCurrentHp,
   setTempHp,
   toggleDeathSave,
   toggleHitDieSpent,
   togglePactSlot,
   toggleSpellSlot,
+  type DiceRollResult,
+  type RollMode,
 } from "../../domain/session";
 import { formatClassesLabel } from "../../domain/wizardHelpers";
 import * as I from "../../i18n";
@@ -26,6 +30,27 @@ export function FinalSheet() {
   const [shortRestOpen, setShortRestOpen] = useState(false);
   const [shortRestDice, setShortRestDice] = useState<Record<number, number>>({});
   const [restNotice, setRestNotice] = useState<string | null>(null);
+  const [rollMode, setRollMode] = useState<RollMode>("normal");
+  const [rollHistory, setRollHistory] = useState<DiceRollResult[]>([]);
+
+  const pushRoll = (result: DiceRollResult) => {
+    setRollHistory((prev) => [result, ...prev].slice(0, 10));
+  };
+
+  const handleD20Roll = (label: string, bonus: number) => {
+    pushRoll(rollD20Check(label, bonus, rollMode));
+  };
+
+  const handleDamageRoll = (label: string, dmgStr: string) => {
+    pushRoll(rollDamageExpression(label, dmgStr));
+  };
+
+  const onEnterOrSpace = (e: React.KeyboardEvent, fn: () => void) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      fn();
+    }
+  };
 
   const session = resolveSession(activeChar.session, derived.maxHp);
   const updateSession = (updater: (prev: CharacterSessionState) => CharacterSessionState) => {
@@ -251,6 +276,93 @@ export function FinalSheet() {
         </div>
       )}
 
+      <div className="dice-roller-panel no-print" data-dice-roller>
+        <div className="dice-roller-header">
+          <div className="dice-roller-title-group">
+            <strong>Rolador de Dados</strong>
+            <span className="text-secondary" style={{ fontSize: "12px" }}>
+              Clique em atributos, salvaguardas, perícias, iniciativa ou ataques
+            </span>
+          </div>
+          <div className="dice-roller-controls">
+            <div className="dice-mode-group" role="group" aria-label="Modo de rolagem">
+              {(
+                [
+                  ["normal", "Normal"],
+                  ["advantage", "Vantagem"],
+                  ["disadvantage", "Desvantagem"],
+                ] as const
+              ).map(([modeKey, modeLbl]) => (
+                <button
+                  key={modeKey}
+                  type="button"
+                  className={`btn btn-xs ${rollMode === modeKey ? "btn-primary" : "btn-secondary"}`}
+                  onClick={() => setRollMode(modeKey)}
+                >
+                  {modeLbl}
+                </button>
+              ))}
+            </div>
+            {rollHistory.length > 0 && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-xs"
+                onClick={() => setRollHistory([])}
+              >
+                Limpar
+              </button>
+            )}
+          </div>
+        </div>
+
+        {rollHistory.length > 0 && (
+          <div className="dice-roller-results">
+            {(() => {
+              const latest = rollHistory[0];
+              const modeTag =
+                latest.mode === "advantage"
+                  ? "Vantagem"
+                  : latest.mode === "disadvantage"
+                    ? "Desvantagem"
+                    : "";
+              const breakdown =
+                latest.kind === "d20"
+                  ? `d20 [${(latest.d20Rolls || []).join(", ")}]${
+                      latest.d20Rolls && latest.d20Rolls.length > 1 ? ` → ${latest.chosenD20}` : ""
+                    } ${latest.modifier !== undefined ? R.formatMod(latest.modifier) : ""}`
+                  : `${latest.formula || ""} [${(latest.diceRolls || []).join(", ")}]`;
+              return (
+                <div
+                  className={`dice-latest-roll${latest.isCrit ? " roll-crit" : ""}${
+                    latest.isFumble ? " roll-fumble" : ""
+                  }`}
+                >
+                  <div className="dice-latest-meta">
+                    <strong>{latest.label}</strong>
+                    {modeTag && <span className="badge badge-gold">{modeTag}</span>}
+                    {latest.isCrit && <span className="badge badge-gold">Crítico! (20)</span>}
+                    {latest.isFumble && <span className="badge badge-red">Falha Crítica (1)</span>}
+                    <span className="muted" style={{ fontSize: "12px" }}>
+                      {breakdown}
+                    </span>
+                  </div>
+                  <div className="dice-latest-total">{latest.total}</div>
+                </div>
+              );
+            })()}
+            {rollHistory.length > 1 && (
+              <div className="dice-history-list">
+                {rollHistory.slice(1).map((item) => (
+                  <span className="dice-history-chip" key={item.id}>
+                    <strong>{item.label}:</strong> {item.total}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
       <section className="printable-sheet">
         {/* Header Banner */}
         <div className="sheet-banner">
@@ -297,9 +409,18 @@ export function FinalSheet() {
             <div className="sheet-abilities-col">
               {R.ABILITY_KEYS.map((k) => {
                 const ab = derived.abilities[k];
+                const lbl = R.ABILITY_LABELS[k].pt;
                 return (
-                  <div className="sheet-ab-box" key={k}>
-                    <div className="lbl">{R.ABILITY_LABELS[k].pt}</div>
+                  <div
+                    className="sheet-ab-box rollable-box"
+                    key={k}
+                    role="button"
+                    tabIndex={0}
+                    title={`Rolar teste de ${lbl} (${R.formatMod(ab.mod)})`}
+                    onClick={() => handleD20Roll(`Teste: ${lbl}`, ab.mod)}
+                    onKeyDown={(e) => onEnterOrSpace(e, () => handleD20Roll(`Teste: ${lbl}`, ab.mod))}
+                  >
+                    <div className="lbl">{lbl}</div>
                     <div className="mod">{R.formatMod(ab.mod)}</div>
                     <div className="score">{ab.total}</div>
                   </div>
@@ -311,8 +432,19 @@ export function FinalSheet() {
               <div className="sheet-box-title">Salvaguardas (Saving Throws)</div>
               {R.ABILITY_KEYS.map((k) => {
                 const sv = derived.saves[k];
+                const lbl = R.ABILITY_LABELS[k].pt;
                 return (
-                  <div className="sheet-line-row" key={k}>
+                  <div
+                    className="sheet-line-row rollable-row"
+                    key={k}
+                    role="button"
+                    tabIndex={0}
+                    title={`Rolar salvaguarda de ${lbl} (${R.formatMod(sv.bonus)})`}
+                    onClick={() => handleD20Roll(`Salvaguarda: ${lbl}`, sv.bonus)}
+                    onKeyDown={(e) =>
+                      onEnterOrSpace(e, () => handleD20Roll(`Salvaguarda: ${lbl}`, sv.bonus))
+                    }
+                  >
                     <span>
                       <span
                         className={`prof-dot${sv.proficient ? " filled" : ""}`}
@@ -321,7 +453,7 @@ export function FinalSheet() {
                       <span className="visually-hidden">
                         {sv.proficient ? "Proficiente" : "Não proficiente"} —{" "}
                       </span>
-                      {R.ABILITY_LABELS[k].pt} ({R.ABILITY_LABELS[k].short})
+                      {lbl} ({R.ABILITY_LABELS[k].short})
                     </span>
                     <strong>{R.formatMod(sv.bonus)}</strong>
                   </div>
@@ -332,7 +464,17 @@ export function FinalSheet() {
             <div className="sheet-box">
               <div className="sheet-box-title">Perícias (Skills)</div>
               {derived.skills.list.map((sk) => (
-                <div className="sheet-line-row" key={sk.key}>
+                <div
+                  className="sheet-line-row rollable-row"
+                  key={sk.key}
+                  role="button"
+                  tabIndex={0}
+                  title={`Rolar ${sk.pt} (${R.formatMod(sk.bonus)})`}
+                  onClick={() => handleD20Roll(`Perícia: ${sk.pt}`, sk.bonus)}
+                  onKeyDown={(e) =>
+                    onEnterOrSpace(e, () => handleD20Roll(`Perícia: ${sk.pt}`, sk.bonus))
+                  }
+                >
                   <span>
                     <span
                       className={`prof-dot${
@@ -375,7 +517,16 @@ export function FinalSheet() {
                 <div className="val">{derived.ac}</div>
                 <div className="lbl">Classe Armadura</div>
               </div>
-              <div className="combat-pill">
+              <div
+                className="combat-pill rollable-box"
+                role="button"
+                tabIndex={0}
+                title={`Rolar Iniciativa (${R.formatMod(derived.initiative)})`}
+                onClick={() => handleD20Roll("Iniciativa", derived.initiative)}
+                onKeyDown={(e) =>
+                  onEnterOrSpace(e, () => handleD20Roll("Iniciativa", derived.initiative))
+                }
+              >
                 <div className="val">{R.formatMod(derived.initiative)}</div>
                 <div className="lbl">Iniciativa</div>
               </div>
@@ -662,9 +813,33 @@ export function FinalSheet() {
                               {!w.equipped && <span className="muted"> (guardada)</span>}
                             </td>
                             <td>
-                              <strong>{R.formatMod(w.attack.hitBonus)}</strong>
+                              <button
+                                type="button"
+                                className="rollable-inline-btn"
+                                title={`Rolar ataque com ${I.tItem(w).name}`}
+                                onClick={() =>
+                                  handleD20Roll(`Ataque: ${I.tItem(w).name}`, w.attack.hitBonus)
+                                }
+                              >
+                                <strong>{R.formatMod(w.attack.hitBonus)}</strong>
+                              </button>
                             </td>
-                            <td>{w.attack.dmgStr}</td>
+                            <td>
+                              {w.attack.dmgStr && w.attack.dmgStr !== "-" ? (
+                                <button
+                                  type="button"
+                                  className="rollable-inline-btn"
+                                  title={`Rolar dano de ${I.tItem(w).name}`}
+                                  onClick={() =>
+                                    handleDamageRoll(`Dano: ${I.tItem(w).name}`, w.attack.dmgStr)
+                                  }
+                                >
+                                  {w.attack.dmgStr}
+                                </button>
+                              ) : (
+                                w.attack.dmgStr
+                              )}
+                            </td>
                             <td>
                               {w.masteryActive && w.masteryName ? (
                                 <span
