@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "../../context/AppContext";
-import * as R from "../../domain/rules";
-import { formatCharClassesRaw, normSearch } from "../../domain/wizardHelpers";
-import * as I from "../../i18n";
+import { formatCharClassesRaw, formatRaceDisplayLabel, normSearch } from "../../domain/wizardHelpers";
 
 type SortMode = "updated_desc" | "name_asc" | "level_desc" | "level_asc";
 
@@ -64,12 +62,12 @@ export function CharsModal() {
     const q = normSearch(searchQuery);
     const list = store.characters.filter((c) => {
       if (!q) return true;
-      const r = R.getRaceById(c.raceId);
+      const raceLabel = formatRaceDisplayLabel(c, null, "Sem Raça");
       const classSummary = formatCharClassesRaw(c, "Sem Classe");
       const haystack = normSearch(
         [
           c.name || "Sem Nome",
-          r ? I.tRaceName(r) : "Sem Raça",
+          raceLabel,
           classSummary,
         ].join(" ")
       );
@@ -207,7 +205,7 @@ export function CharsModal() {
           </p>
         ) : (
           filteredChars.map((c) => {
-            const r = R.getRaceById(c.raceId);
+            const raceLabel = formatRaceDisplayLabel(c, null, "Sem Raça");
             const classSummary = formatCharClassesRaw(c, "Sem Classe");
             const isActive = c.id === store.activeId;
             const updatedLabel = formatUpdatedAt(c.updatedAt);
@@ -222,7 +220,7 @@ export function CharsModal() {
                     </span>
                   )}
                   <div className="text-secondary" style={{ fontSize: "12px" }}>
-                    Nível {c.level} • {r ? I.tRaceName(r) : "Sem Raça"} • {classSummary}
+                    Nível {c.level} • {raceLabel} • {classSummary}
                     {updatedLabel && (
                       <>
                         {" "}

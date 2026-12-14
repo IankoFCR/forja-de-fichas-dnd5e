@@ -20,7 +20,7 @@ import {
   type DiceRollResult,
   type RollMode,
 } from "../../domain/session";
-import { formatClassesLabel } from "../../domain/wizardHelpers";
+import { formatClassesLabel, formatRaceDisplayLabel } from "../../domain/wizardHelpers";
 import * as I from "../../i18n";
 import type { CharacterSessionState } from "../../types/dnd";
 
@@ -73,8 +73,13 @@ export function FinalSheet() {
 
   const classDisplay = derived.cls ? I.tClassName(derived.cls) : "Sem Classe";
   const classLabel = formatClassesLabel(derived, activeChar.level, "Sem Classe");
-  const raceDisplay = derived.race ? I.tRaceName(derived.race) : "-";
-  const raceBaseDisplay = derived.race ? I.tRaceBaseName(derived.race) : "";
+  const acInfo = derived.ancestryCulture;
+  const raceDisplay = formatRaceDisplayLabel(activeChar, derived, "-");
+  const raceBaseDisplay = acInfo?.enabled
+    ? acInfo.autoLabel || raceDisplay
+    : derived.race
+      ? I.tRaceBaseName(derived.race)
+      : "";
   const bgDisplay = derived.bg ? I.tBgName(derived.bg) : "-";
   const bgFeat = derived.bg?.feature ? I.tBgFeature(derived.bg.feature) : null;
 
@@ -982,19 +987,48 @@ export function FinalSheet() {
           <div>
             <div className="sheet-box">
               <div className="sheet-box-title">Traços Raciais &amp; Habilidades</div>
-              {derived.race?.traits
-                ?.filter((t) => !["Age", "Alignment", "Size", "Language"].includes(t.name))
-                .map((t, idx) => {
-                  const trOut = I.tRaceTrait(t);
-                  return (
-                    <div className="trait-item" key={`rt-${t.name}-${idx}`}>
-                      <h4>
-                        {trOut.name} <span className="muted">({raceBaseDisplay})</span>
-                      </h4>
-                      <div className="trait-text">{trOut.text}</div>
-                    </div>
-                  );
-                })}
+              {acInfo?.enabled ? (
+                <>
+                  {acInfo.ancestryTraits.map((entry, idx) => {
+                    const trOut = I.tRaceTrait(entry.trait);
+                    return (
+                      <div className="trait-item" key={`ac-anc-${entry.key}-${idx}`}>
+                        <h4>
+                          {trOut.name}{" "}
+                          <span className="muted">({entry.originLabel} • Ancestralidade)</span>
+                        </h4>
+                        <div className="trait-text">{trOut.text}</div>
+                      </div>
+                    );
+                  })}
+                  {acInfo.cultureTraits.map((entry, idx) => {
+                    const trOut = I.tRaceTrait(entry.trait);
+                    return (
+                      <div className="trait-item" key={`ac-cult-${entry.key}-${idx}`}>
+                        <h4>
+                          {trOut.name}{" "}
+                          <span className="muted">({entry.originLabel} • Cultura)</span>
+                        </h4>
+                        <div className="trait-text">{trOut.text}</div>
+                      </div>
+                    );
+                  })}
+                </>
+              ) : (
+                derived.race?.traits
+                  ?.filter((t) => !["Age", "Alignment", "Size", "Language"].includes(t.name))
+                  .map((t, idx) => {
+                    const trOut = I.tRaceTrait(t);
+                    return (
+                      <div className="trait-item" key={`rt-${t.name}-${idx}`}>
+                        <h4>
+                          {trOut.name} <span className="muted">({raceBaseDisplay})</span>
+                        </h4>
+                        <div className="trait-text">{trOut.text}</div>
+                      </div>
+                    );
+                  })
+              )}
               {derived.features.map((f, idx) => {
                 const fOut = I.tClassFeature(f);
                 const dc = f.classId
