@@ -157,4 +157,34 @@ describe("DND_SHEET / FinalSheet & Markdown", () => {
     expect(md.includes("**Carga:** 160 lb (80 kg) / 150 lb (75 kg) *(Sobrecarga)*")).toBe(true);
     expect(md.includes("**Sintonização:** 1 / 3")).toBe(true);
   });
+
+  it("renderiza controles interativos de sessão com .no-print na Ficha Final", () => {
+    const wizard = R.getClassById("wizard__phb")!;
+    const char = createDefaultCharacter({
+      name: "Merlin",
+      level: 2,
+      classId: wizard.id,
+    });
+
+    const html = renderToStaticMarkup(
+      createElement(
+        AppProvider,
+        {
+          initialStore: { activeId: char.id, characters: [char] },
+          initialStep: 10,
+          skipSideEffects: true,
+        },
+        createElement(FinalSheet)
+      )
+    );
+
+    expect(html.includes("data-session-vitality")).toBe(true);
+    expect(html.includes("data-dice-roller")).toBe(true);
+    expect(html.includes("data-session-spell-slots")).toBe(true);
+    expect(html.includes('id="btn-short-rest"')).toBe(true);
+    expect(html.includes('id="btn-long-rest"')).toBe(true);
+    expect(html.includes("session-box no-print")).toBe(true);
+    expect(html.includes("dice-roller-panel no-print")).toBe(true);
+    expect(html.includes("session-slots-panel no-print")).toBe(true);
+  });
 });
