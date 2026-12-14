@@ -27,3 +27,6 @@ Thumbs.db
 *.log
 .env
 .env.*
+
+# Local MCP character sheets
+fichas/
