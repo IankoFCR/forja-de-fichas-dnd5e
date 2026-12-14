@@ -1,4 +1,7 @@
 import type {
+  AncestryCultureAbilitySource,
+  AncestryCultureConfig,
+  AncestryCultureOriginSource,
   AsiChoice,
   Character,
   CharacterClassEntry,
@@ -54,6 +57,53 @@ function sanitizeAsiChoicesMap(raw: unknown): Record<string, AsiChoice> {
 function sanitizeStringArray(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
   return [...new Set(raw.filter((x): x is string => typeof x === "string" && x.trim().length > 0))];
+}
+
+export function createDefaultAncestryCultureConfig(
+  overrides: Partial<AncestryCultureConfig> = {}
+): AncestryCultureConfig {
+  return {
+    enabled: false,
+    isMixed: false,
+    primaryAncestryId: "",
+    secondaryAncestryId: "",
+    cultureRaceId: "",
+    customLabel: "",
+    abilitySource: "flexible",
+    sizeFrom: "primary",
+    speedFrom: "primary",
+    selectedAncestryTraits: [],
+    selectedCultureTraits: [],
+    ...overrides,
+  };
+}
+
+function sanitizeOriginSource(raw: unknown): AncestryCultureOriginSource {
+  return raw === "secondary" ? "secondary" : "primary";
+}
+
+function sanitizeAbilitySource(raw: unknown): AncestryCultureAbilitySource {
+  if (raw === "primary" || raw === "secondary" || raw === "culture") return raw;
+  return "flexible";
+}
+
+export function sanitizeAncestryCultureConfig(raw: unknown): AncestryCultureConfig | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const r = raw as Partial<AncestryCultureConfig>;
+  const customLabel = typeof r.customLabel === "string" ? r.customLabel.trim() : "";
+  return {
+    enabled: Boolean(r.enabled),
+    isMixed: Boolean(r.isMixed),
+    primaryAncestryId: typeof r.primaryAncestryId === "string" ? r.primaryAncestryId.trim() : "",
+    secondaryAncestryId: typeof r.secondaryAncestryId === "string" ? r.secondaryAncestryId.trim() : "",
+    cultureRaceId: typeof r.cultureRaceId === "string" ? r.cultureRaceId.trim() : "",
+    ...(customLabel ? { customLabel } : {}),
+    abilitySource: sanitizeAbilitySource(r.abilitySource),
+    sizeFrom: sanitizeOriginSource(r.sizeFrom),
+    speedFrom: sanitizeOriginSource(r.speedFrom),
+    selectedAncestryTraits: sanitizeStringArray(r.selectedAncestryTraits),
+    selectedCultureTraits: sanitizeStringArray(r.selectedCultureTraits),
+  };
 }
 
 function sanitizeNonNegIntMap(raw: unknown): Record<string, number> {
@@ -351,6 +401,12 @@ export function normalizeCharacter(raw: unknown): Character {
   merged.raceSizeChoice = typeof merged.raceSizeChoice === "string" ? merged.raceSizeChoice.trim() : "";
   merged.raceCantripChoice = typeof merged.raceCantripChoice === "string" ? merged.raceCantripChoice.trim() : "";
   merged.raceToolChoice = typeof merged.raceToolChoice === "string" ? merged.raceToolChoice.trim() : "";
+  const sanitizedAc = sanitizeAncestryCultureConfig(r.ancestryCulture);
+  if (sanitizedAc) {
+    merged.ancestryCulture = sanitizedAc;
+  } else {
+    delete merged.ancestryCulture;
+  }
   if (!Array.isArray(merged.rolledPool)) merged.rolledPool = [];
   merged.classChoices = sanitizeChoicesMap(merged.classChoices);
   merged.subclassChoices = sanitizeSubclassChoicesMap(merged.subclassChoices);
@@ -403,6 +459,7 @@ function isValidCharacterLike(obj: unknown): obj is Partial<Character> {
   return (
     typeof obj.name === "string" ||
     typeof obj.raceId === "string" ||
+    isPlainObject(obj.ancestryCulture) ||
     typeof obj.classId === "string" ||
     Array.isArray(obj.classes) ||
     typeof obj.level === "number" ||
