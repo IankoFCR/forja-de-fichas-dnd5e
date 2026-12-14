@@ -30,3 +30,15 @@ Coloque arquivos `.json` no formato 5etools dentro de `data/homebrew/` (veja `da
 ```bash
 python3 scripts/fetch_5etools_data.py --homebrew
 ```
+
+## Servidor MCP Local
+O repositório inclui um servidor **Model Context Protocol (MCP)** local (`stdio`) em `mcp/` para criar, editar, validar, simular sessões e exportar fichas via assistentes de IA mantendo compatibilidade total com os arquivos `.json` do **Importar/Exportar JSON** da interface web.
+
+Instalação e build rápidos:
+```bash
+cd mcp
+npm install
+npm run build
+```
+
+Consulte [mcp/README.md](mcp/README.md) para a lista completa de tools/resources e exemplos de configuração para **Antigravity**, **Claude Desktop** e **Cursor**.
