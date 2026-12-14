@@ -318,6 +318,8 @@ export interface Feat {
   homebrew?: boolean;
 }
 
+export type ItemPriceSource = "official" | "dmg-xge" | "reference";
+
 export interface Item {
   id: string;
   name: string;
@@ -327,6 +329,10 @@ export interface Item {
   rarity: string;
   weight?: number | string;
   value?: string;
+  suggestedValue?: string;
+  suggestedValueCp?: number;
+  priceRange?: string;
+  priceSource?: ItemPriceSource;
   attunement?: boolean | string;
   armorType?: string;
   ac?: number;

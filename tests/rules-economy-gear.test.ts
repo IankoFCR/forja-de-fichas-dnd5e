@@ -388,4 +388,94 @@ describe("DND_RULES - Moedas, Equipamento e Maestria de Armas", () => {
       expect(derived.weapons[0].attack.dmgStr).toContain("radiante");
     });
   });
+
+  describe("Preços Sugeridos e Compra Ajustável", () => {
+    it("calcula preço sugerido DMG/XGE por raridade e preserva preço oficial", () => {
+      const longsword = R.getItemById("longsword__phb")!;
+      const official = R.getItemPricingInfo(longsword);
+      expect(official.kind).toBe("official");
+      expect(official.costCp).toBe(1500);
+      expect(official.source).toBe("official");
+
+      expect(R.getItemPricingInfo({ value: "-", rarity: "common", type: "Wondrous Item" })).toMatchObject({
+        kind: "suggested",
+        costCp: 10000,
+        range: "50–100 gp",
+        isConsumableDiscount: false,
+      });
+      expect(R.getItemPricingInfo({ value: "-", rarity: "uncommon", type: "Ring" })).toMatchObject({
+        kind: "suggested",
+        costCp: 50000,
+        range: "101–500 gp",
+      });
+      expect(R.getItemPricingInfo({ value: "-", rarity: "rare", type: "Melee Weapon" })).toMatchObject({
+        kind: "suggested",
+        costCp: 500000,
+        range: "501–5.000 gp",
+      });
+      expect(R.getItemPricingInfo({ value: "-", rarity: "very rare", type: "Shield" })).toMatchObject({
+        kind: "suggested",
+        costCp: 5000000,
+        range: "5.001–50.000 gp",
+      });
+      expect(R.getItemPricingInfo({ value: "-", rarity: "legendary", type: "Staff" })).toMatchObject({
+        kind: "suggested",
+        costCp: 10000000,
+        range: "50.001+ gp",
+      });
+    });
+
+    it("aplica desconto de 50% para consumíveis mágicos (Potion, Scroll, Ammunition)", () => {
+      expect(R.isConsumableMagicItem({ type: "Potion" })).toBe(true);
+      expect(R.isConsumableMagicItem({ type: "Scroll" })).toBe(true);
+      expect(R.isConsumableMagicItem({ type: "Ammunition" })).toBe(true);
+      expect(R.isConsumableMagicItem({ type: "Ring" })).toBe(false);
+
+      const uncommonPotion = R.getItemPricingInfo({
+        value: "-",
+        rarity: "uncommon",
+        type: "Potion",
+      });
+      expect(uncommonPotion.kind).toBe("suggested");
+      expect(uncommonPotion.costCp).toBe(25000);
+      expect(uncommonPotion.range).toBe("50–250 gp");
+      expect(uncommonPotion.isConsumableDiscount).toBe(true);
+
+      const rareScroll = R.getItemPricingInfo({
+        value: "-",
+        rarity: "rare",
+        type: "Scroll",
+      });
+      expect(rareScroll.costCp).toBe(250000);
+      expect(rareScroll.isConsumableDiscount).toBe(true);
+    });
+
+    it("carrega preços de referência curados no catálogo e trata artefatos/sem preço com segurança", () => {
+      const birdpipes = R.getItemById("birdpipes__scag")!;
+      const birdpipesInfo = R.getItemPricingInfo(birdpipes);
+      expect(birdpipesInfo.kind).toBe("suggested");
+      expect(birdpipesInfo.source).toBe("reference");
+      expect(birdpipesInfo.costCp).toBe(1200);
+
+      const artifact = R.getItemPricingInfo({ value: "-", rarity: "artifact", type: "Wondrous Item" });
+      expect(artifact.kind).toBe("priceless");
+      expect(artifact.costCp).toBeNull();
+      expect(artifact.label).toBe("Inestimável");
+
+      const trinket = R.getItemById("trinket__phb")!;
+      const trinketInfo = R.getItemPricingInfo(trinket);
+      expect(trinketInfo.kind).toBe("none");
+      expect(trinketInfo.costCp).toBeNull();
+    });
+
+    it("faz parse flexível de preço ajustável na compra (com ou sem unidade)", () => {
+      expect(R.parseFlexiblePriceCp("250")).toBe(25000);
+      expect(R.parseFlexiblePriceCp("250 gp")).toBe(25000);
+      expect(R.parseFlexiblePriceCp("50 sp")).toBe(500);
+      expect(R.parseFlexiblePriceCp("1,5 gp")).toBe(150);
+      expect(R.parseFlexiblePriceCp("0")).toBeNull();
+      expect(R.parseFlexiblePriceCp("abc")).toBeNull();
+      expect(R.parseFlexiblePriceCp("")).toBeNull();
+    });
+  });
 });

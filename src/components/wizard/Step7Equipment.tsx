@@ -87,6 +87,8 @@ export function Step7Equipment() {
   const [dmgMagicDrafts, setDmgMagicDrafts] = useState<Record<string, string>>({});
   const [expandedCatalogItems, setExpandedCatalogItems] = useState<Set<string>>(() => new Set());
   const [expandedInventoryItems, setExpandedInventoryItems] = useState<Set<string>>(() => new Set());
+  const [buyingItemId, setBuyingItemId] = useState<string | null>(null);
+  const [buyPriceInput, setBuyPriceInput] = useState("");
 
   useEffect(() => {
     const t = setTimeout(() => setItemSearch(itemSearchInput), 150);
@@ -196,19 +198,22 @@ export function Step7Equipment() {
     (s) => !activeChar.equipment.some((e) => e.dmgSlotKey === s.key)
   ).length;
 
-  const handleBuyItem = (itemId: string) => {
+  const handleBuyItem = (itemId: string, customCostCp?: number) => {
     const it = R.getItemById(itemId);
     if (!it) return;
-    const costCp = R.parseItemCostCp(it.value);
-    if (costCp === null) return;
+    const pricing = R.getItemPricingInfo(it);
+    const costCp = customCostCp ?? pricing.costCp;
+    if (costCp === null || costCp <= 0) return;
     const res = R.deductCurrencyCp(activeChar.currency, costCp);
     if (!res.ok) {
-      const msg = `Saldo insuficiente para comprar "${I.tItem(it).name}" (${it.value}). Faltam ${R.formatCpAsCoins(res.missingCp)}.`;
+      const msg = `Saldo insuficiente para comprar "${I.tItem(it).name}" (${R.formatCpAsCoins(costCp)}). Faltam ${R.formatCpAsCoins(res.missingCp)}.`;
       setCatalogAlert(msg);
       showToast(msg);
       return;
     }
     setCatalogAlert("");
+    setBuyingItemId(null);
+    setBuyPriceInput("");
     updateActiveChar((prev) => {
       const existingIdx = prev.equipment.findIndex((e) => e.id === it.id);
       let nextEq: EquipmentItem[];
@@ -911,8 +916,11 @@ export function Step7Equipment() {
                   const rarityTag =
                     it.rarity && it.rarity !== "none" ? ` · ${I.tItemRarity(it.rarity)}` : "";
                   const attuneTag = it.attunement ? " · Sintonização" : "";
-                  const costCp = R.parseItemCostCp(it.value);
+                  const pricing = R.getItemPricingInfo(it);
+                  const costCp = pricing.costCp;
                   const canAfford = costCp !== null && totalCp >= costCp;
+                  const isBuyingInline = buyingItemId === it.id && pricing.kind === "suggested";
+                  const customCp = isBuyingInline ? R.parseFlexiblePriceCp(buyPriceInput) : null;
 
                   return (
                     <Fragment key={it.id}>
@@ -926,7 +934,28 @@ export function Step7Equipment() {
                           </div>
                         </td>
                         <td className="text-secondary">{detail}</td>
-                        <td className={costCp !== null ? "item-price" : "muted"}>{it.value}</td>
+                        <td
+                          className={
+                            pricing.kind === "official"
+                              ? "item-price"
+                              : pricing.kind === "suggested"
+                                ? "item-price-suggested"
+                                : "muted"
+                          }
+                        >
+                          {pricing.kind === "suggested" ? (
+                            <>
+                              <div>{pricing.label}</div>
+                              <div className="price-suggested-meta">
+                                <span className="price-suggested-badge">Sugerido</span>
+                                {pricing.range ? ` · ${pricing.range}` : ""}
+                                {pricing.isConsumableDiscount ? " (50%)" : ""}
+                              </div>
+                            </>
+                          ) : (
+                            pricing.label
+                          )}
+                        </td>
                         <td>
                           <div className="catalog-actions">
                             {Boolean(itOut.description) && (
@@ -947,11 +976,26 @@ export function Step7Equipment() {
                                 }`}
                                 data-buy-item={it.id}
                                 title={
-                                  canAfford
-                                    ? `Comprar por ${it.value}`
-                                    : `Saldo insuficiente (${it.value})`
+                                  pricing.kind === "suggested"
+                                    ? `Comprar com preço sugerido (${pricing.label})`
+                                    : canAfford
+                                      ? `Comprar por ${pricing.label}`
+                                      : `Saldo insuficiente (${pricing.label})`
                                 }
-                                onClick={() => handleBuyItem(it.id)}
+                                onClick={() => {
+                                  if (pricing.kind === "suggested") {
+                                    if (buyingItemId === it.id) {
+                                      setBuyingItemId(null);
+                                    } else {
+                                      setBuyingItemId(it.id);
+                                      setBuyPriceInput(
+                                        it.suggestedValue || R.formatCpAsCoins(costCp)
+                                      );
+                                    }
+                                  } else {
+                                    handleBuyItem(it.id);
+                                  }
+                                }}
                               >
                                 Comprar
                               </button>
@@ -968,6 +1012,52 @@ export function Step7Equipment() {
                           </div>
                         </td>
                       </tr>
+                      {isBuyingInline && (
+                        <tr className="item-buy-row">
+                          <td colSpan={4} style={{ paddingTop: "6px", paddingBottom: "8px" }}>
+                            <div className="item-buy-inline">
+                              <span className="muted" style={{ fontSize: "12px" }}>
+                                Valor ajustável
+                                {pricing.range ? ` (${pricing.range})` : ""}:
+                              </span>
+                              <input
+                                type="text"
+                                className="field-input item-buy-input"
+                                data-buy-price-input={it.id}
+                                aria-label={`Preço de compra para ${itOut.name}`}
+                                value={buyPriceInput}
+                                onChange={(e) => setBuyPriceInput(e.target.value)}
+                                placeholder="Ex: 250 gp"
+                              />
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-primary"
+                                data-confirm-buy={it.id}
+                                disabled={customCp === null}
+                                onClick={() => {
+                                  if (customCp !== null) handleBuyItem(it.id, customCp);
+                                }}
+                              >
+                                Confirmar
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-secondary"
+                                data-cancel-buy={it.id}
+                                onClick={() => setBuyingItemId(null)}
+                              >
+                                Cancelar
+                              </button>
+                              {customCp !== null && customCp > totalCp && (
+                                <span className="muted" style={{ fontSize: "12px" }}>
+                                  Saldo insuficiente (faltam{" "}
+                                  {R.formatCpAsCoins(customCp - totalCp)})
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      )}
                       {expanded && Boolean(itOut.description) && (
                         <tr className="item-desc-row">
                           <td colSpan={4} style={{ paddingTop: "6px", paddingBottom: "10px" }}>

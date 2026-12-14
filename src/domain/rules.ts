@@ -3477,3 +3477,121 @@ export function addCurrencyCp(currency: Partial<Currency> | null | undefined, am
   const next = normalizeCurrency(currency);
   return addDecomposedCoins(next, amountCp);
 }
+
+const CONSUMABLE_ITEM_TYPES = new Set(["potion", "scroll", "ammunition"]);
+
+const RARITY_SUGGESTED_PRICING: Record<
+  string,
+  { gp: number; range: string; consumableGp: number; consumableRange: string }
+> = {
+  common: { gp: 100, range: "50–100 gp", consumableGp: 50, consumableRange: "25–50 gp" },
+  uncommon: { gp: 500, range: "101–500 gp", consumableGp: 250, consumableRange: "50–250 gp" },
+  rare: { gp: 5000, range: "501–5.000 gp", consumableGp: 2500, consumableRange: "250–2.500 gp" },
+  "very rare": {
+    gp: 50000,
+    range: "5.001–50.000 gp",
+    consumableGp: 25000,
+    consumableRange: "2.500–25.000 gp",
+  },
+  legendary: {
+    gp: 100000,
+    range: "50.001+ gp",
+    consumableGp: 50000,
+    consumableRange: "25.000+ gp",
+  },
+};
+
+export interface ItemPricingInfo {
+  kind: "official" | "suggested" | "priceless" | "none";
+  costCp: number | null;
+  label: string;
+  range: string | null;
+  source: "official" | "dmg-xge" | "reference" | null;
+  isConsumableDiscount: boolean;
+}
+
+export function isConsumableMagicItem(item: Pick<Item, "type">): boolean {
+  const normalizedType = (item.type || "").trim().toLowerCase();
+  return CONSUMABLE_ITEM_TYPES.has(normalizedType);
+}
+
+export function getItemPricingInfo(
+  item: Pick<
+    Item,
+    "value" | "rarity" | "type" | "suggestedValue" | "suggestedValueCp" | "priceRange" | "priceSource"
+  >
+): ItemPricingInfo {
+  const officialCp = parseItemCostCp(item.value);
+  if (officialCp !== null) {
+    return {
+      kind: "official",
+      costCp: officialCp,
+      label: item.value || formatCpAsCoins(officialCp),
+      range: null,
+      source: "official",
+      isConsumableDiscount: false,
+    };
+  }
+
+  const rarity = (item.rarity || "none").trim().toLowerCase();
+  const isConsumable = isConsumableMagicItem(item) && rarity in RARITY_SUGGESTED_PRICING;
+
+  if (typeof item.suggestedValueCp === "number" && item.suggestedValueCp > 0) {
+    return {
+      kind: "suggested",
+      costCp: item.suggestedValueCp,
+      label: item.suggestedValue || formatCpAsCoins(item.suggestedValueCp),
+      range: item.priceRange || null,
+      source: item.priceSource || "dmg-xge",
+      isConsumableDiscount: isConsumable,
+    };
+  }
+
+  const tier = RARITY_SUGGESTED_PRICING[rarity];
+  if (tier) {
+    const gp = isConsumable ? tier.consumableGp : tier.gp;
+    const range = isConsumable ? tier.consumableRange : tier.range;
+    return {
+      kind: "suggested",
+      costCp: gp * 100,
+      label: `${gp.toLocaleString("pt-BR")} gp`,
+      range,
+      source: "dmg-xge",
+      isConsumableDiscount: isConsumable,
+    };
+  }
+
+  if (rarity === "artifact") {
+    return {
+      kind: "priceless",
+      costCp: null,
+      label: "Inestimável",
+      range: null,
+      source: null,
+      isConsumableDiscount: false,
+    };
+  }
+
+  return {
+    kind: "none",
+    costCp: null,
+    label: "Sem preço",
+    range: null,
+    source: null,
+    isConsumableDiscount: false,
+  };
+}
+
+export function parseFlexiblePriceCp(
+  input: string | number | null | undefined,
+  defaultUnit: "cp" | "sp" | "ep" | "gp" | "pp" = "gp"
+): number | null {
+  if (input == null) return null;
+  const raw = String(input).trim();
+  if (!raw) return null;
+  const withUnit = parseItemCostCp(raw);
+  if (withUnit !== null) return withUnit;
+  const num = Number(raw.replace(",", "."));
+  if (!Number.isFinite(num) || num <= 0) return null;
+  return Math.max(1, Math.round(num * COIN_TO_CP[defaultUnit]));
+}
