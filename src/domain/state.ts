@@ -467,6 +467,9 @@ export function validateImportPayload(raw: unknown): ValidateImportResult {
 
 export function saveStore(store: CharacterStore): { ok: true } | { ok: false; error: unknown } {
   try {
+    if (typeof localStorage === "undefined") {
+      return { ok: false, error: new Error("localStorage indisponível") };
+    }
     const payload = {
       schemaVersion: SCHEMA_VERSION,
       activeId: store.activeId,

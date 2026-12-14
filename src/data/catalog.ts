@@ -15,11 +15,11 @@ import type {
   Spell,
 } from "../types/dnd";
 
-const baseMeta = metaJson as CatalogMeta;
-const baseRaces = racesJson as Race[];
-const baseClasses = classesJson as ClassDef[];
-const baseBackgrounds = backgroundsJson as Background[];
-const baseFeats = featsJson as Feat[];
+let baseMeta = metaJson as CatalogMeta;
+let baseRaces = racesJson as Race[];
+let baseClasses = classesJson as ClassDef[];
+let baseBackgrounds = backgroundsJson as Background[];
+let baseFeats = featsJson as Feat[];
 
 let loadedItems: Item[] = [];
 let loadedSpells: Spell[] = [];
@@ -125,4 +125,18 @@ export function scheduleIdlePreload(onReady?: () => void): void {
 
 export async function loadAllCatalogsForTests(): Promise<void> {
   await Promise.all([ensureItemsLoaded(), ensureSpellsLoaded()]);
+}
+
+export function hydrateCatalogData(data: CatalogData): void {
+  baseMeta = data.meta;
+  baseRaces = data.races;
+  baseClasses = data.classes;
+  baseBackgrounds = data.backgrounds;
+  baseFeats = data.feats;
+  loadedItems = data.items;
+  loadedSpells = data.spells;
+  itemsLoadedFlag = true;
+  spellsLoadedFlag = true;
+  itemsPromise = Promise.resolve();
+  spellsPromise = Promise.resolve();
 }
