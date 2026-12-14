@@ -31,6 +31,28 @@ function sanitizeStringArray(raw: unknown): string[] {
 
 export function getCharacterClasses(char: Pick<Character, "classes" | "classId" | "level" | "subclassId" | "subclassChoices" | "asiChoices" | "skillProficiencies">): CharacterClassEntry[] {
   if (Array.isArray(char.classes) && char.classes.length > 0) {
+    if (char.classes.length === 1 && char.classes[0].classId === char.classId) {
+      const only = char.classes[0];
+      return [
+        {
+          ...only,
+          level: Math.max(1, Math.min(20, Number(char.level) || only.level || 1)),
+          subclassId: char.subclassId ?? only.subclassId ?? "",
+          subclassChoices:
+            char.subclassChoices && Object.keys(char.subclassChoices).length > 0
+              ? char.subclassChoices
+              : only.subclassChoices,
+          asiChoices:
+            char.asiChoices && Object.keys(char.asiChoices).length > 0
+              ? char.asiChoices
+              : only.asiChoices,
+          skillProficiencies:
+            Array.isArray(char.skillProficiencies) && char.skillProficiencies.length > 0
+              ? char.skillProficiencies
+              : only.skillProficiencies,
+        },
+      ];
+    }
     return char.classes;
   }
   if (char.classId) {

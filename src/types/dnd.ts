@@ -512,6 +512,13 @@ export interface DerivedCharacter {
   race: Race | null;
   cls: ClassDef | null;
   subclass: SubclassDef | null;
+  classes: DerivedClassInfo[];
+  isMulticlass: boolean;
+  multiclassWarnings: string[];
+  hitDice: HitDiePool[];
+  hitDiceDisplay: string;
+  armorProficiencies: string[];
+  weaponProficiencies: string[];
   bg: Background | null;
   profBonus: number;
   abilities: Record<AbilityKey, AbilityBreakdown>;
