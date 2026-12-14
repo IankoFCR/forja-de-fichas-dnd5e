@@ -7,7 +7,7 @@ export function generateId(): string {
   return "char_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
 }
 
-function sanitizeSubclassChoicesMap(raw: unknown): Record<string, string[]> {
+function sanitizeChoicesMap(raw: unknown): Record<string, string[]> {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
   const clean: Record<string, string[]> = {};
   for (const [k, v] of Object.entries(raw)) {
@@ -17,6 +17,10 @@ function sanitizeSubclassChoicesMap(raw: unknown): Record<string, string[]> {
     }
   }
   return clean;
+}
+
+function sanitizeSubclassChoicesMap(raw: unknown): Record<string, string[]> {
+  return sanitizeChoicesMap(raw);
 }
 
 function sanitizeAsiChoicesMap(raw: unknown): Record<string, AsiChoice> {
@@ -29,7 +33,7 @@ function sanitizeStringArray(raw: unknown): string[] {
   return [...new Set(raw.filter((x): x is string => typeof x === "string" && x.trim().length > 0))];
 }
 
-export function getCharacterClasses(char: Pick<Character, "classes" | "classId" | "level" | "subclassId" | "subclassChoices" | "asiChoices" | "skillProficiencies">): CharacterClassEntry[] {
+export function getCharacterClasses(char: Pick<Character, "classes" | "classId" | "level" | "subclassId" | "classChoices" | "subclassChoices" | "asiChoices" | "skillProficiencies">): CharacterClassEntry[] {
   if (Array.isArray(char.classes) && char.classes.length > 0) {
     if (char.classes.length === 1 && char.classes[0].classId === char.classId) {
       const only = char.classes[0];
@@ -38,6 +42,10 @@ export function getCharacterClasses(char: Pick<Character, "classes" | "classId" 
           ...only,
           level: Math.max(1, Math.min(20, Number(char.level) || only.level || 1)),
           subclassId: char.subclassId ?? only.subclassId ?? "",
+          classChoices:
+            char.classChoices && Object.keys(char.classChoices).length > 0
+              ? char.classChoices
+              : only.classChoices,
           subclassChoices:
             char.subclassChoices && Object.keys(char.subclassChoices).length > 0
               ? char.subclassChoices
@@ -61,6 +69,7 @@ export function getCharacterClasses(char: Pick<Character, "classes" | "classId" 
         classId: char.classId,
         level: Math.max(1, Math.min(20, Number(char.level) || 1)),
         subclassId: char.subclassId || "",
+        classChoices: sanitizeChoicesMap(char.classChoices),
         subclassChoices: sanitizeSubclassChoicesMap(char.subclassChoices),
         asiChoices: sanitizeAsiChoicesMap(char.asiChoices),
         skillProficiencies: sanitizeStringArray(char.skillProficiencies),
@@ -87,6 +96,7 @@ export function syncCharacterClasses(char: Character): Character {
       seenIds.add(cid);
       totalLevel += lvl;
       const isPrimary = cleaned.length === 0;
+      const entryClassChoices = sanitizeChoicesMap(rawEntry.classChoices);
       const entrySubChoices = sanitizeSubclassChoicesMap(rawEntry.subclassChoices);
       const entryAsiChoices = sanitizeAsiChoicesMap(rawEntry.asiChoices);
       const entrySkills = sanitizeStringArray(rawEntry.skillProficiencies);
@@ -95,6 +105,10 @@ export function syncCharacterClasses(char: Character): Character {
         classId: cid,
         level: lvl,
         subclassId: typeof rawEntry.subclassId === "string" ? rawEntry.subclassId : "",
+        classChoices:
+          isPrimary && Object.keys(entryClassChoices).length === 0
+            ? sanitizeChoicesMap(char.classChoices)
+            : entryClassChoices,
         subclassChoices:
           isPrimary && Object.keys(entrySubChoices).length === 0
             ? sanitizeSubclassChoicesMap(char.subclassChoices)
@@ -118,6 +132,7 @@ export function syncCharacterClasses(char: Character): Character {
         classId: primary.classId,
         subclassId: primary.subclassId,
         level: Math.max(1, Math.min(20, totalLevel)),
+        classChoices: primary.classChoices || {},
         subclassChoices: primary.subclassChoices || {},
         asiChoices: primary.asiChoices || {},
         skillProficiencies: primary.skillProficiencies || [],
@@ -126,6 +141,7 @@ export function syncCharacterClasses(char: Character): Character {
   }
 
   const clampedLevel = Math.max(1, Math.min(20, Number(char.level) || 1));
+  const cleanClassChoices = sanitizeChoicesMap(char.classChoices);
   const cleanSubChoices = sanitizeSubclassChoicesMap(char.subclassChoices);
   const cleanAsiChoices = sanitizeAsiChoicesMap(char.asiChoices);
   const cleanSkills = sanitizeStringArray(char.skillProficiencies);
@@ -137,6 +153,7 @@ export function syncCharacterClasses(char: Character): Character {
     level: clampedLevel,
     classId,
     subclassId,
+    classChoices: cleanClassChoices,
     subclassChoices: cleanSubChoices,
     asiChoices: cleanAsiChoices,
     skillProficiencies: cleanSkills,
@@ -146,6 +163,7 @@ export function syncCharacterClasses(char: Character): Character {
             classId,
             level: clampedLevel,
             subclassId,
+            classChoices: cleanClassChoices,
             subclassChoices: cleanSubChoices,
             asiChoices: cleanAsiChoices,
             skillProficiencies: cleanSkills,
@@ -174,6 +192,7 @@ export function createDefaultCharacter(overrides: Partial<Character> = {}): Char
     raceLanguageChoices: [],
     classId: "",
     subclassId: "",
+    classChoices: {},
     subclassChoices: {},
     asiChoices: {},
     classes: [],
@@ -246,6 +265,7 @@ export function normalizeCharacter(raw: unknown): Character {
   if (!Array.isArray(merged.raceSkillChoices)) merged.raceSkillChoices = [];
   if (!Array.isArray(merged.raceLanguageChoices)) merged.raceLanguageChoices = [];
   if (!Array.isArray(merged.rolledPool)) merged.rolledPool = [];
+  merged.classChoices = sanitizeChoicesMap(merged.classChoices);
   merged.subclassChoices = sanitizeSubclassChoicesMap(merged.subclassChoices);
   merged.asiChoices = sanitizeAsiChoicesMap(merged.asiChoices);
   if (!merged.startingGearChoices || typeof merged.startingGearChoices !== "object" || Array.isArray(merged.startingGearChoices)) {

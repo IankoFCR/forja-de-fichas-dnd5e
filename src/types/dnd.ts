@@ -137,7 +137,7 @@ export interface Character {
   raceLanguageChoices: string[];
   classId: string;
   subclassId: string;
-  classChoices?: Record<string, string[]>;
+  classChoices: Record<string, string[]>;
   subclassChoices: Record<string, string[]>;
   asiChoices: Record<string, AsiChoice>;
   classes: CharacterClassEntry[];
@@ -519,7 +519,7 @@ export interface DerivedClassInfo {
   level: number;
   subclass: SubclassDef | null;
   subclassUnlocked: boolean;
-  classChoices?: ResolvedClassChoice[];
+  classChoices: ResolvedClassChoice[];
   subclassChoices: ResolvedSubclassChoice[];
   unlockedAsiLevels: number[];
   prereq: MulticlassPrereqCheck;
@@ -564,7 +564,7 @@ export interface DerivedCharacter {
   speedText: string;
   darkvision: number;
   resistances: string[];
-  classChoices?: ResolvedClassChoice[];
+  classChoices: ResolvedClassChoice[];
   subclassChoices: ResolvedSubclassChoice[];
   saves: Record<AbilityKey, SaveInfo>;
   skills: {
