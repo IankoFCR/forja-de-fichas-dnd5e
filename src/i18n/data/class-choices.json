@@ -1,0 +1,488 @@
+{
+  "groups": {
+    "fighter-fighting-style": {
+      "name": "Estilo de Luta",
+      "description": "Escolha um estilo de combate especializado no 1º nível."
+    },
+    "paladin-fighting-style": {
+      "name": "Estilo de Luta",
+      "description": "Escolha um estilo de luta no 2º nível."
+    },
+    "ranger-fighting-style": {
+      "name": "Estilo de Luta",
+      "description": "Escolha um estilo de luta no 2º nível."
+    },
+    "warlock-pact-boon": {
+      "name": "Dádiva do Pacto",
+      "description": "Escolha a dádiva concedida pelo seu patrono no 3º nível."
+    },
+    "warlock-invocations": {
+      "name": "Invocações Místicas",
+      "description": "Aprenda fragmentos de conhecimento proibido: 2 no 2º nível, 3 no 5º, 4 no 7º, 5 no 9º, 6 no 12º, 7 no 15º e 8 no 18º."
+    },
+    "sorcerer-metamagic": {
+      "name": "Metamagia",
+      "description": "Molde magias às suas necessidades: 2 opções no 3º nível, 3 no 10º e 4 no 17º."
+    },
+    "artificer-infusions": {
+      "name": "Infusões de Artífice",
+      "description": "Selecione infusões conhecidas: 4 no 2º nível, 6 no 6º, 8 no 10º, 10 no 14º e 12 no 18º."
+    }
+  },
+  "options": {
+    "fighter-fighting-style:archery": {
+      "name": "Arquearia",
+      "text": "Você ganha +2 de bônus nas jogadas de ataque com armas à distância."
+    },
+    "fighter-fighting-style:defense": {
+      "name": "Defesa",
+      "text": "Enquanto estiver vestindo armadura, você ganha +1 de bônus na CA."
+    },
+    "fighter-fighting-style:dueling": {
+      "name": "Duelismo",
+      "text": "Quando empunhar uma arma corpo a corpo em uma mão e nenhuma outra arma, você ganha +2 de bônus nas jogadas de dano com essa arma."
+    },
+    "fighter-fighting-style:great-weapon-fighting": {
+      "name": "Combate com Armas Grandes",
+      "text": "Ao rolar 1 ou 2 no dado de dano de uma arma corpo a corpo empunhada com as duas mãos, você pode rerrolar o dado (devendo usar o novo resultado)."
+    },
+    "fighter-fighting-style:protection": {
+      "name": "Proteção",
+      "text": "Quando uma criatura que você possa ver atacar outro alvo a até 1,5 m de você, use sua reação para impor desvantagem na jogada de ataque (requer escudo)."
+    },
+    "fighter-fighting-style:two-weapon-fighting": {
+      "name": "Combate com Duas Armas",
+      "text": "Ao lutar com duas armas, você pode adicionar seu modificador de atributo ao dano do segundo ataque."
+    },
+    "fighter-fighting-style:blind-fighting": {
+      "name": "Luta às Cegas",
+      "text": "Você recebe Percepção às Cegas com alcance de 3 metros (10 ft.), enxergando qualquer coisa que não esteja sob cobertura total."
+    },
+    "fighter-fighting-style:interception": {
+      "name": "Interceptação",
+      "text": "Quando uma criatura que você possa ver atingir outro alvo a até 1,5 m, use sua reação para reduzir o dano em 1d10 + seu bônus de proficiência (requer escudo ou arma)."
+    },
+    "fighter-fighting-style:superior-technique": {
+      "name": "Técnica Superior",
+      "text": "Você aprende uma manobra à escolha do arquétipo Mestre de Batalha e ganha um dado de superioridade d6 (recuperado em descanso curto ou longo)."
+    },
+    "fighter-fighting-style:thrown-weapon-fighting": {
+      "name": "Combate com Armas de Arremesso",
+      "text": "Você pode sacar uma arma com a propriedade Arremesso como parte do ataque e recebe +2 de bônus no dano de ataques à distância feitos com armas de arremesso."
+    },
+    "fighter-fighting-style:unarmed-fighting": {
+      "name": "Combate Desarmado",
+      "text": "Seus ataques desarmados causam 1d6 + FOR de dano contundente (1d8 sem armas nem escudo). No início do seu turno, causa 1d4 de dano contundente a uma criatura agarrada por você."
+    },
+
+    "paladin-fighting-style:defense": {
+      "name": "Defesa",
+      "text": "Enquanto estiver vestindo armadura, você ganha +1 de bônus na CA."
+    },
+    "paladin-fighting-style:dueling": {
+      "name": "Duelismo",
+      "text": "Quando empunhar uma arma corpo a corpo em uma mão e nenhuma outra arma, você ganha +2 de bônus nas jogadas de dano com essa arma."
+    },
+    "paladin-fighting-style:great-weapon-fighting": {
+      "name": "Combate com Armas Grandes",
+      "text": "Ao rolar 1 ou 2 no dado de dano de uma arma corpo a corpo empunhada com as duas mãos, você pode rerrolar o dado (devendo usar o novo resultado)."
+    },
+    "paladin-fighting-style:protection": {
+      "name": "Proteção",
+      "text": "Quando uma criatura que você possa ver atacar outro alvo a até 1,5 m de você, use sua reação para impor desvantagem na jogada de ataque (requer escudo)."
+    },
+    "paladin-fighting-style:blessed-warrior": {
+      "name": "Guerreiro Abençoado",
+      "text": "Você aprende dois truques da lista de Clérigo. Eles contam como magias de Paladino para você, usando Carisma como atributo de conjuração."
+    },
+    "paladin-fighting-style:blind-fighting": {
+      "name": "Luta às Cegas",
+      "text": "Você recebe Percepção às Cegas com alcance de 3 metros (10 ft.), enxergando qualquer coisa que não esteja sob cobertura total."
+    },
+    "paladin-fighting-style:interception": {
+      "name": "Interceptação",
+      "text": "Quando uma criatura que você possa ver atingir outro alvo a até 1,5 m, use sua reação para reduzir o dano em 1d10 + seu bônus de proficiência (requer escudo ou arma)."
+    },
+
+    "ranger-fighting-style:archery": {
+      "name": "Arquearia",
+      "text": "Você ganha +2 de bônus nas jogadas de ataque com armas à distância."
+    },
+    "ranger-fighting-style:defense": {
+      "name": "Defesa",
+      "text": "Enquanto estiver vestindo armadura, você ganha +1 de bônus na CA."
+    },
+    "ranger-fighting-style:dueling": {
+      "name": "Duelismo",
+      "text": "Quando empunhar uma arma corpo a corpo em uma mão e nenhuma outra arma, você ganha +2 de bônus nas jogadas de dano com essa arma."
+    },
+    "ranger-fighting-style:two-weapon-fighting": {
+      "name": "Combate com Duas Armas",
+      "text": "Ao lutar com duas armas, você pode adicionar seu modificador de atributo ao dano do segundo ataque."
+    },
+    "ranger-fighting-style:blind-fighting": {
+      "name": "Luta às Cegas",
+      "text": "Você recebe Percepção às Cegas com alcance de 3 metros (10 ft.), enxergando qualquer coisa que não esteja sob cobertura total."
+    },
+    "ranger-fighting-style:druidic-warrior": {
+      "name": "Guerreiro Druídico",
+      "text": "Você aprende dois truques da lista de Druida. Eles contam como magias de Patrulheiro para você, usando Sabedoria como atributo de conjuração."
+    },
+    "ranger-fighting-style:thrown-weapon-fighting": {
+      "name": "Combate com Armas de Arremesso",
+      "text": "Você pode sacar uma arma com a propriedade Arremesso como parte do ataque e recebe +2 de bônus no dano de ataques à distância feitos com armas de arremesso."
+    },
+
+    "warlock-pact-boon:blade": {
+      "name": "Pacto da Lâmina",
+      "text": "Use uma ação para conjurar uma arma de pacto em sua mão vazia (ou vincular uma arma mágica). Você é proficiente com ela e seus ataques contam como mágicos."
+    },
+    "warlock-pact-boon:chain": {
+      "name": "Pacto da Corrente",
+      "text": "Você aprende Convocar Familiar (ritual). Seu familiar pode assumir formas especiais (diabrete, pseudodragão, quasit ou sprite) e atacar usando sua reação."
+    },
+    "warlock-pact-boon:tome": {
+      "name": "Pacto do Tomo",
+      "text": "Seu patrono lhe entrega um Livro das Sombras com três truques de qualquer lista de classe, que passam a contar como truques de Bruxo para você."
+    },
+    "warlock-pact-boon:talisman": {
+      "name": "Pacto do Talismã",
+      "text": "Seu patrono concede um amuleto: quando o portador falhar em um teste de atributo, pode adicionar 1d4 à rolagem (usos iguais ao bônus de proficiência por descanso longo)."
+    },
+
+    "warlock-invocations:agonizing-blast": {
+      "name": "Rajada Agonizante",
+      "text": "Adicione seu modificador de Carisma ao dano causado por Rajada Mística (Eldritch Blast) ao acertar."
+    },
+    "warlock-invocations:armor-of-shadows": {
+      "name": "Armadura das Sombras",
+      "text": "Você pode conjurar Armadura Arcana (Mage Armor) em si mesmo à vontade, sem gastar espaço de magia nem componentes materiais."
+    },
+    "warlock-invocations:beast-speech": {
+      "name": "Voz das Feras",
+      "text": "Você pode conjurar Falar com Animais à vontade, sem gastar espaço de magia."
+    },
+    "warlock-invocations:beguiling-influence": {
+      "name": "Influência Sedutora",
+      "text": "Você ganha proficiência nas perícias Enganação e Persuasão."
+    },
+    "warlock-invocations:devils-sight": {
+      "name": "Visão Diabólica",
+      "text": "Você enxerga normalmente na escuridão, mágica ou não mágica, até uma distância de 36 metros (120 ft.)."
+    },
+    "warlock-invocations:eldritch-mind": {
+      "name": "Mente Mística",
+      "text": "Você tem vantagem nos testes de resistência de Constituição para manter a concentração em uma magia."
+    },
+    "warlock-invocations:eldritch-sight": {
+      "name": "Visão Mística",
+      "text": "Você pode conjurar Detectar Magia à vontade, sem gastar espaço de magia."
+    },
+    "warlock-invocations:eldritch-spear": {
+      "name": "Lança Mística",
+      "text": "Quando você conjura Rajada Mística (Eldritch Blast), o alcance da magia passa a ser de 90 metros (300 ft.)."
+    },
+    "warlock-invocations:eyes-of-the-rune-keeper": {
+      "name": "Olhos do Guardião das Runas",
+      "text": "Você consegue ler qualquer forma de escrita."
+    },
+    "warlock-invocations:fiendish-vigor": {
+      "name": "Vigor Demoníaco",
+      "text": "Você pode conjurar Vitalidade Falsa em si mesmo à vontade como magia de 1º nível, sem gastar espaço de magia nem componentes materiais."
+    },
+    "warlock-invocations:gaze-of-two-minds": {
+      "name": "Olhar de Duas Mentes",
+      "text": "Use sua ação para tocar um humanoide voluntário e perceber o ambiente através dos sentidos dele até o final do seu próximo turno."
+    },
+    "warlock-invocations:grasp-of-hadar": {
+      "name": "Garra de Hadar",
+      "text": "Uma vez por turno ao acertar uma criatura com Rajada Mística (Eldritch Blast), você pode movê-la até 3 metros em sua direção."
+    },
+    "warlock-invocations:lance-of-lethargy": {
+      "name": "Lança da Letargia",
+      "text": "Uma vez por turno ao acertar uma criatura com Rajada Mística (Eldritch Blast), reduza o deslocamento dela em 3 metros até o fim do seu próximo turno."
+    },
+    "warlock-invocations:mask-of-many-faces": {
+      "name": "Máscara de Muitas Faces",
+      "text": "Você pode conjurar Disfarçar-se à vontade, sem gastar espaço de magia."
+    },
+    "warlock-invocations:misty-visions": {
+      "name": "Visões Nebulosas",
+      "text": "Você pode conjurar Imagem Silenciosa à vontade, sem gastar espaço de magia nem componentes materiais."
+    },
+    "warlock-invocations:repelling-blast": {
+      "name": "Rajada Repelente",
+      "text": "Quando acertar uma criatura com Rajada Mística (Eldritch Blast), você pode empurrá-la até 3 metros para longe de você em linha reta."
+    },
+    "warlock-invocations:thief-of-five-fates": {
+      "name": "Ladrão dos Cinco Destinos",
+      "text": "Você pode conjurar Perdição (Bane) uma vez usando um espaço de magia de Bruxo (recupera em descanso longo)."
+    },
+    "warlock-invocations:aspect-of-the-moon": {
+      "name": "Aspecto da Lua",
+      "text": "Você não precisa mais dormir e não pode ser forçado a dormir; pode obter os benefícios de um descanso longo realizando atividades leves."
+    },
+    "warlock-invocations:book-of-ancient-secrets": {
+      "name": "Livro dos Segredos Antigos",
+      "text": "Inscreva rituais mágicos em seu Livro das Sombras (começa com duas magias de ritual de 1º nível de qualquer classe) e conjure-as como rituais."
+    },
+    "warlock-invocations:gift-of-the-ever-living-ones": {
+      "name": "Dádiva dos Imortais",
+      "text": "Sempre que recuperar pontos de vida com seu familiar a até 30 metros, considere o valor máximo de todos os dados rolados para a cura."
+    },
+    "warlock-invocations:improved-pact-weapon": {
+      "name": "Arma do Pacto Aprimorada",
+      "text": "Sua arma do pacto serve como foco arcano, recebe +1 em ataque e dano (se não possuir bônus) e pode assumir a forma de arco curto, arco longo, besta leve ou besta pesada."
+    },
+    "warlock-invocations:investment-of-the-chain-master": {
+      "name": "Investidura do Mestre das Correntes",
+      "text": "Seu familiar ganha deslocamento de voo ou natação de 12 m, pode atacar com sua ação bônus, causa dano mágico e usa sua CD de magia."
+    },
+    "warlock-invocations:rebuke-of-the-talisman": {
+      "name": "Repreensão do Talismã",
+      "text": "Quando o portador do seu talismã for atingido por um atacante visível a até 9 m, use sua reação para causar dano psíquico igual ao seu bônus de proficiência e empurrá-lo 3 m."
+    },
+    "warlock-invocations:voice-of-the-chain-master": {
+      "name": "Voz do Mestre das Correntes",
+      "text": "Você pode se comunicar telepaticamente com seu familiar e perceber através dos sentidos dele enquanto estiverem no mesmo plano de existência."
+    },
+    "warlock-invocations:cloak-of-flies": {
+      "name": "Manto de Moscas",
+      "text": "Como ação bônus, crie uma aura de 1,5 m: vantagem em Intimidação, desvantagem nos demais testes de CAR e dano de veneno igual ao mod. de CAR a quem começar o turno na aura."
+    },
+    "warlock-invocations:eldritch-smite": {
+      "name": "Destruição Mística",
+      "text": "1x/turno ao acertar com sua arma do pacto, gaste um espaço de magia de Bruxo para causar 1d8 + 1d8 por nível do espaço de dano de energia extra e derrubar alvos Enormes ou menores."
+    },
+    "warlock-invocations:far-scribe": {
+      "name": "Escriba Distante",
+      "text": "Criaturas que escreverem o nome no seu Livro das Sombras podem ser alvo de Mensagem (Sending) conjurada à vontade sem gastar espaço de magia."
+    },
+    "warlock-invocations:gift-of-the-depths": {
+      "name": "Dádiva das Profundezas",
+      "text": "Você respira debaixo d'água, ganha deslocamento de natação igual ao seu deslocamento de caminhada e pode conjurar Respirar na Água 1x/descanso longo sem espaço de magia."
+    },
+    "warlock-invocations:maddening-hex": {
+      "name": "Bruxaria Enlouquecedora",
+      "text": "Como ação bônus, cause dano psíquico igual ao seu mod. de CAR ao alvo amaldiçoado por sua magia Bruxaria (Hex) ou maldição de Bruxo e a criaturas a até 1,5 m dele."
+    },
+    "warlock-invocations:mire-the-mind": {
+      "name": "Atolar a Mente",
+      "text": "Você pode conjurar Lentidão (Slow) uma vez usando um espaço de magia de Bruxo (recupera em descanso longo)."
+    },
+    "warlock-invocations:one-with-shadows": {
+      "name": "Uno com as Sombras",
+      "text": "Quando estiver em penumbra ou escuridão, use sua ação para ficar invisível até se mover ou realizar uma ação ou reação."
+    },
+    "warlock-invocations:sign-of-ill-omen": {
+      "name": "Sinal de Mau Presságio",
+      "text": "Você pode conjurar Rogar Maldição (Bestow Curse) uma vez usando um espaço de magia de Bruxo (recupera em descanso longo)."
+    },
+    "warlock-invocations:thirsting-blade": {
+      "name": "Lâmina Sedenta",
+      "text": "Você pode atacar duas vezes com sua arma do pacto, em vez de uma, sempre que realizar a ação Atacar no seu turno."
+    },
+    "warlock-invocations:tomb-of-levistus": {
+      "name": "Tumba de Levistus",
+      "text": "Como reação ao sofrer dano, cubra-se de gelo e ganhe PV temporários iguais a 10 × nível de Bruxo (vulnerável a fogo, deslocamento 0, incapacitado até o fim do próximo turno; 1x/descanso)."
+    },
+    "warlock-invocations:undying-servitude": {
+      "name": "Servidão Imortal",
+      "text": "Você pode conjurar Animar Mortos sem gastar espaço de magia uma vez por descanso longo."
+    },
+    "warlock-invocations:bewitching-whispers": {
+      "name": "Sussurros Enfeitiçantes",
+      "text": "Você pode conjurar Compulsão uma vez usando um espaço de magia de Bruxo (recupera em descanso longo)."
+    },
+    "warlock-invocations:dreadful-word": {
+      "name": "Palavra Terrível",
+      "text": "Você pode conjurar Confusão uma vez usando um espaço de magia de Bruxo (recupera em descanso longo)."
+    },
+    "warlock-invocations:ghostly-gaze": {
+      "name": "Olhar Fantasmagórico",
+      "text": "Como ação, ganhe visão no escuro 9 m e enxergue através de objetos sólidos por 1 minuto (concentração, 1x/descanso curto ou longo)."
+    },
+    "warlock-invocations:protection-of-the-talisman": {
+      "name": "Proteção do Talismã",
+      "text": "Quando o portador do seu talismã falhar em um teste de resistência, pode gastar um uso do talismã para adicionar 1d4 à rolagem."
+    },
+    "warlock-invocations:relentless-hex": {
+      "name": "Bruxaria Implacável",
+      "text": "Como ação bônus, teleporte-se magicamente até 9 metros para um espaço desocupado a até 1,5 m do alvo amaldiçoado por sua magia Bruxaria (Hex) ou maldição."
+    },
+    "warlock-invocations:sculptor-of-flesh": {
+      "name": "Escultor de Carne",
+      "text": "Você pode conjurar Metamorfose (Polymorph) uma vez usando um espaço de magia de Bruxo (recupera em descanso longo)."
+    },
+    "warlock-invocations:tricksters-escape": {
+      "name": "Fuga do Trapaceiro",
+      "text": "Você pode conjurar Movimentação Livre em si mesmo uma vez por descanso longo sem gastar espaço de magia."
+    },
+    "warlock-invocations:ascendant-step": {
+      "name": "Passo Ascendente",
+      "text": "Você pode conjurar Levitação em si mesmo à vontade, sem gastar espaço de magia nem componentes materiais."
+    },
+    "warlock-invocations:gift-of-the-protectors": {
+      "name": "Dádiva dos Protetores",
+      "text": "1x/descanso longo, quando uma criatura com nome escrito no seu Livro das Sombras cair a 0 PV sem morrer instantaneamente, ela cai para 1 PV em vez disso."
+    },
+    "warlock-invocations:minions-of-chaos": {
+      "name": "Lacaios do Caos",
+      "text": "Você pode conjurar Conjurar Elemental uma vez usando um espaço de magia de Bruxo (recupera em descanso longo)."
+    },
+    "warlock-invocations:otherworldly-leap": {
+      "name": "Salto Sobrenatural",
+      "text": "Você pode conjurar Salto (Jump) em si mesmo à vontade, sem gastar espaço de magia nem componentes materiais."
+    },
+    "warlock-invocations:whispers-of-the-grave": {
+      "name": "Sussurros do Túmulo",
+      "text": "Você pode conjurar Falar com os Mortos à vontade, sem gastar espaço de magia."
+    },
+    "warlock-invocations:bond-of-the-talisman": {
+      "name": "Vínculo do Talismã",
+      "text": "Como ação enquanto outra criatura usa seu talismã, teleporte-se para perto dela (ou vice-versa), utilizável um número de vezes igual ao bônus de proficiência por descanso longo."
+    },
+    "warlock-invocations:lifedrinker": {
+      "name": "Sorvedor de Vida",
+      "text": "Ao atingir uma criatura com sua arma do pacto, ela sofre dano necrótico extra igual ao seu modificador de Carisma (mínimo 1)."
+    },
+    "warlock-invocations:chains-of-carceri": {
+      "name": "Correntes de Carceri",
+      "text": "Você pode conjurar Imobilizar Monstro à vontade contra celestiais, corruptores ou elementais sem gastar espaço de magia (1x/descanso longo por alvo)."
+    },
+    "warlock-invocations:master-of-myriad-forms": {
+      "name": "Mestre de Inúmeras Formas",
+      "text": "Você pode conjurar Alterar-se à vontade, sem gastar espaço de magia."
+    },
+    "warlock-invocations:shroud-of-shadow": {
+      "name": "Mortalha das Sombras",
+      "text": "Você pode conjurar Invisibilidade à vontade, sem gastar espaço de magia."
+    },
+    "warlock-invocations:visions-of-distant-realms": {
+      "name": "Visões de Reinos Distantes",
+      "text": "Você pode conjurar Olho Arcano à vontade, sem gastar espaço de magia."
+    },
+    "warlock-invocations:witch-sight": {
+      "name": "Visão da Bruxa",
+      "text": "Você enxerga a forma verdadeira de qualquer metamorfo ou criatura oculta por magia de ilusão ou transmutação a até 9 metros."
+    },
+
+    "sorcerer-metamagic:careful-spell": {
+      "name": "Magia Cuidadosa",
+      "text": "Gaste 1 ponto de feitiçaria para escolher até mod. de CAR criaturas (mín. 1) que passam automaticamente no teste de resistência da sua magia."
+    },
+    "sorcerer-metamagic:distant-spell": {
+      "name": "Magia Distante",
+      "text": "Gaste 1 ponto de feitiçaria para dobrar o alcance da magia (ou transformar alcance Toque em 9 metros)."
+    },
+    "sorcerer-metamagic:empowered-spell": {
+      "name": "Magia Potencializada",
+      "text": "Gaste 1 ponto de feitiçaria para rerrolar até mod. de CAR dados de dano (mín. 1); pode ser combinada com outra Metamagia."
+    },
+    "sorcerer-metamagic:extended-spell": {
+      "name": "Magia Estendida",
+      "text": "Gaste 1 ponto de feitiçaria para dobrar a duração de uma magia (com duração de 1 minuto ou mais), até o máximo de 24 horas."
+    },
+    "sorcerer-metamagic:heightened-spell": {
+      "name": "Magia Elevada",
+      "text": "Gaste 3 pontos de feitiçaria para impor desvantagem a um alvo em seu primeiro teste de resistência contra a magia."
+    },
+    "sorcerer-metamagic:quickened-spell": {
+      "name": "Magia Acelerada",
+      "text": "Gaste 2 pontos de feitiçaria para alterar o tempo de conjuração de 1 ação para 1 ação bônus."
+    },
+    "sorcerer-metamagic:subtle-spell": {
+      "name": "Magia Sutil",
+      "text": "Gaste 1 ponto de feitiçaria para conjurar uma magia sem componentes somáticos ou verbais."
+    },
+    "sorcerer-metamagic:twinned-spell": {
+      "name": "Magia Gêmea",
+      "text": "Gaste pontos de feitiçaria iguais ao nível da magia (1 para truques) para afetar uma segunda criatura com uma magia de alvo único."
+    },
+    "sorcerer-metamagic:seeking-spell": {
+      "name": "Magia Perseguidora",
+      "text": "Gaste 2 pontos de feitiçaria ao errar uma jogada de ataque mágico para rerrolar o d20; pode ser combinada com outra Metamagia."
+    },
+    "sorcerer-metamagic:transmuted-spell": {
+      "name": "Magia Transmutada",
+      "text": "Gaste 1 ponto de feitiçaria para mudar o tipo de dano (ácido, frio, fogo, elétrico, veneno ou trovejante) para outro dessa lista."
+    },
+
+    "artificer-infusions:armor-of-magical-strength": {
+      "name": "Armadura de Força Mágica",
+      "text": "Armadura (requer sintonização): 6 cargas; adicione mod. de INT a testes/TR de FOR ou gaste 1 carga como reação para evitar ficar Caído."
+    },
+    "artificer-infusions:bag-of-holding": {
+      "name": "Replicar Item Mágico: Mochila de Carga",
+      "text": "Cria uma Mochila de Carga (Bag of Holding) capaz de armazenar até 250 kg em um espaço extradimensional."
+    },
+    "artificer-infusions:enhanced-arcane-focus": {
+      "name": "Foco Arcano Aprimorado",
+      "text": "Bastão, cajado ou varinha (requer sintonização): +1 em ataques mágicos (+2 no 10º nível) e ignora meia cobertura."
+    },
+    "artificer-infusions:enhanced-defense": {
+      "name": "Defesa Aprimorada",
+      "text": "Armadura ou escudo: +1 de bônus na CA (+2 no 10º nível)."
+    },
+    "artificer-infusions:enhanced-weapon": {
+      "name": "Arma Aprimorada",
+      "text": "Arma simples ou marcial: +1 de bônus nas jogadas de ataque e dano (+2 no 10º nível)."
+    },
+    "artificer-infusions:goggles-of-night": {
+      "name": "Replicar Item Mágico: Óculos da Noite",
+      "text": "Cria Óculos da Noite que concedem Visão no Escuro de 18 m (ou +18 m se já possuir)."
+    },
+    "artificer-infusions:homunculus-servant": {
+      "name": "Servo Homúnculo",
+      "text": "Gema/coração de 100+ PO: anima um servo homúnculo mecânico que obedece seus comandos e pode transmitir magias de toque."
+    },
+    "artificer-infusions:mind-sharpener": {
+      "name": "Afiador da Mente",
+      "text": "Armadura ou vestes: 4 cargas; quando o portador falhar em um TR de CON para concentração, usa reação para obter sucesso."
+    },
+    "artificer-infusions:repeating-shot": {
+      "name": "Tiro Repetido",
+      "text": "Arma com propriedade Munição (requer sintonização): +1 em ataque e dano, ignora Recarga e gera sua própria munição mágica."
+    },
+    "artificer-infusions:returning-weapon": {
+      "name": "Arma de Retorno",
+      "text": "Arma com propriedade Arremesso: +1 em ataque e dano e retorna à mão do portador imediatamente após um ataque à distância."
+    },
+    "artificer-infusions:replicate-magic-item": {
+      "name": "Replicar Item Mágico (Geral)",
+      "text": "Replica um item mágico comum ou da tabela de itens replicáveis de Artífice compatível com seu nível."
+    },
+    "artificer-infusions:boots-of-the-winding-path": {
+      "name": "Botas do Caminho Sinuoso",
+      "text": "Botas (requer sintonização): use uma ação bônus para se teleportar até 4,5 m para um espaço que você ocupou anteriormente neste turno."
+    },
+    "artificer-infusions:radiant-weapon": {
+      "name": "Arma Radiante",
+      "text": "Arma simples ou marcial (requer sintonização): +1 em ataque e dano, emite luz plena em 9 m e possui 4 cargas para cegar atacantes como reação."
+    },
+    "artificer-infusions:repulsion-shield": {
+      "name": "Escudo de Repulsão",
+      "text": "Escudo (requer sintonização): +1 de bônus na CA; 4 cargas para empurrar um atacante corpo a corpo até 4,5 m como reação."
+    },
+    "artificer-infusions:resistant-armor": {
+      "name": "Armadura Resistente",
+      "text": "Armadura (requer sintonização): +1 de bônus na CA e resistência a um tipo de dano escolhido (ácido, frio, fogo, energia, elétrico, necrótico, veneno, psíquico, radiante ou trovejante)."
+    },
+    "artificer-infusions:spell-refueling-ring": {
+      "name": "Anel de Recarga Arcana",
+      "text": "Anel (requer sintonização): 1x por alvorecer, use uma ação para recuperar um espaço de magia gasto de até 3º nível."
+    },
+    "artificer-infusions:helm-of-awareness": {
+      "name": "Elmo da Prontidão",
+      "text": "Elmo (requer sintonização): vantagem em rolagens de iniciativa e não pode ser surpreendido enquanto não estiver incapacitado."
+    },
+    "artificer-infusions:winged-boots": {
+      "name": "Replicar Item Mágico: Botas Aladas",
+      "text": "Cria Botas Aladas (requer sintonização) concedendo deslocamento de voo igual ao seu deslocamento de caminhada."
+    },
+    "artificer-infusions:arcane-propulsion-armor": {
+      "name": "Armadura de Propulsão Arcana",
+      "text": "Armadura (requer sintonização): +1,5 m de deslocamento, manoplas de energia 1d8 (arremesso 6/18 m), substitui membros perdidos e não pode ser removida contra sua vontade."
+    }
+  }
+}

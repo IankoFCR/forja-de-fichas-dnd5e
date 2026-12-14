@@ -113,6 +113,7 @@ export interface CharacterClassEntry {
   classId: string;
   level: number;
   subclassId: string;
+  classChoices?: Record<string, string[]>;
   subclassChoices?: Record<string, string[]>;
   asiChoices?: Record<string, AsiChoice>;
   skillProficiencies?: string[];
@@ -136,6 +137,7 @@ export interface Character {
   raceLanguageChoices: string[];
   classId: string;
   subclassId: string;
+  classChoices: Record<string, string[]>;
   subclassChoices: Record<string, string[]>;
   asiChoices: Record<string, AsiChoice>;
   classes: CharacterClassEntry[];
@@ -430,6 +432,36 @@ export interface SubclassChoiceMechanicalEffect {
   darkvision?: number;
 }
 
+export interface ClassChoiceOption {
+  id: string;
+  name: string;
+  text: string;
+  source: string;
+  minLevel?: number;
+  fightingStyleId?: string;
+  requiredPactBoon?: string;
+  recommendedSpell?: string;
+}
+
+export interface ClassChoiceGroup {
+  id: string;
+  classId: string;
+  name: string;
+  description?: string;
+  level: number;
+  count: number | Record<number, number>;
+  options: ClassChoiceOption[];
+}
+
+export interface ResolvedClassChoice {
+  groupId: string;
+  groupName: string;
+  groupLevel: number;
+  option: ClassChoiceOption;
+  classId: string;
+  classLevel: number;
+}
+
 export interface SubclassChoiceOption {
   id: string;
   name: string;
@@ -463,6 +495,7 @@ export interface UnlockedFeature {
   source: string;
   classId?: string;
   isSubclass?: boolean;
+  isClassChoice?: boolean;
   isSubclassChoice?: boolean;
   choiceGroupId?: string;
   choiceOptionId?: string;
@@ -486,6 +519,7 @@ export interface DerivedClassInfo {
   level: number;
   subclass: SubclassDef | null;
   subclassUnlocked: boolean;
+  classChoices: ResolvedClassChoice[];
   subclassChoices: ResolvedSubclassChoice[];
   unlockedAsiLevels: number[];
   prereq: MulticlassPrereqCheck;
@@ -530,6 +564,7 @@ export interface DerivedCharacter {
   speedText: string;
   darkvision: number;
   resistances: string[];
+  classChoices: ResolvedClassChoice[];
   subclassChoices: ResolvedSubclassChoice[];
   saves: Record<AbilityKey, SaveInfo>;
   skills: {
