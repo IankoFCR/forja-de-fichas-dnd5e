@@ -11,7 +11,6 @@ import type {
   RaceAbilityEntry,
   RaceSkillConfig,
 } from "../types/dnd";
-import { getRaceBaseKey } from "./wizardHelpers";
 
 const TRAIT_KEY_SEP = "::";
 
@@ -887,9 +886,4 @@ export function getCharacterRaceDisplay(
   }
   const race = resolveRace(char.raceId);
   return race ? I.tRaceName(race) : fallback;
-}
-
-/** Helper to get the primary base race key for sorting/grouping. */
-export function getAncestryGroupKey(race: Race | null | undefined): string {
-  return getRaceBaseKey(race);
 }
