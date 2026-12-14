@@ -1,4 +1,11 @@
-import type { AsiChoice, Character, CharacterClassEntry, CharacterStore, RaceFeatChoice } from "../types/dnd";
+import type {
+  AsiChoice,
+  Character,
+  CharacterClassEntry,
+  CharacterSessionState,
+  CharacterStore,
+  RaceFeatChoice,
+} from "../types/dnd";
 
 export const STORAGE_KEY = "dnd5e_sheet_creator_v1";
 export const SCHEMA_VERSION = 1;
@@ -47,6 +54,61 @@ function sanitizeAsiChoicesMap(raw: unknown): Record<string, AsiChoice> {
 function sanitizeStringArray(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
   return [...new Set(raw.filter((x): x is string => typeof x === "string" && x.trim().length > 0))];
+}
+
+function sanitizeNonNegIntMap(raw: unknown): Record<string, number> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const clean: Record<string, number> = {};
+  for (const [k, v] of Object.entries(raw)) {
+    const n = Math.floor(Number(v));
+    if (Number.isFinite(n) && n > 0) clean[k] = n;
+  }
+  return clean;
+}
+
+export function createDefaultSessionState(): CharacterSessionState {
+  return {
+    currentHp: null,
+    tempHp: 0,
+    hitDiceSpent: {},
+    deathSaves: { successes: 0, failures: 0 },
+    spellSlotsSpent: {},
+    pactSlotsSpent: 0,
+  };
+}
+
+export function sanitizeSessionState(raw: unknown): CharacterSessionState {
+  const base = createDefaultSessionState();
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return base;
+  const r = raw as Partial<CharacterSessionState>;
+  const currentHp =
+    r.currentHp === null || r.currentHp === undefined || r.currentHp === ("" as unknown)
+      ? null
+      : Number.isFinite(Number(r.currentHp))
+        ? Math.max(0, Math.floor(Number(r.currentHp)))
+        : null;
+  const tempHp = Number.isFinite(Number(r.tempHp)) ? Math.max(0, Math.floor(Number(r.tempHp))) : 0;
+  const rawDs = (r.deathSaves && typeof r.deathSaves === "object" ? r.deathSaves : {}) as {
+    successes?: unknown;
+    failures?: unknown;
+  };
+  const successes = Number.isFinite(Number(rawDs.successes))
+    ? Math.max(0, Math.min(3, Math.floor(Number(rawDs.successes))))
+    : 0;
+  const failures = Number.isFinite(Number(rawDs.failures))
+    ? Math.max(0, Math.min(3, Math.floor(Number(rawDs.failures))))
+    : 0;
+  const pactSlotsSpent = Number.isFinite(Number(r.pactSlotsSpent))
+    ? Math.max(0, Math.floor(Number(r.pactSlotsSpent)))
+    : 0;
+  return {
+    currentHp,
+    tempHp,
+    hitDiceSpent: sanitizeNonNegIntMap(r.hitDiceSpent),
+    deathSaves: { successes, failures },
+    spellSlotsSpent: sanitizeNonNegIntMap(r.spellSlotsSpent),
+    pactSlotsSpent,
+  };
 }
 
 export function getCharacterClasses(char: Pick<Character, "classes" | "classId" | "level" | "subclassId" | "classChoices" | "subclassChoices" | "asiChoices" | "skillProficiencies">): CharacterClassEntry[] {
@@ -250,6 +312,7 @@ export function createDefaultCharacter(overrides: Partial<Character> = {}): Char
       appearance: "",
       backstory: "",
     },
+    session: createDefaultSessionState(),
     ...overrides,
   };
   return syncCharacterClasses(draft);
@@ -303,6 +366,7 @@ export function normalizeCharacter(raw: unknown): Character {
   if (!merged.hpRolls || typeof merged.hpRolls !== "object" || Array.isArray(merged.hpRolls)) {
     merged.hpRolls = {};
   }
+  merged.session = sanitizeSessionState(r.session);
   return syncCharacterClasses(merged);
 }
 

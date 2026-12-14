@@ -126,6 +126,20 @@ export interface RaceFeatChoice {
   featWeapons?: string[];
 }
 
+export interface DeathSaveState {
+  successes: number;
+  failures: number;
+}
+
+export interface CharacterSessionState {
+  currentHp: number | null;
+  tempHp: number;
+  hitDiceSpent: Record<string, number>;
+  deathSaves: DeathSaveState;
+  spellSlotsSpent: Record<string, number>;
+  pactSlotsSpent: number;
+}
+
 export interface Character {
   id: string;
   updatedAt: number;
@@ -179,6 +193,7 @@ export interface Character {
   hpOverride: number | null;
   acOverride: number | null;
   notes: CharacterNotes;
+  session?: CharacterSessionState;
 }
 
 export interface CharacterStore {
