@@ -9,7 +9,7 @@ import { AbilitySelect } from "../common/AbilitySelect";
 import { BookBadge } from "../common/BookBadge";
 import { InlineWarning } from "../common/InlineWarning";
 
-export function Step3Class() {
+export function Step4Class() {
   const { activeChar, derived, updateActiveChar, showToast } = useApp();
   const [featSearchInputs, setFeatSearchInputs] = useState<Record<string, string>>({});
   const [featSearchFilters, setFeatSearchFilters] = useState<Record<string, string>>({});

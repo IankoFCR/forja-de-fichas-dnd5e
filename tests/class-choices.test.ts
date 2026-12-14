@@ -249,8 +249,8 @@ describe("Escolhas Estruturais de Classe", () => {
       "book-of-ancient-secrets",
     ]);
 
-    // SSR Step3 exibe aviso suave de Eldritch Blast + botão de ajuste para thirsting-blade incompatível
-    const html = renderStepHtml(warlockWrongPact, 3);
+    // SSR Step4 exibe aviso suave de Eldritch Blast + botão de ajuste para thirsting-blade incompatível
+    const html = renderStepHtml(warlockWrongPact, 4);
     expect(html).toContain('data-class-choice-group="warlock-pact-boon"');
     expect(html).toContain('data-class-choice-group="warlock-invocations"');
     expect(html).toContain("Eldritch Blast");

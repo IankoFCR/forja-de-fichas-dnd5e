@@ -12,8 +12,8 @@ export interface WizardStepMeta {
 export const WIZARD_STEPS: WizardStepMeta[] = [
   { id: 1, title: "Conceito & Nível", desc: "Defina nome, nível (1–20), alinhamento e livros oficiais permitidos." },
   { id: 2, title: "Raça", desc: "Escolha sua raça/sub-raça, bônus de atributos (tradicional ou Tasha) e perícias raciais." },
-  { id: 3, title: "Classe & Nível", desc: "Selecione classe, subclasse, perícias da classe, ASI e talentos (Feats)." },
-  { id: 4, title: "Antecedente", desc: "Escolha o antecedente para ganhar perícias, ferramentas, idiomas e característica." },
+  { id: 3, title: "Antecedente", desc: "Escolha o antecedente para ganhar perícias, ferramentas, idiomas e característica." },
+  { id: 4, title: "Classe & Nível", desc: "Selecione classe, subclasse, perícias da classe, ASI e talentos (Feats)." },
   { id: 5, title: "Atributos", desc: "Defina seus 6 atributos por Point Buy, Standard Array, Rolagem 4d6 ou Manual." },
   { id: 6, title: "Proficiências", desc: "Confira suas perícias, especialização, idiomas e ferramentas." },
   { id: 7, title: "Equipamento", desc: "Escolha equipamento inicial ou ouro inicial, adicione itens e gerencie o inventário." },
