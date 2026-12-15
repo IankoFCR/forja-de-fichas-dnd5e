@@ -4,7 +4,7 @@ import { isItemsLoaded } from "../../data/catalog";
 import * as R from "../../domain/rules";
 import { normSearch } from "../../domain/wizardHelpers";
 import * as I from "../../i18n";
-import type { Currency, EquipmentItem } from "../../types/dnd";
+import type { Currency, EquipmentItem, MaterialCategory, SpecialMaterial } from "../../types/dnd";
 import { BookTag } from "../common/BookBadge";
 import { InlineWarning } from "../common/InlineWarning";
 
@@ -73,6 +73,166 @@ const RARITY_KEY_MAP: Record<string, string> = {
   "Lendário": "legendary",
 };
 
+const MATERIAL_CATEGORY_ORDER: MaterialCategory[] = ["metal", "vegetal", "geologico", "organico"];
+
+interface MaterialSelectorProps {
+  selectedIds: string[];
+  onChange: (ids: string[]) => void;
+  availableMaterials: SpecialMaterial[];
+  item: Pick<EquipmentItem, "category" | "type" | "armorType">;
+  baseCostCp?: number | null;
+  sourceFilter?: "ALL" | string[];
+}
+
+function MaterialSelector({
+  selectedIds,
+  onChange,
+  availableMaterials,
+  item,
+  baseCostCp,
+  sourceFilter,
+}: MaterialSelectorProps) {
+  const selectedMats = useMemo(
+    () =>
+      selectedIds
+        .map((id) => availableMaterials.find((m) => m.id === id))
+        .filter((m): m is SpecialMaterial => Boolean(m)),
+    [selectedIds, availableMaterials]
+  );
+
+  const grouped = useMemo(() => {
+    const map: Record<MaterialCategory, SpecialMaterial[]> = {
+      metal: [],
+      vegetal: [],
+      geologico: [],
+      organico: [],
+    };
+    for (const m of availableMaterials) {
+      if (map[m.category]) map[m.category].push(m);
+    }
+    return map;
+  }, [availableMaterials]);
+
+  const previewEffects = useMemo(
+    () =>
+      selectedIds.length > 0
+        ? R.resolveItemMaterialEffects({ ...item, materialIds: selectedIds }, sourceFilter)
+        : null,
+    [item, selectedIds, sourceFilter]
+  );
+
+  const adjustedCostCp =
+    baseCostCp !== undefined && baseCostCp !== null && selectedMats.length > 0
+      ? R.getMaterialAdjustedCostCp(baseCostCp, selectedMats)
+      : null;
+
+  const canAddMore = selectedIds.length < R.MAX_ITEM_MATERIALS;
+
+  return (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: "8px",
+        padding: "8px 10px",
+        background: "var(--bg-elevated)",
+        borderRadius: "6px",
+        border: "1px solid var(--border-subtle)",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+        <span className="field-label" style={{ margin: 0 }}>
+          Materiais (Xyleff) [{selectedIds.length}/{R.MAX_ITEM_MATERIALS}]:
+        </span>
+        {canAddMore && (
+          <select
+            className="field-input"
+            aria-label="Adicionar material especial"
+            style={{ maxWidth: "280px", padding: "4px 8px", fontSize: "12px" }}
+            value=""
+            onChange={(e) => {
+              const id = e.target.value;
+              if (!id || selectedIds.includes(id)) return;
+              onChange([...selectedIds, id].slice(0, R.MAX_ITEM_MATERIALS));
+            }}
+          >
+            <option value="">+ Adicionar material...</option>
+            {MATERIAL_CATEGORY_ORDER.map((cat) =>
+              grouped[cat].length > 0 ? (
+                <optgroup key={cat} label={R.MATERIAL_CATEGORY_LABELS[cat]}>
+                  {grouped[cat].map((m) => (
+                    <option key={m.id} value={m.id} disabled={selectedIds.includes(m.id)}>
+                      [{m.tier}] {m.name} ({R.formatMod(m.modifier)}, {m.costMultiplier}× PDE)
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null
+            )}
+          </select>
+        )}
+        {selectedIds.length > 0 && (
+          <button
+            type="button"
+            className="btn btn-sm btn-secondary"
+            onClick={() => onChange([])}
+          >
+            Limpar
+          </button>
+        )}
+      </div>
+
+      {selectedMats.length > 0 && (
+        <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+          {selectedMats.map((m) => (
+            <span
+              key={m.id}
+              className="badge badge-gold"
+              style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "11px" }}
+            >
+              [{m.tier}] {m.name} ({R.formatMod(m.modifier)}, {m.costMultiplier}×)
+              <button
+                type="button"
+                aria-label={`Remover ${m.name}`}
+                style={{
+                  background: "none",
+                  border: "none",
+                  color: "inherit",
+                  cursor: "pointer",
+                  padding: "0 2px",
+                  fontWeight: 700,
+                }}
+                onClick={() => onChange(selectedIds.filter((id) => id !== m.id))}
+              >
+                ×
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+
+      {previewEffects && (
+        <div className="muted" style={{ fontSize: "11px", lineHeight: 1.4 }}>
+          <div>
+            <strong>Modificador:</strong> {R.formatMod(previewEffects.modifier)} ·{" "}
+            <strong>Dureza:</strong> {previewEffects.hardness} ·{" "}
+            <strong>Custo:</strong> {previewEffects.costMultiplier}× PDE
+            {adjustedCostCp !== null ? ` (${R.formatCpAsCoins(adjustedCostCp)})` : ""}
+            {previewEffects.weightMultiplier !== 1
+              ? ` · Peso ${previewEffects.weightMultiplier}×`
+              : ""}
+            {previewEffects.isTierSS ? " · Tier SS (extras só Gerais/Vivo)" : ""}
+          </div>
+          {previewEffects.effectSummaries.length > 0 && (
+            <div style={{ marginTop: "3px" }}>
+              {previewEffects.effectSummaries.join(" | ")}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function Step7Equipment() {
   const { activeChar, derived, itemsLoaded, updateActiveChar, showToast } = useApp();
 
@@ -89,6 +249,8 @@ export function Step7Equipment() {
   const [expandedInventoryItems, setExpandedInventoryItems] = useState<Set<string>>(() => new Set());
   const [buyingItemId, setBuyingItemId] = useState<string | null>(null);
   const [buyPriceInput, setBuyPriceInput] = useState("");
+  const [buyMaterialIds, setBuyMaterialIds] = useState<string[]>([]);
+  const [editingMaterialIdx, setEditingMaterialIdx] = useState<number | null>(null);
   const [mobilePane, setMobilePane] = useState<"catalog" | "inventory">("catalog");
 
   useEffect(() => {
@@ -98,6 +260,11 @@ export function Step7Equipment() {
 
   const items = R.getData().items;
   const loaded = itemsLoaded || isItemsLoaded();
+  const availableMaterials = useMemo(
+    () => R.getAvailableMaterials(activeChar.sourceFilter),
+    [activeChar.sourceFilter]
+  );
+  const hasXyleffMaterials = availableMaterials.length > 0;
 
   const filteredCatalog = useMemo(() => {
     const q = normSearch(itemSearch);
@@ -199,11 +366,21 @@ export function Step7Equipment() {
     (s) => !activeChar.equipment.some((e) => e.dmgSlotKey === s.key)
   ).length;
 
-  const handleBuyItem = (itemId: string, customCostCp?: number) => {
+  const handleBuyItem = (itemId: string, customCostCp?: number, materialIds?: string[]) => {
     const it = R.getItemById(itemId);
     if (!it) return;
+    const cleanMatIds = (materialIds || []).filter(Boolean).slice(0, R.MAX_ITEM_MATERIALS);
+    const selectedMats = cleanMatIds
+      .map((id) => R.getMaterialById(id))
+      .filter((m): m is SpecialMaterial => Boolean(m));
     const pricing = R.getItemPricingInfo(it);
-    const costCp = customCostCp ?? pricing.costCp;
+    const baseCostCp = customCostCp ?? pricing.costCp;
+    const costCp =
+      customCostCp !== undefined
+        ? customCostCp
+        : selectedMats.length > 0
+          ? R.getMaterialAdjustedCostCp(baseCostCp, selectedMats)
+          : baseCostCp;
     if (costCp === null || costCp <= 0) return;
     const res = R.deductCurrencyCp(activeChar.currency, costCp);
     if (!res.ok) {
@@ -215,8 +392,12 @@ export function Step7Equipment() {
     setCatalogAlert("");
     setBuyingItemId(null);
     setBuyPriceInput("");
+    setBuyMaterialIds([]);
+    const matKey = cleanMatIds.join(",");
     updateActiveChar((prev) => {
-      const existingIdx = prev.equipment.findIndex((e) => e.id === it.id);
+      const existingIdx = prev.equipment.findIndex(
+        (e) => e.id === it.id && R.getItemMaterialIds(e).join(",") === matKey
+      );
       let nextEq: EquipmentItem[];
       if (existingIdx >= 0) {
         nextEq = prev.equipment.map((e, i) =>
@@ -230,21 +411,25 @@ export function Step7Equipment() {
             : e
         );
       } else {
-        nextEq = [
-          ...prev.equipment,
-          {
-            ...it,
-            uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
-            qty: 1,
-            purchasedQty: 1,
-            unitCostCp: costCp,
-            equipped: it.category === "weapon" || it.category === "armor",
-          },
-        ];
+        const newItem: EquipmentItem = {
+          ...it,
+          uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+          qty: 1,
+          purchasedQty: 1,
+          unitCostCp: costCp,
+          equipped: it.category === "weapon" || it.category === "armor",
+        };
+        if (cleanMatIds.length > 0) {
+          newItem.materialIds = cleanMatIds;
+          newItem.materialId = cleanMatIds[0];
+        }
+        nextEq = [...prev.equipment, newItem];
       }
       return { ...prev, currency: res.currency, equipment: nextEq };
     });
-    showToast(`Comprado: ${I.tItem(it).name} (-${R.formatCpAsCoins(costCp)})`);
+    const matSuffix =
+      selectedMats.length > 0 ? ` [${R.formatMaterialNamesLabel(selectedMats)}]` : "";
+    showToast(`Comprado: ${I.tItem(it).name}${matSuffix} (-${R.formatCpAsCoins(costCp)})`);
   };
 
   const handleAddItem = (itemId: string) => {
@@ -252,7 +437,9 @@ export function Step7Equipment() {
     if (!it) return;
     setCatalogAlert("");
     updateActiveChar((prev) => {
-      const existingIdx = prev.equipment.findIndex((e) => e.id === it.id);
+      const existingIdx = prev.equipment.findIndex(
+        (e) => e.id === it.id && R.getItemMaterialIds(e).length === 0
+      );
       const nextEq =
         existingIdx >= 0
           ? prev.equipment.map((e, i) =>
@@ -949,8 +1136,22 @@ export function Step7Equipment() {
                   const pricing = R.getItemPricingInfo(it);
                   const costCp = pricing.costCp;
                   const canAfford = costCp !== null && totalCp >= costCp;
-                  const isBuyingInline = buyingItemId === it.id && pricing.kind === "suggested";
-                  const customCp = isBuyingInline ? R.parseFlexiblePriceCp(buyPriceInput) : null;
+                  const isBuyingInline = buyingItemId === it.id;
+                  const buySelectedMats = isBuyingInline
+                    ? buyMaterialIds
+                        .map((id) => R.getMaterialById(id))
+                        .filter((m): m is SpecialMaterial => Boolean(m))
+                    : [];
+                  const customBaseCp =
+                    isBuyingInline && pricing.kind === "suggested"
+                      ? R.parseFlexiblePriceCp(buyPriceInput)
+                      : costCp;
+                  const finalBuyCostCp =
+                    isBuyingInline && customBaseCp !== null
+                      ? buySelectedMats.length > 0
+                        ? R.getMaterialAdjustedCostCp(customBaseCp, buySelectedMats)
+                        : customBaseCp
+                      : null;
 
                   return (
                     <Fragment key={it.id}>
@@ -1000,36 +1201,61 @@ export function Step7Equipment() {
                               </button>
                             )}
                             {costCp !== null && (
-                              <button
-                                type="button"
-                                className={`btn btn-sm ${
-                                  canAfford ? "btn-primary" : "btn-secondary btn-insufficient"
-                                }`}
-                                data-buy-item={it.id}
-                                title={
-                                  pricing.kind === "suggested"
-                                    ? `Comprar com preço sugerido (${pricing.label})`
-                                    : canAfford
-                                      ? `Comprar por ${pricing.label}`
-                                      : `Saldo insuficiente (${pricing.label})`
-                                }
-                                onClick={() => {
-                                  if (pricing.kind === "suggested") {
-                                    if (buyingItemId === it.id) {
-                                      setBuyingItemId(null);
-                                    } else {
-                                      setBuyingItemId(it.id);
-                                      setBuyPriceInput(
-                                        it.suggestedValue || R.formatCpAsCoins(costCp)
-                                      );
-                                    }
-                                  } else {
-                                    handleBuyItem(it.id);
+                              <>
+                                <button
+                                  type="button"
+                                  className={`btn btn-sm ${
+                                    canAfford ? "btn-primary" : "btn-secondary btn-insufficient"
+                                  }`}
+                                  data-buy-item={it.id}
+                                  title={
+                                    pricing.kind === "suggested"
+                                      ? `Comprar com preço sugerido (${pricing.label})`
+                                      : canAfford
+                                        ? `Comprar por ${pricing.label}`
+                                        : `Saldo insuficiente (${pricing.label})`
                                   }
-                                }}
-                              >
-                                Comprar
-                              </button>
+                                  onClick={() => {
+                                    if (pricing.kind === "suggested") {
+                                      if (buyingItemId === it.id) {
+                                        setBuyingItemId(null);
+                                        setBuyMaterialIds([]);
+                                      } else {
+                                        setBuyingItemId(it.id);
+                                        setBuyMaterialIds([]);
+                                        setBuyPriceInput(
+                                          it.suggestedValue || R.formatCpAsCoins(costCp)
+                                        );
+                                      }
+                                    } else {
+                                      handleBuyItem(it.id);
+                                    }
+                                  }}
+                                >
+                                  Comprar
+                                </button>
+                                {hasXyleffMaterials && pricing.kind !== "suggested" && (
+                                  <button
+                                    type="button"
+                                    className={`btn btn-sm ${
+                                      isBuyingInline ? "btn-primary" : "btn-secondary"
+                                    }`}
+                                    data-buy-with-material={it.id}
+                                    title="Comprar escolhendo materiais especiais (Xyleff)"
+                                    onClick={() => {
+                                      if (buyingItemId === it.id) {
+                                        setBuyingItemId(null);
+                                        setBuyMaterialIds([]);
+                                      } else {
+                                        setBuyingItemId(it.id);
+                                        setBuyMaterialIds([]);
+                                      }
+                                    }}
+                                  >
+                                    ⚒ Material
+                                  </button>
+                                )}
+                              </>
                             )}
                             <button
                               type="button"
@@ -1046,45 +1272,75 @@ export function Step7Equipment() {
                       {isBuyingInline && (
                         <tr className="item-buy-row">
                           <td colSpan={4} style={{ paddingTop: "6px", paddingBottom: "8px" }}>
-                            <div className="item-buy-inline">
-                              <span className="muted" style={{ fontSize: "12px" }}>
-                                Valor ajustável
-                                {pricing.range ? ` (${pricing.range})` : ""}:
-                              </span>
-                              <input
-                                type="text"
-                                className="field-input item-buy-input"
-                                data-buy-price-input={it.id}
-                                aria-label={`Preço de compra para ${itOut.name}`}
-                                value={buyPriceInput}
-                                onChange={(e) => setBuyPriceInput(e.target.value)}
-                                placeholder="Ex: 250 gp"
-                              />
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-primary"
-                                data-confirm-buy={it.id}
-                                disabled={customCp === null}
-                                onClick={() => {
-                                  if (customCp !== null) handleBuyItem(it.id, customCp);
-                                }}
-                              >
-                                Confirmar
-                              </button>
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-secondary"
-                                data-cancel-buy={it.id}
-                                onClick={() => setBuyingItemId(null)}
-                              >
-                                Cancelar
-                              </button>
-                              {customCp !== null && customCp > totalCp && (
-                                <span className="muted" style={{ fontSize: "12px" }}>
-                                  Saldo insuficiente (faltam{" "}
-                                  {R.formatCpAsCoins(customCp - totalCp)})
-                                </span>
+                            <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                              {hasXyleffMaterials && (
+                                <MaterialSelector
+                                  selectedIds={buyMaterialIds}
+                                  onChange={setBuyMaterialIds}
+                                  availableMaterials={availableMaterials}
+                                  item={it}
+                                  baseCostCp={customBaseCp}
+                                  sourceFilter={activeChar.sourceFilter}
+                                />
                               )}
+                              <div className="item-buy-inline">
+                                {pricing.kind === "suggested" ? (
+                                  <>
+                                    <span className="muted" style={{ fontSize: "12px" }}>
+                                      Valor base ajustável
+                                      {pricing.range ? ` (${pricing.range})` : ""}:
+                                    </span>
+                                    <input
+                                      type="text"
+                                      className="field-input item-buy-input"
+                                      data-buy-price-input={it.id}
+                                      aria-label={`Preço de compra para ${itOut.name}`}
+                                      value={buyPriceInput}
+                                      onChange={(e) => setBuyPriceInput(e.target.value)}
+                                      placeholder="Ex: 250 gp"
+                                    />
+                                  </>
+                                ) : (
+                                  <span className="muted" style={{ fontSize: "12px" }}>
+                                    Total:{" "}
+                                    <strong>
+                                      {finalBuyCostCp !== null
+                                        ? R.formatCpAsCoins(finalBuyCostCp)
+                                        : pricing.label}
+                                    </strong>
+                                  </span>
+                                )}
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-primary"
+                                  data-confirm-buy={it.id}
+                                  disabled={finalBuyCostCp === null || finalBuyCostCp <= 0}
+                                  onClick={() => {
+                                    if (finalBuyCostCp !== null) {
+                                      handleBuyItem(it.id, finalBuyCostCp, buyMaterialIds);
+                                    }
+                                  }}
+                                >
+                                  Confirmar
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-secondary"
+                                  data-cancel-buy={it.id}
+                                  onClick={() => {
+                                    setBuyingItemId(null);
+                                    setBuyMaterialIds([]);
+                                  }}
+                                >
+                                  Cancelar
+                                </button>
+                                {finalBuyCostCp !== null && finalBuyCostCp > totalCp && (
+                                  <span className="muted" style={{ fontSize: "12px" }}>
+                                    Saldo insuficiente (faltam{" "}
+                                    {R.formatCpAsCoins(finalBuyCostCp - totalCp)})
+                                  </span>
+                                )}
+                              </div>
                             </div>
                           </td>
                         </tr>
@@ -1509,13 +1765,33 @@ export function Step7Equipment() {
                     const eqOut = I.tItem(eq);
                     const invKey = String(eq.uid || eq.id || idx);
                     const expanded = expandedInventoryItems.has(invKey);
-                    const unitWeightLb = R.parseItemWeightLb(eq.weight);
+                    const matEff = R.resolveItemMaterialEffects(eq, activeChar.sourceFilter);
+                    const unitWeightLb = R.getEffectiveItemWeightLb(eq, activeChar.sourceFilter);
                     const totalItemWeightLb = Math.round(unitWeightLb * Math.max(1, eq.qty || 1) * 100) / 100;
+                    const basePriceCp = R.getItemPricingInfo({
+                      ...eq,
+                      type: eq.type || "",
+                      rarity: eq.rarity || "none",
+                    }).costCp;
+                    const adjustedValueCp =
+                      matEff && basePriceCp !== null
+                        ? R.getMaterialAdjustedCostCp(basePriceCp, matEff.materials)
+                        : null;
+                    const isEditingMat = editingMaterialIdx === idx;
                     return (
                       <Fragment key={invKey}>
                         <tr>
                           <td className="stack-card-title" data-label="Item">
                             <strong>{eqOut.name}</strong>
+                            {matEff && (
+                              <span
+                                className="badge badge-gold"
+                                style={{ fontSize: "10px", marginLeft: "6px" }}
+                                title={matEff.effectSummaries.join(" | ")}
+                              >
+                                ⚒ {R.formatMaterialNamesLabel(matEff.materials)} ({R.formatMod(matEff.modifier)})
+                              </span>
+                            )}
                             {eq.rarity && eq.rarity !== "none" && (
                               <span
                                 className="badge badge-gold"
@@ -1547,6 +1823,19 @@ export function Step7Equipment() {
                             {totalItemWeightLb > 0 && (
                               <div className="muted" style={{ fontSize: "11px" }}>
                                 Peso: {R.formatWeight(totalItemWeightLb)}
+                                {adjustedValueCp !== null
+                                  ? ` · Valor: ${R.formatCpAsCoins(adjustedValueCp)}`
+                                  : ""}
+                              </div>
+                            )}
+                            {totalItemWeightLb === 0 && adjustedValueCp !== null && (
+                              <div className="muted" style={{ fontSize: "11px" }}>
+                                Valor: {R.formatCpAsCoins(adjustedValueCp)}
+                              </div>
+                            )}
+                            {matEff && matEff.effectSummaries.length > 0 && (
+                              <div className="muted" style={{ fontSize: "11px" }}>
+                                {matEff.effectSummaries.join(" · ")}
                               </div>
                             )}
                             {Boolean(eqOut.description) && (
@@ -1651,6 +1940,21 @@ export function Step7Equipment() {
                           </td>
                           <td className="stack-card-actions" data-label="Ações">
                             <div className="inventory-row-actions">
+                              {hasXyleffMaterials && (
+                                <button
+                                  type="button"
+                                  className={`btn btn-sm ${
+                                    isEditingMat ? "btn-primary" : "btn-secondary"
+                                  }`}
+                                  data-eq-materials={idx}
+                                  aria-label={`Materiais de ${eqOut.name}`}
+                                  onClick={() =>
+                                    setEditingMaterialIdx(isEditingMat ? null : idx)
+                                  }
+                                >
+                                  ⚒
+                                </button>
+                              )}
                               {eq.custom && (
                                 <button
                                   type="button"
@@ -1704,6 +2008,36 @@ export function Step7Equipment() {
                             </div>
                           </td>
                         </tr>
+                        {isEditingMat && hasXyleffMaterials && (
+                          <tr className="item-buy-row">
+                            <td colSpan={5} style={{ paddingTop: "6px", paddingBottom: "8px" }}>
+                              <MaterialSelector
+                                selectedIds={R.getItemMaterialIds(eq)}
+                                availableMaterials={availableMaterials}
+                                item={eq}
+                                baseCostCp={basePriceCp}
+                                sourceFilter={activeChar.sourceFilter}
+                                onChange={(nextIds) => {
+                                  updateActiveChar((prev) => ({
+                                    ...prev,
+                                    equipment: prev.equipment.map((item, i) => {
+                                      if (i !== idx) return item;
+                                      const updated = { ...item };
+                                      if (nextIds.length > 0) {
+                                        updated.materialIds = nextIds;
+                                        updated.materialId = nextIds[0];
+                                      } else {
+                                        delete updated.materialIds;
+                                        delete updated.materialId;
+                                      }
+                                      return updated;
+                                    }),
+                                  }));
+                                }}
+                              />
+                            </td>
+                          </tr>
+                        )}
                         {expanded && Boolean(eqOut.description) && (
                           <tr className="item-desc-row">
                             <td colSpan={5} style={{ paddingTop: "6px", paddingBottom: "10px" }}>
