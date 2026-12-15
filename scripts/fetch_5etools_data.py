@@ -1841,19 +1841,20 @@ def process_spells():
     return out
 
 
-def merge_homebrew(races, classes, backgrounds, feats, items, spells):
+def merge_homebrew(races, classes, backgrounds, feats, items, spells, materials=None):
+    materials = list(materials or [])
     if not HOMEBREW_DIR.exists():
-        return races, classes, backgrounds, feats, items, spells
+        return races, classes, backgrounds, feats, items, spells, materials
 
     hb_files = sorted(HOMEBREW_DIR.glob("*.json"))
     if not hb_files:
-        return races, classes, backgrounds, feats, items, spells
+        return races, classes, backgrounds, feats, items, spells, materials
 
     # Collect all raw homebrew data across files so cross-file references also work
     hb_races, hb_subraces = [], []
     hb_classes, hb_subclasses = [], []
     hb_cf, hb_scf = [], []
-    hb_bgs, hb_feats, hb_items, hb_spells = [], [], [], []
+    hb_bgs, hb_feats, hb_items, hb_spells, hb_materials = [], [], [], [], []
 
     for path in hb_files:
         try:
@@ -1874,6 +1875,7 @@ def merge_homebrew(races, classes, backgrounds, feats, items, spells):
         hb_items.extend(raw.get("baseitem", []))
         hb_items.extend(raw.get("item", []))
         hb_spells.extend(raw.get("spell", []))
+        hb_materials.extend(raw.get("specialMaterial", []))
 
     # 1. Races
     if hb_races or hb_subraces:
@@ -1985,8 +1987,26 @@ def merge_homebrew(races, classes, backgrounds, feats, items, spells):
             sp_map[obj["id"]] = obj
         spells = sorted(sp_map.values(), key=lambda x: (x["level"], x["name"], x["source"]))
 
+    # 7. Special Materials
+    if hb_materials:
+        mat_map = {m["id"]: m for m in materials}
+        for mat in hb_materials:
+            if not isinstance(mat, dict) or not mat.get("name"):
+                continue
+            name = mat.get("name", "")
+            source = mat.get("source", "HB")
+            obj = dict(mat)
+            obj["id"] = mat.get("id") or make_id(name, source)
+            obj["source"] = source
+            obj["homebrew"] = True
+            mat_map[obj["id"]] = obj
+        materials = sorted(
+            mat_map.values(),
+            key=lambda x: (x.get("category", ""), x.get("costMultiplier", 0), x.get("name", "")),
+        )
+
     print(f"Merged {len(hb_files)} homebrew file(s) from {HOMEBREW_DIR}")
-    return races, classes, backgrounds, feats, items, spells
+    return races, classes, backgrounds, feats, items, spells, materials
 
 
 def strip_homebrew(races, classes, backgrounds, feats, items, spells):
@@ -2069,8 +2089,9 @@ def main():
         items = process_items()
         spells = process_spells()
 
-    races, classes, backgrounds, feats, items, spells = merge_homebrew(
-        races, classes, backgrounds, feats, items, spells
+    materials = []
+    races, classes, backgrounds, feats, items, spells, materials = merge_homebrew(
+        races, classes, backgrounds, feats, items, spells, materials
     )
 
     # Collect all distinct sources used
@@ -2082,6 +2103,7 @@ def main():
         *(x["source"] for x in feats),
         *(x["source"] for x in items),
         *(x["source"] for x in spells),
+        *(x["source"] for x in materials),
     })
 
     meta = {
@@ -2094,6 +2116,7 @@ def main():
             "feats": len(feats),
             "items": len(items),
             "spells": len(spells),
+            "materials": len(materials),
         },
     }
 
@@ -2103,6 +2126,7 @@ def main():
     save_dataset("feats", feats)
     save_dataset("items", items)
     save_dataset("spells", spells)
+    save_dataset("materials", materials)
     save_dataset("meta", meta)
 
     # Check for stray {@ tags

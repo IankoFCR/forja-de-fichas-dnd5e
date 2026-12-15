@@ -1,0 +1,1271 @@
+[
+  {
+    "name": "Pedra",
+    "source": "Xyleff",
+    "category": "geologico",
+    "tier": "C",
+    "costMultiplier": 1,
+    "hardness": "d6",
+    "modifier": 0,
+    "generalEffects": "Rocha comum esculpida.",
+    "description": "Rocha comum esculpida.",
+    "id": "pedra__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Pedra Gritante",
+    "source": "Xyleff",
+    "category": "geologico",
+    "tier": "D",
+    "costMultiplier": 5,
+    "hardness": "d6",
+    "modifier": -1,
+    "generalEffects": "Emite som estridente alto em críticos ou disparos.",
+    "description": "Emite som estridente alto em críticos ou disparos.",
+    "id": "pedra-gritante__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Pedra Anã",
+    "source": "Xyleff",
+    "category": "geologico",
+    "tier": "B",
+    "costMultiplier": 30,
+    "hardness": "d8",
+    "modifier": 1,
+    "generalEffects": "Pedra tratada com acabamento de mármore.",
+    "description": "Pedra tratada com acabamento de mármore.",
+    "id": "pedra-an__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Pedra Cegante",
+    "source": "Xyleff",
+    "category": "geologico",
+    "tier": "B",
+    "costMultiplier": 30,
+    "hardness": "d6",
+    "modifier": 1,
+    "ammoEffects": {
+      "summary": "Ao atingir superfície sólida, criaturas com Visão no Escuro a 6m fazem TR Con CD 16 ou perdem Visão no Escuro por 10 min."
+    },
+    "description": "Munição: Ao atingir superfície sólida, criaturas com Visão no Escuro a 6m fazem TR Con CD 16 ou perdem Visão no Escuro por 10 min.",
+    "id": "pedra-cegante__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Skip Rock",
+    "source": "Xyleff",
+    "category": "geologico",
+    "tier": "B",
+    "costMultiplier": 30,
+    "hardness": "d6",
+    "modifier": 1,
+    "ammoEffects": {
+      "addedMastery": "Trespassar",
+      "summary": "Munição contundente: Ganha maestria adicional Trespassar."
+    },
+    "description": "Munição contundente: Ganha maestria adicional Trespassar.",
+    "id": "skip-rock__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Sal Cristalizado",
+    "source": "Xyleff",
+    "category": "geologico",
+    "tier": "B",
+    "costMultiplier": 35,
+    "hardness": "d8",
+    "modifier": 1,
+    "weaponEffects": {
+      "summary": "Ignora resistência de Mortos-Vivos e causa +2 de dano neles."
+    },
+    "armorEffects": {
+      "summary": "+1 CA contra Mortos-Vivos."
+    },
+    "shieldEffects": {
+      "summary": "+1 CA contra Mortos-Vivos."
+    },
+    "description": "Armas: Ignora resistência de Mortos-Vivos e causa +2 de dano neles. Armaduras/Escudos: +1 CA contra Mortos-Vivos.",
+    "id": "sal-cristalizado__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Obsidiana",
+    "source": "Xyleff",
+    "category": "geologico",
+    "tier": "C",
+    "costMultiplier": 40,
+    "hardness": "d4",
+    "modifier": 0,
+    "weaponEffects": {
+      "addedMastery": "Sangramento",
+      "summary": "Armas cortantes/perfurantes: Maestria adicional Sangramento."
+    },
+    "ammoEffects": {
+      "summary": "Munições quebram após uso."
+    },
+    "description": "Armas cortantes/perfurantes: Maestria adicional Sangramento (munições quebram após uso).",
+    "id": "obsidiana__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Sílex Cinético Adormecido",
+    "source": "Xyleff",
+    "category": "geologico",
+    "tier": "C",
+    "costMultiplier": 50,
+    "hardness": "d8",
+    "modifier": 0,
+    "generalEffects": "Imune a desgaste por concussão. Ao ocorrer um acerto crítico, desperta temporariamente para Sílex Cinético Acordado (+3, Tier S).",
+    "description": "Imune a desgaste por concussão. Ao ocorrer um acerto crítico (seu com arma/foco, ou contra você com armadura/escudo), desperta temporariamente para Sílex Cinético Acordado (+3, Tier S).",
+    "id": "s-lex-cin-tico-adormecido__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Brasa Eterna",
+    "source": "Xyleff",
+    "category": "geologico",
+    "tier": "B",
+    "costMultiplier": 75,
+    "hardness": "d10",
+    "modifier": 1,
+    "weaponEffects": {
+      "extraDamageType": "fogo",
+      "summary": "Converte dano para fogo."
+    },
+    "ammoEffects": {
+      "extraDamageDice": "+1",
+      "extraDamageType": "fogo",
+      "summary": "Dano de fogo (+1 em munição)."
+    },
+    "armorEffects": {
+      "summary": "Vantagem contra frio."
+    },
+    "shieldEffects": {
+      "summary": "Reação causa Proficiência de dano de fogo."
+    },
+    "focusEffects": {
+      "summary": "Trata 1 como 2 em dano de fogo."
+    },
+    "generalEffects": "Nunca apaga.",
+    "description": "Nunca apaga. Armas: Dano de fogo (+1 em munição). Focos: Trata 1 como 2 em dano de fogo. Armaduras: Vantagem contra frio. Escudos: Reação causa Proficiência de dano de fogo.",
+    "id": "brasa-eterna__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Gelo Eterno",
+    "source": "Xyleff",
+    "category": "geologico",
+    "tier": "B",
+    "costMultiplier": 75,
+    "hardness": "d10",
+    "modifier": 1,
+    "weaponEffects": {
+      "extraDamageType": "gelo",
+      "summary": "Converte dano para gelo."
+    },
+    "ammoEffects": {
+      "extraDamageDice": "+1",
+      "extraDamageType": "gelo",
+      "summary": "Dano de gelo (+1 em munição)."
+    },
+    "armorEffects": {
+      "summary": "Vantagem contra calor."
+    },
+    "shieldEffects": {
+      "summary": "Reação causa Proficiência de dano de gelo."
+    },
+    "focusEffects": {
+      "summary": "Trata 1 como 2 em dano de gelo."
+    },
+    "generalEffects": "Nunca derrete.",
+    "description": "Nunca derrete. Armas: Dano de gelo (+1 em munição). Focos: Trata 1 como 2 em dano de gelo. Armaduras: Vantagem contra calor. Escudos: Reação causa Proficiência de dano de gelo.",
+    "id": "gelo-eterno__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "StarStone",
+    "source": "Xyleff",
+    "category": "geologico",
+    "tier": "A",
+    "costMultiplier": 120,
+    "hardness": "d20",
+    "modifier": 2,
+    "maxEnchantmentRarity": "Muito Raro",
+    "generalEffects": "Permite criar itens mágicos Raros e Muito Raros.",
+    "description": "Permite criar itens mágicos Raros e Muito Raros.",
+    "id": "starstone__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Cristal Estígio",
+    "source": "Xyleff",
+    "category": "geologico",
+    "tier": "A",
+    "costMultiplier": 150,
+    "hardness": "d20",
+    "modifier": 2,
+    "generalEffects": "Cristal refinado de alta dureza.",
+    "description": "Cristal refinado de alta dureza.",
+    "id": "cristal-est-gio__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Fragmento Ígneo de Vorthal",
+    "source": "Xyleff",
+    "category": "geologico",
+    "tier": "A",
+    "costMultiplier": 170,
+    "hardness": "d20",
+    "modifier": 2,
+    "weaponEffects": {
+      "summary": "Armas contundentes: Causa metade do dano em fogo num raio de 1,5m do alvo."
+    },
+    "armorEffects": {
+      "summary": "Atacantes corpo a corpo e você sofrem 1d4 fogo."
+    },
+    "shieldEffects": {
+      "summary": "Atacantes corpo a corpo e você sofrem 1d4 fogo."
+    },
+    "focusEffects": {
+      "summary": "+1,5m raio em magias de área."
+    },
+    "generalEffects": "Explode ao quebrar: 1d4 fogo/kg em 3m.",
+    "description": "Armas contundentes: Causa metade do dano em fogo num raio de 1,5m do alvo. Armaduras/Escudos: Atacantes corpo a corpo e você sofrem 1d4 fogo. Focos: +1,5m raio em magias de área. (Explode ao quebrar: 1d4 fogo/kg em 3m).",
+    "id": "fragmento-gneo-de-vorthal__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Argila Elukiana",
+    "source": "Xyleff",
+    "category": "geologico",
+    "tier": "A",
+    "costMultiplier": 175,
+    "hardness": "d20",
+    "modifier": 2,
+    "weaponEffects": {
+      "summary": "Sem desvantagem submersa."
+    },
+    "armorEffects": {
+      "summary": "Deslocamento de natação igual à caminhada e faz você emergir 9m se cair a 0 PV na água."
+    },
+    "description": "Armas: Sem desvantagem submersa. Armaduras: Deslocamento de natação igual à caminhada e faz você emergir 9m se cair a 0 PV na água.",
+    "id": "argila-elukiana__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Glass Steel",
+    "source": "Xyleff",
+    "category": "geologico",
+    "tier": "A",
+    "costMultiplier": 200,
+    "hardness": "d20",
+    "modifier": 2,
+    "weaponEffects": {
+      "summary": "Vantagem no 1º ataque em penumbra (projéteis invisíveis)."
+    },
+    "armorEffects": {
+      "summary": "Desvantagem no 1º ataque inimigo em penumbra."
+    },
+    "shieldEffects": {
+      "summary": "Desvantagem no 1º ataque inimigo em penumbra."
+    },
+    "generalEffects": "Invisível em penumbra (vantagem em esconder).",
+    "description": "Invisível em penumbra (vantagem em esconder). Armas: Vantagem no 1º ataque em penumbra (projéteis invisíveis). Armaduras/Escudos: Desvantagem no 1º ataque inimigo em penumbra.",
+    "id": "glass-steel__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Pedra Anã Refinada",
+    "source": "Xyleff",
+    "category": "geologico",
+    "tier": "A",
+    "costMultiplier": 200,
+    "hardness": "d20",
+    "modifier": 2,
+    "weightMultiplier": 2,
+    "weaponEffects": {
+      "addedProperties": [
+        "Pesada"
+      ],
+      "strReqBonus": 2,
+      "summary": "1x/rodada aceita -5 acerto para +10 dano; +1,5m empurrão."
+    },
+    "armorEffects": {
+      "addedProperties": [
+        "Pesada"
+      ],
+      "strReqBonus": 2,
+      "summary": "+2 req. Força; reduz empurrão sofrido em 1,5m."
+    },
+    "shieldEffects": {
+      "summary": "Reduz empurrão sofrido em 1,5m."
+    },
+    "generalEffects": "Pesa o dobro (+2 req. Força, propriedade Pesada).",
+    "description": "Pesa o dobro (+2 req. Força, propriedade Pesada). Armas: 1x/rodada aceita -5 acerto para +10 dano; +1,5m empurrão. Armaduras/Escudos: Reduz empurrão sofrido em 1,5m.",
+    "id": "pedra-an-refinada__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Deep Crystal",
+    "source": "Xyleff",
+    "category": "geologico",
+    "tier": "A",
+    "costMultiplier": 400,
+    "hardness": "d20",
+    "modifier": 2,
+    "weaponEffects": {
+      "extraDamageDice": "+2",
+      "extraDamageType": "psíquico",
+      "summary": "+2 dano psíquico (+3 por 1 min após sofrer dano psíquico ou meditar 10 min)."
+    },
+    "armorEffects": {
+      "resistances": [
+        "psychic"
+      ],
+      "summary": "Resistência psíquica e vantagem contra controle mental."
+    },
+    "focusEffects": {
+      "summary": "+1 dano psíquico acumulativo (até +3)."
+    },
+    "generalEffects": "Armazena memórias das últimas 24h.",
+    "description": "Armas: +2 dano psíquico (+3 por 1 min após sofrer dano psíquico ou meditar 10 min). Armaduras: Resistência psíquica e vantagem contra controle mental. Focos: +1 dano psíquico acumulativo (até +3). Geral: Armazena memórias das últimas 24h.",
+    "id": "deep-crystal__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Deep Crystal Alpha",
+    "source": "Xyleff",
+    "category": "geologico",
+    "tier": "S",
+    "costMultiplier": 500,
+    "hardness": "d20",
+    "modifier": 3,
+    "weaponEffects": {
+      "extraDamageDice": "+2",
+      "extraDamageType": "psíquico",
+      "summary": "+2 dano psíquico (+5 por 10 min após meditar e apagar 24h de memória)."
+    },
+    "armorEffects": {
+      "immunities": [
+        "psychic"
+      ],
+      "summary": "Imunidade psíquica e sucesso automático contra controle mental."
+    },
+    "focusEffects": {
+      "summary": "+2 dano psíquico acumulativo (até +6)."
+    },
+    "generalEffects": "Absorve 10 anos de memórias por cm³.",
+    "description": "Armas: +2 dano psíquico (+5 por 10 min após meditar e apagar 24h de memória). Armaduras: Imunidade psíquica e sucesso automático contra controle mental. Focos: +2 dano psíquico acumulativo (até +6). Geral: Absorve 10 anos de memórias por cm³.",
+    "id": "deep-crystal-alpha__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Pedra Lunar",
+    "source": "Xyleff",
+    "category": "geologico",
+    "tier": "S",
+    "costMultiplier": 500,
+    "hardness": "d20",
+    "modifier": 3,
+    "weaponEffects": {
+      "summary": "Crítico (ou toque com TR Con) reverte metamorfos à forma original."
+    },
+    "armorEffects": {
+      "summary": "Aumenta alcance de teleporte e dá vantagem no d100 de Teletransporte."
+    },
+    "focusEffects": {
+      "summary": "Aumenta alcance de teleporte e dá vantagem no d100 de Teletransporte."
+    },
+    "description": "Armas: Crítico (ou toque com TR Con) reverte metamorfos à forma original. Armaduras/Focos: Aumenta alcance de teleporte e dá vantagem no d100 de Teletransporte.",
+    "id": "pedra-lunar__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Piroclasto de Vorthal",
+    "source": "Xyleff",
+    "category": "geologico",
+    "tier": "S",
+    "costMultiplier": 500,
+    "hardness": "d100",
+    "modifier": 3,
+    "weaponEffects": {
+      "summary": "Armas contundentes: Causa metade do dano em fogo num raio de 3m do alvo."
+    },
+    "armorEffects": {
+      "summary": "Atacantes corpo a corpo e você sofrem 1d6 fogo."
+    },
+    "shieldEffects": {
+      "summary": "Atacantes corpo a corpo e você sofrem 1d6 fogo."
+    },
+    "focusEffects": {
+      "summary": "Aumenta área de magias em +50%."
+    },
+    "generalEffects": "Explode ao quebrar: 1d6 fogo/kg em 6m.",
+    "description": "Armas contundentes: Causa metade do dano em fogo num raio de 3m do alvo. Armaduras/Escudos: Atacantes corpo a corpo e você sofrem 1d6 fogo. Focos: Aumenta área de magias em +50%. (Explode ao quebrar: 1d6 fogo/kg em 6m).",
+    "id": "piroclasto-de-vorthal__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Quartzo de Inércia",
+    "source": "Xyleff",
+    "category": "geologico",
+    "tier": "S",
+    "costMultiplier": 500,
+    "hardness": "d100",
+    "modifier": 3,
+    "weaponEffects": {
+      "summary": "Pode dividir o dano (metade imediata, metade de energia no início do próximo turno)."
+    },
+    "armorEffects": {
+      "summary": "Reduz dano sofrido pela metade e recebe o restante no fim do próximo turno."
+    },
+    "shieldEffects": {
+      "summary": "Reduz dano sofrido pela metade e recebe o restante no fim do próximo turno; reação empurra 3m ao errarem ataque."
+    },
+    "focusEffects": {
+      "summary": "Escudo Arcano absorve magia e gera 1 espaço de 1º nível."
+    },
+    "description": "Armas: Pode dividir o dano (metade imediata, metade de energia no início do próximo turno). Armaduras/Escudos: Reduz dano sofrido pela metade e recebe o restante no fim do próximo turno. Escudos: Reação empurra 3m ao errarem ataque. Focos: Escudo Arcano absorve magia e gera 1 espaço de 1º nível.",
+    "id": "quartzo-de-in-rcia__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Sílex Cinético Acordado",
+    "source": "Xyleff",
+    "category": "geologico",
+    "tier": "S",
+    "costMultiplier": 500,
+    "hardness": "d100",
+    "modifier": 3,
+    "weaponEffects": {
+      "summary": "Armas CaC: Acumula até 3 cargas em acertos consecutivos; no 3º golpe causa dobro dos dados de dano."
+    },
+    "armorEffects": {
+      "summary": "Acumula cargas ao sofrer 10+ dano; ação bônus detona 1d6 concussão por carga em 3m."
+    },
+    "shieldEffects": {
+      "summary": "Acumula cargas ao sofrer 10+ dano; ação bônus detona 1d6 concussão por carga em 3m."
+    },
+    "focusEffects": {
+      "summary": "3 magias de dano elevam a próxima magia em +1 nível."
+    },
+    "generalEffects": "Adormece se ficar 24h sem críticos.",
+    "description": "Armas CaC: Acumula até 3 cargas em acertos consecutivos; no 3º golpe causa dobro dos dados de dano. Armaduras/Escudos: Acumula cargas ao sofrer 10+ dano; ação bônus detona 1d6 concussão por carga em 3m. Focos: 3 magias de dano elevam a próxima magia em +1 nível. (Adormece se ficar 24h sem críticos).",
+    "id": "s-lex-cin-tico-acordado__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Bronze",
+    "source": "Xyleff",
+    "category": "metal",
+    "tier": "C",
+    "costMultiplier": 1,
+    "hardness": "d4",
+    "modifier": 0,
+    "generalEffects": "Não perde durabilidade por umidade/corrosão.",
+    "description": "Geral: Não perde durabilidade por umidade/corrosão.",
+    "id": "bronze__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Ferro",
+    "source": "Xyleff",
+    "category": "metal",
+    "tier": "C",
+    "costMultiplier": 1,
+    "hardness": "d6",
+    "modifier": 0,
+    "generalEffects": "Metal padrão confiável.",
+    "description": "Metal padrão confiável.",
+    "id": "ferro__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Cobre",
+    "source": "Xyleff",
+    "category": "metal",
+    "tier": "D",
+    "costMultiplier": 2,
+    "hardness": "d4",
+    "modifier": -1,
+    "generalEffects": "Não perde durabilidade por eletricidade.",
+    "description": "Geral: Não perde durabilidade por eletricidade.",
+    "id": "cobre__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Prata",
+    "source": "Xyleff",
+    "category": "metal",
+    "tier": "C",
+    "costMultiplier": 2,
+    "hardness": "d6",
+    "modifier": 0,
+    "weaponEffects": {
+      "summary": "Ignora resistência/imunidade de criaturas vulneráveis à prata."
+    },
+    "ammoEffects": {
+      "summary": "Ignora resistência/imunidade de criaturas vulneráveis à prata."
+    },
+    "generalEffects": "Imune a desgaste elétrico.",
+    "description": "Armas/Munições: Ignora resistência/imunidade de criaturas vulneráveis à prata; imune a desgaste elétrico.",
+    "id": "prata__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Aço",
+    "source": "Xyleff",
+    "category": "metal",
+    "tier": "B",
+    "costMultiplier": 30,
+    "hardness": "d8",
+    "modifier": 1,
+    "generalEffects": "Liga resistente padrão.",
+    "description": "Liga resistente padrão.",
+    "id": "a-o__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Dlarun",
+    "source": "Xyleff",
+    "category": "metal",
+    "tier": "C",
+    "costMultiplier": 30,
+    "hardness": "d4",
+    "modifier": 0,
+    "weaponEffects": {
+      "extraDamageDice": "+1",
+      "extraDamageType": "frio",
+      "summary": "+1 de dano de frio."
+    },
+    "armorEffects": {
+      "resistances": [
+        "cold"
+      ],
+      "summary": "Resistência a frio e vantagem contra exaustão por frio."
+    },
+    "shieldEffects": {
+      "addedMastery": "Aparar",
+      "summary": "Maestria Aparar contra frio."
+    },
+    "description": "Armas: +1 dano frio. Armaduras: Resistência a frio e vantagem contra exaustão por frio. Escudos: Maestria Aparar contra frio. (Desvantagem em durabilidade contra fogo).",
+    "id": "dlarun__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Ferro Febril",
+    "source": "Xyleff",
+    "category": "metal",
+    "tier": "C",
+    "costMultiplier": 30,
+    "hardness": "d4",
+    "modifier": 0,
+    "weaponEffects": {
+      "extraDamageDice": "+1",
+      "extraDamageType": "fogo",
+      "summary": "+1 de dano de fogo."
+    },
+    "armorEffects": {
+      "resistances": [
+        "fire"
+      ],
+      "summary": "Resistência a fogo e vantagem contra exaustão por calor."
+    },
+    "shieldEffects": {
+      "addedMastery": "Aparar",
+      "summary": "Maestria Aparar contra fogo."
+    },
+    "description": "Armas: +1 dano fogo. Armaduras: Resistência a fogo e vantagem contra exaustão por calor. Escudos: Maestria Aparar contra fogo. (Desvantagem em durabilidade contra frio).",
+    "id": "ferro-febril__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Aço Verde Baatoriano",
+    "source": "Xyleff",
+    "category": "metal",
+    "tier": "B",
+    "costMultiplier": 35,
+    "hardness": "d8",
+    "modifier": 1,
+    "weightMultiplier": 0.5,
+    "weaponEffects": {
+      "summary": "Ignora resistência de Corruptores e causa +2 de dano neles."
+    },
+    "armorEffects": {
+      "summary": "+1 CA contra Corruptores."
+    },
+    "shieldEffects": {
+      "summary": "+1 CA contra Corruptores."
+    },
+    "generalEffects": "Pesa metade.",
+    "description": "Pesa metade. Armas: Ignora resistência de Corruptores e causa +2 de dano neles. Armaduras/Escudos: +1 CA contra Corruptores.",
+    "id": "a-o-verde-baatoriano__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Prata Alquímica",
+    "source": "Xyleff",
+    "category": "metal",
+    "tier": "B",
+    "costMultiplier": 35,
+    "hardness": "d6",
+    "modifier": 1,
+    "weaponEffects": {
+      "summary": "Conta como prata e causa +1 de dano extra em monstros afetados por prata."
+    },
+    "description": "Armas: Conta como prata e causa +1 de dano extra em monstros afetados por prata.",
+    "id": "prata-alqu-mica__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Virestal",
+    "source": "Xyleff",
+    "category": "metal",
+    "tier": "B",
+    "costMultiplier": 55,
+    "hardness": "d10",
+    "modifier": 1,
+    "weaponEffects": {
+      "summary": "Óleos e venenos duram o dobro do tempo."
+    },
+    "ammoEffects": {
+      "summary": "Óleos e venenos duram o dobro do tempo."
+    },
+    "description": "Armas/Munições: Óleos e venenos duram o dobro do tempo.",
+    "id": "virestal__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Ouro",
+    "source": "Xyleff",
+    "category": "metal",
+    "tier": "D",
+    "costMultiplier": 100,
+    "hardness": "d4",
+    "modifier": -2,
+    "weightMultiplier": 2,
+    "generalEffects": "Imune à umidade/corrosão; pesa o dobro.",
+    "description": "Geral: Imune à umidade/corrosão; pesa o dobro.",
+    "id": "ouro__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Aço Damasco",
+    "source": "Xyleff",
+    "category": "metal",
+    "tier": "A",
+    "costMultiplier": 150,
+    "hardness": "d20",
+    "modifier": 2,
+    "generalEffects": "Lâminas de alta durabilidade e corte superior.",
+    "description": "Lâminas de alta durabilidade e corte superior.",
+    "id": "a-o-damasco__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Mithral",
+    "source": "Xyleff",
+    "category": "metal",
+    "tier": "A",
+    "costMultiplier": 175,
+    "hardness": "d20",
+    "modifier": 2,
+    "weightMultiplier": 0.5,
+    "weaponEffects": {
+      "removesStrReq": true,
+      "summary": "Sem requisito de Força; 1x/rodada pode aceitar -5 acerto para +10 dano."
+    },
+    "armorEffects": {
+      "removesStrReq": true,
+      "removesStealthDisadvantage": true,
+      "summary": "Sem requisito de Força, sem desvantagem em Furtividade e permite dormir vestido."
+    },
+    "generalEffects": "Pesa metade.",
+    "description": "Pesa metade. Armas: Sem requisito de Força; 1x/rodada pode aceitar -5 acerto para +10 dano. Armaduras: Sem requisito de Força, sem desvantagem em Furtividade e permite dormir vestido.",
+    "id": "mithral__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Star Metal",
+    "source": "Xyleff",
+    "category": "metal",
+    "tier": "S",
+    "costMultiplier": 400,
+    "hardness": "d100",
+    "modifier": 3,
+    "maxEnchantmentRarity": "Lendário",
+    "generalEffects": "Permite criar itens mágicos Raros, Muito Raros e Lendários.",
+    "description": "Permite criar itens mágicos Raros, Muito Raros e Lendários.",
+    "id": "star-metal__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Adamante",
+    "source": "Xyleff",
+    "category": "metal",
+    "tier": "S",
+    "costMultiplier": 500,
+    "hardness": "∞",
+    "modifier": 3,
+    "weaponEffects": {
+      "summary": "Dano dobrado em estruturas e +2 contra constructos."
+    },
+    "armorEffects": {
+      "summary": "Críticos contra você causam metade do dano."
+    },
+    "shieldEffects": {
+      "addedMastery": "Defletir",
+      "summary": "Defletir contra energia, +Proficiência em TR de área de energia e imune a Mísseis Mágicos."
+    },
+    "generalEffects": "Indestrutível (nem Desejo altera) e imune a teleporte forçado.",
+    "description": "Geral: Indestrutível (nem Desejo altera) e imune a teleporte forçado. Armas: Dano dobrado em estruturas e +2 contra constructos. Armaduras: Críticos contra você causam metade do dano. Escudos: Defletir contra energia, +Proficiência em TR de área de energia e imune a Mísseis Mágicos.",
+    "id": "adamante__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Aço Negro",
+    "source": "Xyleff",
+    "category": "metal",
+    "tier": "S",
+    "costMultiplier": 500,
+    "hardness": "d100",
+    "modifier": 3,
+    "weaponEffects": {
+      "summary": "Ao canalizar/sofrer dano elemental (fogo, frio, elétrico, ácido), ganha +2 dano elemental e converte o dano da arma por 8h."
+    },
+    "armorEffects": {
+      "summary": "Ganha resistência ao elemento sofrido por 8h (acumula até os 4 elementos)."
+    },
+    "generalEffects": "Imune a desgaste elemental.",
+    "description": "Imune a desgaste elemental. Armas: Ao canalizar/sofrer dano elemental (fogo, frio, elétrico, ácido), ganha +2 dano elemental e converte o dano da arma por 8h. Armaduras: Ganha resistência ao elemento sofrido por 8h (acumula até os 4 elementos).",
+    "id": "a-o-negro__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Elementium",
+    "source": "Xyleff",
+    "category": "metal",
+    "tier": "S",
+    "costMultiplier": 500,
+    "hardness": "d100",
+    "modifier": 3,
+    "isLiving": true,
+    "weaponEffects": {
+      "extraDamageDice": "+1d4",
+      "extraDamageType": "elemental",
+      "summary": "+1d4 de dano elemental (fogo, frio, elétrico ou ácido) e converte o dano."
+    },
+    "armorEffects": {
+      "summary": "Imunidade ao elemento escolhido (fogo, frio, elétrico ou ácido)."
+    },
+    "shieldEffects": {
+      "addedMastery": "Defletir",
+      "summary": "Defletir contra o elemento escolhido."
+    },
+    "generalEffects": "Material Vivo: Consciente, se move 1,5m/rodada até o dono e causa 1d10/turno em ladrões.",
+    "description": "Material Vivo: Consciente, se move 1,5m/rodada até o dono e causa 1d10/turno em ladrões. Escolha fogo, frio, elétrico ou ácido: Armas ganham +1d4 elemental (e convertem dano); Armaduras dão imunidade ao elemento; Escudos ganham Defletir contra o elemento.",
+    "id": "elementium__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Ébano",
+    "source": "Xyleff",
+    "category": "metal",
+    "tier": "S",
+    "costMultiplier": 500,
+    "hardness": "d100",
+    "modifier": 3,
+    "weightMultiplier": 0.5,
+    "weaponEffects": {
+      "addedMastery": "Crítico",
+      "summary": "Maestria Crítico."
+    },
+    "armorEffects": {
+      "summary": "3x/dia, rola 1d12 e subtrai do dano sofrido; dorme sem penalidade."
+    },
+    "shieldEffects": {
+      "summary": "3x/dia, rola 1d12 e subtrai do dano sofrido."
+    },
+    "generalEffects": "Pesa metade; imune a umidade/corrosão.",
+    "description": "Pesa metade; imune a umidade/corrosão. Armas: Maestria Crítico. Armaduras/Escudos: 3x/dia, rola 1d12 e subtrai do dano sofrido; dorme sem penalidade.",
+    "id": "bano__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Coral Morto",
+    "source": "Xyleff",
+    "category": "organico",
+    "tier": "C",
+    "costMultiplier": 1,
+    "hardness": "d4",
+    "modifier": 0,
+    "weaponEffects": {
+      "summary": "Sem desvantagem submersa."
+    },
+    "description": "Armas: Sem desvantagem submersa.",
+    "id": "coral-morto__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Couro e Escamas (ND 0–5)",
+    "source": "Xyleff",
+    "category": "organico",
+    "tier": "C",
+    "costMultiplier": 1,
+    "hardness": "d6",
+    "modifier": 0,
+    "armorEffects": {
+      "summary": "Couro básico flexível."
+    },
+    "generalEffects": "Couro básico flexível.",
+    "description": "Couro básico flexível.",
+    "id": "couro-e-escamas-nd-0-5__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Ossos (ND 0–5)",
+    "source": "Xyleff",
+    "category": "organico",
+    "tier": "C",
+    "costMultiplier": 1,
+    "hardness": "d6",
+    "modifier": 0,
+    "weightMultiplier": 0.5,
+    "generalEffects": "Peso Leve: Todos os itens pesam metade.",
+    "description": "Peso Leve: Todos os itens pesam metade.",
+    "id": "ossos-nd-0-5__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Coral",
+    "source": "Xyleff",
+    "category": "organico",
+    "tier": "B",
+    "costMultiplier": 30,
+    "hardness": "d6",
+    "modifier": 1,
+    "isLiving": true,
+    "weaponEffects": {
+      "summary": "Armas sem desvantagem na água."
+    },
+    "armorEffects": {
+      "summary": "Armaduras dão natação igual à caminhada."
+    },
+    "generalEffects": "Material Vivo (1h água/dia): Sem peso submerso.",
+    "description": "Material Vivo (1h água/dia): Sem peso submerso; armas sem desvantagem na água; armaduras dão natação igual à caminhada.",
+    "id": "coral__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Couro e Escamas (ND 6–11)",
+    "source": "Xyleff",
+    "category": "organico",
+    "tier": "B",
+    "costMultiplier": 30,
+    "hardness": "d8",
+    "modifier": 1,
+    "armorEffects": {
+      "summary": "Concede resistência a 1 dano elemental/não-físico ao qual a criatura era imune."
+    },
+    "description": "Armaduras: Concede resistência a 1 dano elemental/não-físico ao qual a criatura era imune.",
+    "id": "couro-e-escamas-nd-6-11__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Ossos (ND 6–11)",
+    "source": "Xyleff",
+    "category": "organico",
+    "tier": "B",
+    "costMultiplier": 30,
+    "hardness": "d6",
+    "modifier": 1,
+    "weightMultiplier": 0.5,
+    "weaponEffects": {
+      "summary": "Ignora resistência não-mágica de criaturas do mesmo tipo."
+    },
+    "focusEffects": {
+      "summary": "+1 dano necrótico."
+    },
+    "generalEffects": "Pesa metade; vantagem contra medo de criaturas do mesmo tipo.",
+    "description": "Pesa metade. Armas: Ignora resistência não-mágica de criaturas do mesmo tipo. Focos: +1 dano necrótico. Geral: Vantagem contra medo de criaturas do mesmo tipo.",
+    "id": "ossos-nd-6-11__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Quitina",
+    "source": "Xyleff",
+    "category": "organico",
+    "tier": "B",
+    "costMultiplier": 45,
+    "hardness": "d8",
+    "modifier": 1,
+    "weightMultiplier": 0.5,
+    "generalEffects": "Pesa metade; venenos e óleos duram o dobro do tempo.",
+    "description": "Pesa metade; venenos e óleos duram o dobro do tempo.",
+    "id": "quitina__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Artrópode Treinado",
+    "source": "Xyleff",
+    "category": "organico",
+    "tier": "C",
+    "costMultiplier": 50,
+    "hardness": "d10",
+    "modifier": 0,
+    "isLiving": true,
+    "generalEffects": "Material Vivo (1 kg comida/3 dias): Criatura de até ND 1/4 vinculada que se transforma em 1 item pré-treinado com ação bônus, evoluindo para +1 (Nível 5), +2 (Nível 9) e +3 (Nível 13).",
+    "description": "Material Vivo (1 kg comida/3 dias): Criatura de até ND 1/4 vinculada que se transforma em 1 item pré-treinado com ação bônus, evoluindo para +1 (Nível 5), +2 (Nível 9) e +3 (Nível 13).",
+    "id": "artr-pode-treinado__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Couro e Escamas (ND 12–17)",
+    "source": "Xyleff",
+    "category": "organico",
+    "tier": "A",
+    "costMultiplier": 150,
+    "hardness": "d20",
+    "modifier": 2,
+    "armorEffects": {
+      "summary": "Resistência a 1 dano da criatura + vantagem contra medo de criaturas do mesmo tipo."
+    },
+    "description": "Armaduras: Resistência a 1 dano da criatura + vantagem contra medo de criaturas do mesmo tipo.",
+    "id": "couro-e-escamas-nd-12-17__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Ossos (ND 12–17)",
+    "source": "Xyleff",
+    "category": "organico",
+    "tier": "A",
+    "costMultiplier": 150,
+    "hardness": "d20",
+    "modifier": 2,
+    "weightMultiplier": 0.5,
+    "weaponEffects": {
+      "summary": "Ignora resistência do tipo da criatura."
+    },
+    "armorEffects": {
+      "summary": "Escolhe 2 danos da criatura para reduzir em -2 por golpe."
+    },
+    "shieldEffects": {
+      "summary": "Escolhe 2 danos da criatura para reduzir em -2 por golpe."
+    },
+    "focusEffects": {
+      "summary": "+2 dano necrótico."
+    },
+    "generalEffects": "Pesa metade.",
+    "description": "Pesa metade; ignora resistência do tipo da criatura. Armaduras/Escudos: Escolhe 2 danos da criatura para reduzir em -2 por golpe. Focos: +2 dano necrótico.",
+    "id": "ossos-nd-12-17__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Couro e Escamas (ND 18+)",
+    "source": "Xyleff",
+    "category": "organico",
+    "tier": "S",
+    "costMultiplier": 500,
+    "hardness": "d100",
+    "modifier": 3,
+    "armorEffects": {
+      "summary": "Resistência a 1 dano da criatura + reduz todo dano cortante, perfurante e concussão em -3 + vantagem contra medo do mesmo tipo."
+    },
+    "description": "Armaduras: Resistência a 1 dano da criatura + reduz todo dano cortante, perfurante e concussão em -3 + vantagem contra medo do mesmo tipo.",
+    "id": "couro-e-escamas-nd-18__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Ossos (ND 18+)",
+    "source": "Xyleff",
+    "category": "organico",
+    "tier": "S",
+    "costMultiplier": 500,
+    "hardness": "d100",
+    "modifier": 3,
+    "weightMultiplier": 0.5,
+    "weaponEffects": {
+      "summary": "Ignora resistência do tipo da criatura."
+    },
+    "armorEffects": {
+      "summary": "Escolhe 3 danos da criatura para reduzir em -3 por golpe."
+    },
+    "shieldEffects": {
+      "summary": "Escolhe 3 danos da criatura para reduzir em -3 por golpe."
+    },
+    "focusEffects": {
+      "summary": "+3 dano necrótico."
+    },
+    "generalEffects": "Pesa metade.",
+    "description": "Pesa metade; ignora resistência do tipo da criatura. Armaduras/Escudos: Escolhe 3 danos da criatura para reduzir em -3 por golpe. Focos: +3 dano necrótico.",
+    "id": "ossos-nd-18__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Ossos de Tarrasque",
+    "source": "Xyleff",
+    "category": "organico",
+    "tier": "S",
+    "costMultiplier": 500,
+    "hardness": "∞",
+    "modifier": 3,
+    "weightMultiplier": 0.5,
+    "weaponEffects": {
+      "summary": "Ignora resistências não-mágicas e dobro de dano em estruturas."
+    },
+    "armorEffects": {
+      "summary": "1x/dia ao ser alvo de Mísseis Mágicos, magia de linha ou ataque mágico à distância, anula em 1–5 no d6 e reflete no conjurador em 6."
+    },
+    "shieldEffects": {
+      "summary": "1x/dia ao ser alvo de Mísseis Mágicos, magia de linha ou ataque mágico à distância, anula em 1–5 no d6 e reflete no conjurador em 6."
+    },
+    "focusEffects": {
+      "summary": "Escudo Arcano 1x/dia como reação grátis."
+    },
+    "generalEffects": "Pesa metade; indestrutível (nem Desejo altera) e imunidade à Presença Aterradora de Tarrasques.",
+    "description": "Geral: Indestrutível (nem Desejo altera) e imunidade à Presença Aterradora de Tarrasques. Armas: Ignora resistências não-mágicas e dobro de dano em estruturas. Armaduras/Escudos: 1x/dia ao ser alvo de Mísseis Mágicos, magia de linha ou ataque mágico à distância, anula em 1–5 no d6 e reflete no conjurador em 6. Focos: Escudo Arcano 1x/dia como reação grátis.",
+    "id": "ossos-de-tarrasque__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Carvalho",
+    "source": "Xyleff",
+    "category": "vegetal",
+    "tier": "C",
+    "costMultiplier": 1,
+    "hardness": "d6",
+    "modifier": 0,
+    "generalEffects": "Madeira comum robusta.",
+    "description": "Madeira comum robusta.",
+    "id": "carvalho__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Madeira Podre",
+    "source": "Xyleff",
+    "category": "vegetal",
+    "tier": "D",
+    "costMultiplier": 1,
+    "hardness": "d4",
+    "modifier": -1,
+    "generalEffects": "Madeira deteriorada por falta de manutenção.",
+    "description": "Madeira deteriorada por falta de manutenção.",
+    "id": "madeira-podre__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "BronzeWood",
+    "source": "Xyleff",
+    "category": "vegetal",
+    "tier": "C",
+    "costMultiplier": 5,
+    "hardness": "d4",
+    "modifier": 0,
+    "weaponEffects": {
+      "summary": "+3m alcance normal em armas de munição."
+    },
+    "armorEffects": {
+      "summary": "Sem penalidade em Furtividade na floresta."
+    },
+    "generalEffects": "Substitui metal para Druidas/Xamãs; imune à umidade.",
+    "description": "Substitui metal para Druidas/Xamãs; imune à umidade; sem penalidade em Furtividade na floresta; +3m alcance normal em armas de munição.",
+    "id": "bronzewood__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Freixo",
+    "source": "Xyleff",
+    "category": "vegetal",
+    "tier": "B",
+    "costMultiplier": 30,
+    "hardness": "d8",
+    "modifier": 1,
+    "generalEffects": "Madeira leve e resistente.",
+    "description": "Madeira leve e resistente.",
+    "id": "freixo__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Madeira da Alma",
+    "source": "Xyleff",
+    "category": "vegetal",
+    "tier": "B",
+    "costMultiplier": 45,
+    "hardness": "d6",
+    "modifier": 1,
+    "generalEffects": "Absorve e aprisiona almas de criaturas que morrem a até 4,5 metros.",
+    "description": "Geral: Absorve e aprisiona almas de criaturas que morrem a até 4,5 metros.",
+    "id": "madeira-da-alma__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Fungo Viventis",
+    "source": "Xyleff",
+    "category": "vegetal",
+    "tier": "B",
+    "costMultiplier": 60,
+    "hardness": "d6",
+    "modifier": 1,
+    "isLiving": true,
+    "weaponEffects": {
+      "summary": "Armas de Munição: Gera munição própria para 2d6 disparos/dia."
+    },
+    "generalEffects": "Material Vivo: Regenera +1 durabilidade/dia (se destruído, regenera em 2d4 dias).",
+    "description": "Material Vivo: Regenera +1 durabilidade/dia (se destruído, regenera em 2d4 dias). Armas de Munição: Gera munição própria para 2d6 disparos/dia.",
+    "id": "fungo-viventis__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "StarWood",
+    "source": "Xyleff",
+    "category": "vegetal",
+    "tier": "B",
+    "costMultiplier": 65,
+    "hardness": "d8",
+    "modifier": 1,
+    "maxEnchantmentRarity": "Raro",
+    "generalEffects": "Permite criar itens mágicos Raros.",
+    "description": "Permite criar itens mágicos Raros.",
+    "id": "starwood__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Teixo",
+    "source": "Xyleff",
+    "category": "vegetal",
+    "tier": "A",
+    "costMultiplier": 150,
+    "hardness": "d20",
+    "modifier": 2,
+    "generalEffects": "Elasticidade e tração superiores.",
+    "description": "Elasticidade e tração superiores.",
+    "id": "teixo__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Bordo",
+    "source": "Xyleff",
+    "category": "vegetal",
+    "tier": "A",
+    "costMultiplier": 170,
+    "hardness": "d20",
+    "modifier": 2,
+    "weaponEffects": {
+      "summary": "Armas de Munição: +3m alcance normal/longo e sem desvantagem corpo a corpo (1,5m)."
+    },
+    "generalEffects": "Concede +1 Ponto de Ki ao sintonizar.",
+    "description": "Geral: Concede +1 Ponto de Ki ao sintonizar. Armas de Munição: +3m alcance normal/longo e sem desvantagem corpo a corpo (1,5m).",
+    "id": "bordo__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Nogueira",
+    "source": "Xyleff",
+    "category": "vegetal",
+    "tier": "A",
+    "costMultiplier": 170,
+    "hardness": "d20",
+    "modifier": 2,
+    "weaponEffects": {
+      "summary": "Armas de Munição: Sem desvantagem em distância longa."
+    },
+    "generalEffects": "Concede +1 Ponto de Feitiçaria ao sintonizar.",
+    "description": "Geral: Concede +1 Ponto de Feitiçaria ao sintonizar. Armas de Munição: Sem desvantagem em distância longa.",
+    "id": "nogueira__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Samambaia Metamórfica",
+    "source": "Xyleff",
+    "category": "vegetal",
+    "tier": "A",
+    "costMultiplier": 185,
+    "hardness": "d20",
+    "modifier": 2,
+    "isLiving": true,
+    "generalEffects": "Material Vivo (1h sol/dia): Alterna entre 2 formas de itens pré-definidas com ação bônus e camufla-se nas roupas com ação livre. (Crítico na criação desperta para Samambaia Primordial).",
+    "description": "Material Vivo (1h sol/dia): Alterna entre 2 formas de itens pré-definidas com ação bônus e camufla-se nas roupas com ação livre. (Crítico na criação desperta para Samambaia Primordial).",
+    "id": "samambaia-metam-rfica__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Iron-Wood",
+    "source": "Xyleff",
+    "category": "vegetal",
+    "tier": "A",
+    "costMultiplier": 200,
+    "hardness": "d20",
+    "modifier": 2,
+    "weightMultiplier": 2,
+    "weaponEffects": {
+      "addedProperties": [
+        "Pesada"
+      ],
+      "strReqBonus": 2,
+      "summary": "Ganha Pesada e +2 req. Força; +1d4 dano ao preparar ação (Munição); aumenta empurrão em +1,5m."
+    },
+    "armorEffects": {
+      "addedProperties": [
+        "Pesada"
+      ],
+      "strReqBonus": 2,
+      "summary": "+2 req. Força; reduz empurrão sofrido em 1,5m (acumulável)."
+    },
+    "shieldEffects": {
+      "summary": "Aumenta empurrão em +1,5m e reduz empurrão sofrido em 1,5m (acumulável)."
+    },
+    "generalEffects": "Pesa o dobro (ganha Pesada e +2 req. Força).",
+    "description": "Pesa o dobro (ganha Pesada e +2 req. Força). Armas de Munição: +1d4 dano ao preparar ação. Armas/Escudos: Aumenta empurrão em +1,5m. Armaduras/Escudos: Reduz empurrão sofrido em 1,5m (acumulável).",
+    "id": "iron-wood__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Hera Lunar",
+    "source": "Xyleff",
+    "category": "vegetal",
+    "tier": "S",
+    "costMultiplier": 500,
+    "hardness": "d100",
+    "modifier": 3,
+    "isLiving": true,
+    "generalEffects": "Material Vivo (luz da lua): Gera 1d4 vagens/dia (máx. 10) e escolhe poderes por descanso conforme a Lua.",
+    "description": "Material Vivo (luz da lua): Gera 1d4 vagens/dia (máx. 10) e escolhe poderes por descanso conforme a Lua (Nova: 2; Crescente/Minguante: 4; Cheia: todos): Escudo de Espinhos (1d4 perfurante ao ser atacado), Luminescência, Chicote de Espinhos (ação bônus), Hera Venenosa (+1d6 veneno), Esporos Explosivos (reação 4d6 veneno em 6m) e Feromônios (+1 testes de Carisma).",
+    "id": "hera-lunar__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Samambaia Primordial",
+    "source": "Xyleff",
+    "category": "vegetal",
+    "tier": "S",
+    "costMultiplier": 500,
+    "hardness": "d100",
+    "modifier": 3,
+    "isLiving": true,
+    "generalEffects": "Material Vivo: Alterna entre 10 formas de itens (ação bônus); regenera +1 durabilidade/dia; 1x/dia soma +2d4 em qualquer teste ou TR.",
+    "description": "Material Vivo: Alterna entre 10 formas de itens (ação bônus); regenera +1 durabilidade/dia; 1x/dia soma +2d4 em qualquer teste ou TR.",
+    "id": "samambaia-primordial__xyleff",
+    "homebrew": true
+  },
+  {
+    "name": "Yggdrasil",
+    "source": "Xyleff",
+    "category": "vegetal",
+    "tier": "S",
+    "costMultiplier": 500,
+    "hardness": "∞",
+    "modifier": 3,
+    "weaponEffects": {
+      "summary": "Sem desvantagem contra alvos invisíveis."
+    },
+    "focusEffects": {
+      "summary": "Dobra alcance de teleporte e dá vantagem contra erro de teleporte."
+    },
+    "generalEffects": "Indestrutível (nem Desejo altera); concede +1 em todos os testes/TR de Inteligência ou Sabedoria.",
+    "description": "Geral: Indestrutível (nem Desejo altera); concede +1 em todos os testes/TR de Inteligência ou Sabedoria. Armas: Sem desvantagem contra alvos invisíveis. Focos: Dobra alcance de teleporte e dá vantagem contra erro de teleporte.",
+    "id": "yggdrasil__xyleff",
+    "homebrew": true
+  }
+]

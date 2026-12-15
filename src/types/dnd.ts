@@ -83,6 +83,46 @@ export interface EquipmentItem {
   dmgSlotKey?: string;
   purchasedQty?: number;
   unitCostCp?: number;
+  materialIds?: string[];
+  materialId?: string;
+}
+
+export type MaterialCategory = "metal" | "vegetal" | "geologico" | "organico";
+export type MaterialTier = "D" | "C" | "B" | "A" | "S";
+
+export interface SpecialMaterialCategoryEffects {
+  extraDamageDice?: string;
+  extraDamageType?: string;
+  addedProperties?: string[];
+  addedMastery?: string;
+  removesStrReq?: boolean;
+  strReqBonus?: number;
+  removesStealthDisadvantage?: boolean;
+  resistances?: string[];
+  immunities?: string[];
+  summary?: string;
+}
+
+export interface SpecialMaterial {
+  id: string;
+  name: string;
+  source: string;
+  homebrew?: boolean;
+  category: MaterialCategory;
+  tier: MaterialTier;
+  costMultiplier: number;
+  hardness: string;
+  modifier: number;
+  weightMultiplier?: number;
+  isLiving?: boolean;
+  maxEnchantmentRarity?: string;
+  weaponEffects?: SpecialMaterialCategoryEffects;
+  armorEffects?: SpecialMaterialCategoryEffects;
+  shieldEffects?: SpecialMaterialCategoryEffects;
+  ammoEffects?: SpecialMaterialCategoryEffects;
+  focusEffects?: SpecialMaterialCategoryEffects;
+  generalEffects?: string;
+  description: string;
 }
 
 export interface CharacterNotes {
@@ -327,6 +367,7 @@ export interface Background {
   languagesFixed: string[];
   equipment: string;
   feature: NamedText | null;
+  homebrew?: boolean;
 }
 
 export interface Feat {
@@ -391,6 +432,7 @@ export interface Spell {
   ritual: boolean;
   classes: string[];
   description: string;
+  homebrew?: boolean;
 }
 
 export interface CatalogMeta {
@@ -403,6 +445,7 @@ export interface CatalogMeta {
     feats: number;
     items: number;
     spells: number;
+    materials?: number;
   };
 }
 
@@ -414,6 +457,7 @@ export interface CatalogData {
   feats: Feat[];
   items: Item[];
   spells: Spell[];
+  materials: SpecialMaterial[];
 }
 
 export interface AbilityBreakdown {
