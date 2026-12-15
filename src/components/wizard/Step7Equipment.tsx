@@ -89,6 +89,7 @@ export function Step7Equipment() {
   const [expandedInventoryItems, setExpandedInventoryItems] = useState<Set<string>>(() => new Set());
   const [buyingItemId, setBuyingItemId] = useState<string | null>(null);
   const [buyPriceInput, setBuyPriceInput] = useState("");
+  const [mobilePane, setMobilePane] = useState<"catalog" | "inventory">("catalog");
 
   useEffect(() => {
     const t = setTimeout(() => setItemSearch(itemSearchInput), 150);
@@ -441,7 +442,7 @@ export function Step7Equipment() {
         <div className="panel">
           <div className="panel-title">
             <span>Equipamento Inicial vs. Ouro Inicial</span>
-            <div style={{ display: "flex", gap: "6px" }}>
+            <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
               <button
                 type="button"
                 className={`btn btn-sm ${gearMode === "equipment" ? "btn-primary" : "btn-secondary"}`}
@@ -772,7 +773,7 @@ export function Step7Equipment() {
                     <select
                       data-dmg-slot-select={slot.key}
                       aria-label={slot.label}
-                      style={{ flex: 1, minWidth: "200px" }}
+                      style={{ flex: "1 1 200px", minWidth: 0 }}
                       value={selectedId}
                       onChange={(e) => {
                         const val = e.target.value;
@@ -816,9 +817,32 @@ export function Step7Equipment() {
         </div>
       )}
 
-      <div className="split-view">
+      <div className="tabs mobile-split-tabs" role="tablist" aria-label="Alternar entre Catálogo e Inventário">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobilePane === "catalog"}
+          className={`tab-btn${mobilePane === "catalog" ? " active" : ""}`}
+          data-equipment-pane-tab="catalog"
+          onClick={() => setMobilePane("catalog")}
+        >
+          Catálogo
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobilePane === "inventory"}
+          className={`tab-btn${mobilePane === "inventory" ? " active" : ""}`}
+          data-equipment-pane-tab="inventory"
+          onClick={() => setMobilePane("inventory")}
+        >
+          Inventário <span className="badge badge-gold" style={{ marginLeft: "6px" }}>{activeChar.equipment.length}</span>
+        </button>
+      </div>
+
+      <div className="split-view mobile-tabbed-split" data-mobile-pane={mobilePane}>
         {/* Catalog Panel */}
-        <div className="panel">
+        <div className="panel" data-pane="catalog">
           <div className="panel-title">
             <span>Catálogo de Equipamentos (5e 2014)</span>
             <span
@@ -884,8 +908,14 @@ export function Step7Equipment() {
             </div>
           )}
 
-          <div className="scroll-list table-scroll" style={{ maxHeight: "420px" }}>
-            <table className="list-table">
+          <div
+            className="scroll-list table-scroll"
+            tabIndex={0}
+            role="region"
+            aria-label="Catálogo de equipamentos"
+            style={{ maxHeight: "420px" }}
+          >
+            <table className="list-table responsive-stack-table">
               <caption className="visually-hidden">Catálogo de equipamentos</caption>
               <thead>
                 <tr>
@@ -925,7 +955,7 @@ export function Step7Equipment() {
                   return (
                     <Fragment key={it.id}>
                       <tr>
-                        <td>
+                        <td className="stack-card-title" data-label="Item">
                           <strong>{itOut.name}</strong>
                           <div className="muted" style={{ fontSize: "11px" }}>
                             <BookTag source={it.source} />
@@ -933,8 +963,9 @@ export function Step7Equipment() {
                             {attuneTag}
                           </div>
                         </td>
-                        <td className="text-secondary">{detail}</td>
+                        <td className="text-secondary" data-label="Detalhes">{detail}</td>
                         <td
+                          data-label="Preço"
                           className={
                             pricing.kind === "official"
                               ? "item-price"
@@ -956,7 +987,7 @@ export function Step7Equipment() {
                             pricing.label
                           )}
                         </td>
-                        <td>
+                        <td className="stack-card-actions" data-label="Ações">
                           <div className="catalog-actions">
                             {Boolean(itOut.description) && (
                               <button
@@ -1383,7 +1414,7 @@ export function Step7Equipment() {
         </div>
 
         {/* Inventory Panel */}
-        <div className="panel">
+        <div className="panel" data-pane="inventory">
           <div className="panel-title">
             <span>Inventário ({activeChar.equipment.length})</span>
             <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", alignItems: "center" }}>
@@ -1459,8 +1490,8 @@ export function Step7Equipment() {
               catálogo.
             </p>
           ) : (
-            <div className="table-scroll">
-              <table className="list-table">
+            <div className="table-scroll" tabIndex={0} role="region" aria-label="Inventário do personagem">
+              <table className="list-table responsive-stack-table">
                 <caption className="visually-hidden">Inventário do personagem</caption>
                 <thead>
                   <tr>
@@ -1483,7 +1514,7 @@ export function Step7Equipment() {
                     return (
                       <Fragment key={invKey}>
                         <tr>
-                          <td>
+                          <td className="stack-card-title" data-label="Item">
                             <strong>{eqOut.name}</strong>
                             {eq.rarity && eq.rarity !== "none" && (
                               <span
@@ -1531,7 +1562,7 @@ export function Step7Equipment() {
                               </div>
                             )}
                           </td>
-                          <td>
+                          <td data-label="Qtd">
                             <input
                               type="number"
                               min={1}
@@ -1572,7 +1603,7 @@ export function Step7Equipment() {
                               }}
                             />
                           </td>
-                          <td>
+                          <td data-label="Equipar">
                             {eq.category === "weapon" ||
                             eq.category === "armor" ||
                             eq.category === "gear" ? (
@@ -1596,7 +1627,7 @@ export function Step7Equipment() {
                               <span className="muted">-</span>
                             )}
                           </td>
-                          <td>
+                          <td data-label="Sintonizar">
                             {eq.attunement ? (
                               <input
                                 type="checkbox"
@@ -1618,8 +1649,8 @@ export function Step7Equipment() {
                               <span className="muted">-</span>
                             )}
                           </td>
-                          <td>
-                            <div style={{ display: "flex", gap: "4px", justifyContent: "flex-end" }}>
+                          <td className="stack-card-actions" data-label="Ações">
+                            <div className="inventory-row-actions">
                               {eq.custom && (
                                 <button
                                   type="button"

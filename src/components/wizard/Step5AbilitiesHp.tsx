@@ -234,8 +234,8 @@ export function Step5AbilitiesHp() {
           </p>
         )}
 
-        <div className="table-scroll">
-          <table className="ability-table">
+        <div className="table-scroll" tabIndex={0} role="region" aria-label="Distribuição de atributos">
+          <table className="ability-table responsive-stack-table">
             <caption className="visually-hidden">Distribuição e cálculo de atributos</caption>
             <thead>
               <tr>
@@ -366,21 +366,21 @@ export function Step5AbilitiesHp() {
 
                 return (
                   <tr key={k}>
-                    <td>
+                    <td className="stack-card-title" data-label="Atributo">
                       <strong>{R.ABILITY_LABELS[k].pt}</strong>{" "}
                       <span className="muted">({R.ABILITY_LABELS[k].short})</span>
                     </td>
-                    <td>{inputCell}</td>
-                    <td>
+                    <td data-label="Valor Base">{inputCell}</td>
+                    <td data-label="Raça">
                       {b.race ? <span className="badge badge-blue">+{b.race}</span> : "-"}
                     </td>
-                    <td>
+                    <td data-label="ASI / Talento">
                       {b.asi ? <span className="badge badge-green">+{b.asi}</span> : "-"}
                     </td>
-                    <td>
+                    <td data-label="Total">
                       <strong style={{ fontSize: "16px" }}>{b.total}</strong>
                     </td>
-                    <td>
+                    <td data-label="Modificador">
                       <span className="badge badge-gold" style={{ fontSize: "13px" }}>
                         {R.formatMod(b.mod)}
                       </span>
@@ -477,7 +477,7 @@ export function Step5AbilitiesHp() {
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fill,minmax(175px,1fr))",
+                gridTemplateColumns: "repeat(auto-fill,minmax(min(100%, 155px),1fr))",
                 gap: "8px",
               }}
             >

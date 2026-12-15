@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "../../context/AppContext";
 import * as R from "../../domain/rules";
 import { getCharacterClasses } from "../../domain/state";
@@ -61,6 +61,15 @@ export function Step3Background() {
   const [bgSearch, setBgSearch] = useState("");
   const [bgSource, setBgSource] = useState("ALL");
   const [clearedClassSkills, setClearedClassSkills] = useState<string[]>([]);
+  const listTopRef = useRef<HTMLDivElement>(null);
+  const inspectorRef = useRef<HTMLDivElement>(null);
+
+  const scrollOnMobileTo = (el: HTMLElement | null) => {
+    if (typeof window === "undefined" || !el || window.innerWidth > 1024) return;
+    if (typeof el.scrollIntoView !== "function") return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+  };
 
   useEffect(() => {
     const t = setTimeout(() => setBgSearch(bgSearchInput), 150);
@@ -126,6 +135,9 @@ export function Step3Background() {
         `Perícia(s) conflitante(s) removida(s) da Classe: ${names}. Escolha novas na Etapa 4.`
       );
     }
+    if (typeof window !== "undefined") {
+      window.requestAnimationFrame(() => scrollOnMobileTo(inspectorRef.current));
+    }
   };
 
   return (
@@ -153,6 +165,22 @@ export function Step3Background() {
           ))}
         </select>
       </search>
+
+      <div ref={listTopRef} />
+      {selectedBg && (
+        <div className="mobile-inspector-jump">
+          <span className="mobile-inspector-jump-label">
+            Selecionado: <strong>{I.tBgName(selectedBg)}</strong>
+          </span>
+          <button
+            type="button"
+            className="btn btn-sm btn-secondary"
+            onClick={() => scrollOnMobileTo(inspectorRef.current)}
+          >
+            Ver detalhes ↓
+          </button>
+        </div>
+      )}
 
       <div className="split-view">
         <div className="scroll-list">
@@ -195,7 +223,7 @@ export function Step3Background() {
           </div>
         </div>
 
-        <div>
+        <div ref={inspectorRef}>
           {!selectedBg ? (
             <div className="detail-box">
               <p className="muted">
@@ -205,6 +233,15 @@ export function Step3Background() {
             </div>
           ) : (
             <div className="detail-box">
+              <div className="mobile-inspector-actions">
+                <button
+                  type="button"
+                  className="btn btn-sm btn-secondary mobile-back-to-list"
+                  onClick={() => scrollOnMobileTo(listTopRef.current)}
+                >
+                  ↑ Voltar à lista
+                </button>
+              </div>
               <div className="card-top" style={{ marginBottom: "8px" }}>
                 <h3>{I.tBgName(selectedBg)}</h3>
                 <BookBadge source={selectedBg.source} extraClass="badge-gold" />

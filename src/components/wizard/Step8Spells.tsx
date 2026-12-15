@@ -19,6 +19,7 @@ export function Step8Spells() {
   const [spellVisibleLimit, setSpellVisibleLimit] = useState(60);
   const [expandedSpells, setExpandedSpells] = useState<Set<string>>(() => new Set());
   const [expandedSelectedSpells, setExpandedSelectedSpells] = useState<Set<string>>(() => new Set());
+  const [mobilePane, setMobilePane] = useState<"catalog" | "selected">("catalog");
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -180,7 +181,7 @@ export function Step8Spells() {
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))",
+                  gridTemplateColumns: "repeat(auto-fit,minmax(min(100%, 220px),1fr))",
                   gap: "8px",
                   marginBottom: "10px",
                 }}
@@ -224,7 +225,7 @@ export function Step8Spells() {
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))",
+                gridTemplateColumns: "repeat(auto-fit,minmax(min(100%, 200px),1fr))",
                 gap: "10px",
                 marginBottom: "10px",
               }}
@@ -322,8 +323,31 @@ export function Step8Spells() {
         )}
       </div>
 
-      <div className="split-view">
-        <div className="panel">
+      <div className="tabs mobile-split-tabs" role="tablist" aria-label="Alternar entre Grimório e Magias Selecionadas">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobilePane === "catalog"}
+          className={`tab-btn${mobilePane === "catalog" ? " active" : ""}`}
+          data-spells-pane-tab="catalog"
+          onClick={() => setMobilePane("catalog")}
+        >
+          Grimório <span className="badge" style={{ marginLeft: "6px" }}>{allFiltered.length}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobilePane === "selected"}
+          className={`tab-btn${mobilePane === "selected" ? " active" : ""}`}
+          data-spells-pane-tab="selected"
+          onClick={() => setMobilePane("selected")}
+        >
+          Selecionadas <span className="badge badge-gold" style={{ marginLeft: "6px" }}>{selectedSpells.length}</span>
+        </button>
+      </div>
+
+      <div className="split-view mobile-tabbed-split" data-mobile-pane={mobilePane}>
+        <div className="panel" data-pane="catalog">
           <div className="panel-title" id="spell-catalog-title">
             Grimório / Catálogo ({filtered.length} de {allFiltered.length})
           </div>
@@ -446,7 +470,7 @@ export function Step8Spells() {
                             {spOut.time} • {spOut.range} • <BookTag source={sp.source} />
                           </div>
                         </div>
-                        <div style={{ display: "flex", gap: "6px" }}>
+                        <div className="spell-card-actions">
                           <button
                             type="button"
                             className="btn btn-sm btn-secondary"
@@ -519,7 +543,7 @@ export function Step8Spells() {
           </div>
         </div>
 
-        <div className="detail-box">
+        <div className="detail-box" data-pane="selected">
           <div className="panel-title">Magias Selecionadas ({selectedSpells.length})</div>
           {selectedSpells.length === 0 ? (
             <p className="muted">Nenhuma magia adicionada ainda.</p>
@@ -542,15 +566,8 @@ export function Step8Spells() {
                         key={s.id}
                         style={{ padding: "4px 0", fontSize: "12.5px" }}
                       >
-                        <div
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            gap: "6px",
-                          }}
-                        >
-                          <span>
+                        <div className="selected-spell-row">
+                          <span className="selected-spell-name">
                             {spOut.name}{" "}
                             {s.concentration && <span className="muted">(C)</span>}
                             {s.ritual && <span className="muted">(R)</span>}
@@ -567,11 +584,10 @@ export function Step8Spells() {
                               </span>
                             )}
                           </span>
-                          <div style={{ display: "flex", gap: "4px", flexShrink: 0 }}>
+                          <div className="selected-spell-actions">
                             <button
                               type="button"
                               className={`btn btn-sm ${isBonus ? "btn-primary" : "btn-secondary"}`}
-                              style={{ padding: "2px 7px" }}
                               aria-pressed={isBonus}
                               title="Marcar como magia bônus / sempre preparada (fora do limite)"
                               data-toggle-bonus-spell={s.id}
@@ -582,7 +598,6 @@ export function Step8Spells() {
                             <button
                               type="button"
                               className="btn btn-sm btn-secondary"
-                              style={{ padding: "2px 7px" }}
                               data-toggle-selected-spell-desc={s.id}
                               onClick={() => toggleSet(setExpandedSelectedSpells, s.id)}
                             >
@@ -591,7 +606,6 @@ export function Step8Spells() {
                             <button
                               type="button"
                               className="btn btn-sm btn-danger"
-                              style={{ padding: "2px 7px" }}
                               aria-label={`Remover ${spOut.name}`}
                               data-toggle-spell={s.id}
                               onClick={() => toggleSpell(s.id)}

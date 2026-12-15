@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "../../context/AppContext";
 import * as R from "../../domain/rules";
 import * as S from "../../domain/state";
@@ -15,6 +15,15 @@ export function Step4Class() {
   const [featSearchFilters, setFeatSearchFilters] = useState<Record<string, string>>({});
   const [choiceSearchInputs, setChoiceSearchInputs] = useState<Record<string, string>>({});
   const [addClassId, setAddClassId] = useState<string>("");
+  const classListRef = useRef<HTMLDivElement>(null);
+  const classConfigRef = useRef<HTMLDivElement>(null);
+
+  const scrollOnMobileTo = (el: HTMLElement | null) => {
+    if (typeof window === "undefined" || !el || window.innerWidth > 1024) return;
+    if (typeof el.scrollIntoView !== "function") return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+  };
 
   useEffect(() => {
     const t = setTimeout(() => setFeatSearchFilters(featSearchInputs), 150);
@@ -70,6 +79,9 @@ export function Step4Class() {
         hpRolls: {},
       });
     });
+    if (typeof window !== "undefined") {
+      window.requestAnimationFrame(() => scrollOnMobileTo(classConfigRef.current));
+    }
   };
 
   const handleAddMulticlass = () => {
@@ -1438,6 +1450,24 @@ export function Step4Class() {
 
   return (
     <>
+      <div ref={classListRef} />
+      {derivedClasses.length > 0 && (
+        <div className="mobile-inspector-jump">
+          <span className="mobile-inspector-jump-label">
+            Classe:{" "}
+            <strong>
+              {derivedClasses.map((dc) => `${I.tClassName(dc.cls)} ${dc.level}`).join(" / ")}
+            </strong>
+          </span>
+          <button
+            type="button"
+            className="btn btn-sm btn-secondary"
+            onClick={() => scrollOnMobileTo(classConfigRef.current)}
+          >
+            Configurar ↓
+          </button>
+        </div>
+      )}
       <div className="cards-grid">
         {classes.map((c) => {
           const isPrimary = activeChar.classId === c.id;
@@ -1500,7 +1530,16 @@ export function Step4Class() {
       </div>
 
       {derivedClasses.length > 0 && (
-        <>
+        <div ref={classConfigRef}>
+          <div className="mobile-inspector-actions" style={{ marginTop: "12px" }}>
+            <button
+              type="button"
+              className="btn btn-sm btn-secondary mobile-back-to-list"
+              onClick={() => scrollOnMobileTo(classListRef.current)}
+            >
+              ↑ Voltar às classes
+            </button>
+          </div>
           {/* Multiclass Control Bar */}
           <div className="panel" style={{ marginTop: "16px" }}>
             <div className="panel-title">
@@ -1593,6 +1632,8 @@ export function Step4Class() {
                         display: "flex",
                         justifyContent: "space-between",
                         alignItems: "center",
+                        gap: "8px",
+                        flexWrap: "wrap",
                       }}
                     >
                       <span>
@@ -1610,7 +1651,7 @@ export function Step4Class() {
               })}
             </div>
           </div>
-        </>
+        </div>
       )}
     </>
   );

@@ -163,7 +163,7 @@ export function CharsModal() {
         <span className="text-secondary" style={{ fontSize: "12px" }}>
           Backup da biblioteca completa:
         </span>
-        <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+        <div className="modal-backup-actions">
           <button
             type="button"
             className="btn btn-sm btn-secondary"
@@ -229,7 +229,7 @@ export function CharsModal() {
                     )}
                   </div>
                 </div>
-                <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", alignItems: "center" }}>
+                <div className="char-list-item-actions">
                   {confirmingDelete ? (
                     <div className="char-delete-confirm">
                       <span>Confirmar exclusão?</span>

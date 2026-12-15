@@ -38,6 +38,15 @@ export function Step2Race() {
 
   const tabBaseRef = useRef<HTMLButtonElement>(null);
   const tabSubraceRef = useRef<HTMLButtonElement>(null);
+  const listTopRef = useRef<HTMLDivElement>(null);
+  const inspectorRef = useRef<HTMLDivElement>(null);
+
+  const scrollOnMobileTo = (el: HTMLElement | null) => {
+    if (typeof window === "undefined" || !el || window.innerWidth > 1024) return;
+    if (typeof el.scrollIntoView !== "function") return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+  };
 
   useEffect(() => {
     const t = setTimeout(() => setRaceSearch(raceSearchInput), 150);
@@ -118,6 +127,9 @@ export function Step2Race() {
       }));
     }
     setRaceTab(group.variants.length > 1 ? "subrace" : "base");
+    if (group.variants.length === 1 && typeof window !== "undefined") {
+      window.requestAnimationFrame(() => scrollOnMobileTo(inspectorRef.current));
+    }
   };
 
   const handleSelectSubrace = (raceId: string) => {
@@ -132,6 +144,9 @@ export function Step2Race() {
       raceToolChoice: "",
       tashaPicks: { plus2: "", plus1a: "", plus1b: "", plus1c: "" },
     }));
+    if (typeof window !== "undefined") {
+      window.requestAnimationFrame(() => scrollOnMobileTo(inspectorRef.current));
+    }
   };
 
   const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, current: "base" | "subrace") => {
@@ -190,6 +205,15 @@ export function Step2Race() {
 
     return (
       <div className="detail-box" data-race-inspector={selectedRace.id}>
+        <div className="mobile-inspector-actions">
+          <button
+            type="button"
+            className="btn btn-sm btn-secondary mobile-back-to-list"
+            onClick={() => scrollOnMobileTo(listTopRef.current)}
+          >
+            ↑ Voltar à lista
+          </button>
+        </div>
         <div className="card-top" style={{ marginBottom: isSubraceView ? "4px" : "8px" }}>
           <h3>{fullDisplay}</h3>
           <BookBadge source={selectedRace.source} extraClass="badge-gold" />
@@ -511,6 +535,21 @@ export function Step2Race() {
           </search>
         )}
 
+        <div ref={listTopRef} />
+        {selectedRace && (
+          <div className="mobile-inspector-jump">
+            <span className="mobile-inspector-jump-label">
+              Selecionada: <strong>{I.tRaceName(selectedRace)}</strong>
+            </span>
+            <button
+              type="button"
+              className="btn btn-sm btn-secondary"
+              onClick={() => scrollOnMobileTo(inspectorRef.current)}
+            >
+              Ver detalhes ↓
+            </button>
+          </div>
+        )}
         <div className="split-view">
           <div className="scroll-list">
             <div className="cards-grid" id="subrace-list">
@@ -576,7 +615,7 @@ export function Step2Race() {
               )}
             </div>
           </div>
-          <div>{renderInspector()}</div>
+          <div ref={inspectorRef}>{renderInspector()}</div>
         </div>
       </>
     );
@@ -610,6 +649,21 @@ export function Step2Race() {
         </select>
       </search>
 
+      <div ref={listTopRef} />
+      {selectedRace && (
+        <div className="mobile-inspector-jump">
+          <span className="mobile-inspector-jump-label">
+            Selecionada: <strong>{I.tRaceName(selectedRace)}</strong>
+          </span>
+          <button
+            type="button"
+            className="btn btn-sm btn-secondary"
+            onClick={() => scrollOnMobileTo(inspectorRef.current)}
+          >
+            Ver detalhes ↓
+          </button>
+        </div>
+      )}
       <div className="split-view">
         <div className="scroll-list">
           <div className="cards-grid" id="race-base-list">
@@ -673,7 +727,7 @@ export function Step2Race() {
             )}
           </div>
         </div>
-        <div>{renderInspector()}</div>
+        <div ref={inspectorRef}>{renderInspector()}</div>
       </div>
     </>
   );
