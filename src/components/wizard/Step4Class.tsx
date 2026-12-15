@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "../../context/AppContext";
 import * as R from "../../domain/rules";
 import * as S from "../../domain/state";
-import { normSearch } from "../../domain/wizardHelpers";
+import { normSearch, pickRandomItem } from "../../domain/wizardHelpers";
 import * as I from "../../i18n";
 import type { AbilityKey, CharacterClassEntry, DerivedClassInfo } from "../../types/dnd";
 import { AbilitySelect } from "../common/AbilitySelect";
@@ -31,6 +31,10 @@ export function Step4Class() {
   }, [featSearchInputs]);
 
   const classes = R.getData().classes;
+  const eligibleRandomClasses = useMemo(
+    () => classes.filter((c) => R.matchesSourceFilter(c, activeChar.sourceFilter)),
+    [classes, activeChar.sourceFilter]
+  );
   const derivedClasses = derived.classes;
   const allFeats = useMemo(
     () => R.getData().feats.filter((f) => R.matchesSourceFilter(f, activeChar.sourceFilter)),
@@ -82,6 +86,13 @@ export function Step4Class() {
     if (typeof window !== "undefined") {
       window.requestAnimationFrame(() => scrollOnMobileTo(classConfigRef.current));
     }
+  };
+
+  const handleRandomPrimaryClass = () => {
+    const picked = pickRandomItem(eligibleRandomClasses);
+    if (!picked) return;
+    handleSelectPrimaryClass(picked.id);
+    showToast(`Classe sorteada: ${I.tClassName(picked)}`);
   };
 
   const handleAddMulticlass = () => {
@@ -723,30 +734,56 @@ export function Step4Class() {
               </span>
             )}
           </label>
-          <select
-            id={dc.isPrimary ? "subclass-select" : `subclass-select-${selectedCls.id}`}
-            disabled={!scUnlocked}
-            value={rawEntry?.subclassId || ""}
-            onChange={(e) => {
-              const subclassId = e.target.value;
-              setChoiceSearchInputs({});
-              handleUpdateClassEntry(selectedCls.id, (entry) => ({
-                ...entry,
-                subclassId,
-                subclassChoices: {},
-              }));
-            }}
-          >
-            <option value="">
-              -- Selecione a Subclasse ({validSubclasses.length} disponíveis) --
-            </option>
-            {validSubclasses.map((sc) => (
-              <option key={sc.id} value={sc.id}>
-                {I.tSubclassName(sc)} ({sc.source})
-                {sc.homebrew ? " [HB]" : ""}
+          <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
+            <select
+              id={dc.isPrimary ? "subclass-select" : `subclass-select-${selectedCls.id}`}
+              disabled={!scUnlocked}
+              style={{ flex: "1 1 240px", minWidth: 0 }}
+              value={rawEntry?.subclassId || ""}
+              onChange={(e) => {
+                const subclassId = e.target.value;
+                setChoiceSearchInputs({});
+                handleUpdateClassEntry(selectedCls.id, (entry) => ({
+                  ...entry,
+                  subclassId,
+                  subclassChoices: {},
+                }));
+              }}
+            >
+              <option value="">
+                -- Selecione a Subclasse ({validSubclasses.length} disponíveis) --
               </option>
-            ))}
-          </select>
+              {validSubclasses.map((sc) => (
+                <option key={sc.id} value={sc.id}>
+                  {I.tSubclassName(sc)} ({sc.source})
+                  {sc.homebrew ? " [HB]" : ""}
+                </option>
+              ))}
+            </select>
+            {scUnlocked && (
+              <button
+                type="button"
+                id={dc.isPrimary ? "btn-random-subclass" : `btn-random-subclass-${selectedCls.id}`}
+                data-random-subclass={selectedCls.id}
+                className="btn btn-secondary btn-sm"
+                disabled={validSubclasses.length === 0}
+                aria-label={`Sortear subclasse para ${I.tClassName(selectedCls)}`}
+                onClick={() => {
+                  const picked = pickRandomItem(validSubclasses);
+                  if (!picked) return;
+                  setChoiceSearchInputs({});
+                  handleUpdateClassEntry(selectedCls.id, (entry) => ({
+                    ...entry,
+                    subclassId: picked.id,
+                    subclassChoices: {},
+                  }));
+                  showToast(`Subclasse sorteada: ${I.tSubclassName(picked)}`);
+                }}
+              >
+                🎲 Aleatória
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Subclass Choices Picker */}
@@ -1468,6 +1505,18 @@ export function Step4Class() {
           </button>
         </div>
       )}
+      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "12px" }}>
+        <button
+          type="button"
+          id="btn-random-class"
+          className="btn btn-secondary"
+          disabled={eligibleRandomClasses.length === 0}
+          aria-label="Sortear classe principal aleatoriamente"
+          onClick={handleRandomPrimaryClass}
+        >
+          🎲 Classe Aleatória
+        </button>
+      </div>
       <div className="cards-grid">
         {classes.map((c) => {
           const isPrimary = activeChar.classId === c.id;

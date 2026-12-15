@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "../../context/AppContext";
 import * as R from "../../domain/rules";
 import { getCharacterClasses } from "../../domain/state";
-import { normSearch } from "../../domain/wizardHelpers";
+import { normSearch, pickRandomItem } from "../../domain/wizardHelpers";
 import * as I from "../../i18n";
 import type { Background, Character } from "../../types/dnd";
 import { BookBadge } from "../common/BookBadge";
@@ -140,6 +140,13 @@ export function Step3Background() {
     }
   };
 
+  const handleRandomBackground = () => {
+    const picked = pickRandomItem(filtered);
+    if (!picked) return;
+    handleSelectBackground(picked);
+    showToast(`Antecedente sorteado: ${I.tBgName(picked)}`);
+  };
+
   return (
     <>
       <search className="filter-bar" aria-label="Filtrar antecedentes">
@@ -164,6 +171,16 @@ export function Step3Background() {
             </option>
           ))}
         </select>
+        <button
+          type="button"
+          id="btn-random-background"
+          className="btn btn-secondary"
+          disabled={filtered.length === 0}
+          aria-label="Sortear antecedente aleatoriamente"
+          onClick={handleRandomBackground}
+        >
+          🎲 Aleatório
+        </button>
       </search>
 
       <div ref={listTopRef} />

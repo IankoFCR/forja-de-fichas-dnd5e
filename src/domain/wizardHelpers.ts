@@ -377,3 +377,39 @@ export function formatRaceDisplayLabel(
   }
   return getCharacterRaceDisplay(char, R.getRaceById, emptyFallback);
 }
+
+/** Pick one item uniformly at random from a list (repeats allowed). */
+export function pickRandomItem<T>(items: readonly T[], rng: () => number = Math.random): T | null {
+  if (!items || items.length === 0) return null;
+  const raw = Math.floor(rng() * items.length);
+  const idx = Math.min(items.length - 1, Math.max(0, raw));
+  return items[idx] ?? null;
+}
+
+/**
+ * Pick a race with equal weight per base race group, then pick a random variant
+ * within that group. When `searchQuery` is provided and does not match the base
+ * race itself, restricts the variant pool to variants matching the search query.
+ */
+export function pickRandomRaceFromGroups(
+  groups: readonly RaceGroup[],
+  searchQuery = "",
+  rng: () => number = Math.random
+): { group: RaceGroup; race: Race } | null {
+  const nonEmpty = groups.filter((g) => g.variants.length > 0);
+  const group = pickRandomItem(nonEmpty, rng);
+  if (!group) return null;
+
+  const q = normSearch(searchQuery).trim();
+  let pool = group.variants;
+  if (q && !normSearch(group.displayName).includes(q) && !normSearch(group.key).includes(q)) {
+    const matching = group.variants.filter(
+      (v) => normSearch(v.name).includes(q) || normSearch(I.tRaceName(v)).includes(q)
+    );
+    if (matching.length > 0) pool = matching;
+  }
+
+  const race = pickRandomItem(pool, rng);
+  if (!race) return null;
+  return { group, race };
+}
