@@ -1458,6 +1458,11 @@ label.field-label {
   flex: 0 1 210px;
 }
 
+.filter-bar > button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
 .cards-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 245px), 1fr));
@@ -2837,7 +2842,8 @@ dialog.chars-dialog::backdrop {
   .topbar-actions .theme-popover {
     width: 100%;
   }
-  .filter-bar > select {
+  .filter-bar > select,
+  .filter-bar > button {
     flex: 1 1 100%;
   }
   .scroll-list {

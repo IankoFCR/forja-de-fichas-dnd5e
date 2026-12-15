@@ -18,14 +18,17 @@ import {
   groupRacesByBase,
   normSearch,
   partitionRaceTraits,
+  pickRandomItem,
+  pickRandomRaceFromGroups,
 } from "../../domain/wizardHelpers";
 import * as I from "../../i18n";
+import type { Race } from "../../types/dnd";
 import { BookBadge, BookTag } from "../common/BookBadge";
 import { AncestryCulturePanel } from "./AncestryCulturePanel";
 import { RaceChoicesSection } from "./RaceChoicesSection";
 
 export function Step2Race() {
-  const { activeChar, derived, updateActiveChar } = useApp();
+  const { activeChar, derived, updateActiveChar, showToast } = useApp();
 
   const [raceSearchInput, setRaceSearchInput] = useState("");
   const [raceSearch, setRaceSearch] = useState("");
@@ -147,6 +150,24 @@ export function Step2Race() {
     if (typeof window !== "undefined") {
       window.requestAnimationFrame(() => scrollOnMobileTo(inspectorRef.current));
     }
+  };
+
+  const handleRandomRace = () => {
+    const picked = pickRandomRaceFromGroups(filteredGroups, searchQ);
+    if (!picked) return;
+    setSelectedBaseRace(picked.group.key);
+    setSubraceFilter("ALL");
+    setSubraceSearchInput("");
+    setSubraceSearch("");
+    handleSelectSubrace(picked.race.id);
+    showToast(`Raça sorteada: ${I.tRaceName(picked.race)}`);
+  };
+
+  const handleRandomSubrace = (variants: Race[], baseKey: string) => {
+    const picked = pickRandomItem(variants);
+    if (!picked) return;
+    handleSelectSubrace(picked.id);
+    showToast(`Sub-raça sorteada: ${getSubraceLabel(picked, baseKey)}`);
   };
 
   const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, current: "base" | "subrace") => {
@@ -490,6 +511,16 @@ export function Step2Race() {
               {activeGroup.variants.length === 1 ? "opção" : "opções"}
             </span>
           </div>
+          <button
+            type="button"
+            id="btn-random-subrace"
+            className="btn btn-secondary btn-sm"
+            disabled={filteredVariants.length === 0}
+            aria-label={`Sortear sub-raça de ${activeGroup.displayName}`}
+            onClick={() => handleRandomSubrace(filteredVariants, activeGroup.key)}
+          >
+            🎲 Sortear Sub-raça
+          </button>
         </div>
 
         {ftdMissing && (
@@ -647,6 +678,16 @@ export function Step2Race() {
             </option>
           ))}
         </select>
+        <button
+          type="button"
+          id="btn-random-race"
+          className="btn btn-secondary"
+          disabled={filteredGroups.length === 0}
+          aria-label="Sortear raça aleatoriamente"
+          onClick={handleRandomRace}
+        >
+          🎲 Aleatório
+        </button>
       </search>
 
       <div ref={listTopRef} />
