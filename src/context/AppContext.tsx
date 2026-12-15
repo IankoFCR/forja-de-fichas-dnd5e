@@ -8,8 +8,11 @@ import React, {
   useRef,
 } from "react";
 import {
+  IS_OFFICIAL_ONLY,
+  detectMissingCatalogRefs,
   ensureItemsLoaded,
   ensureSpellsLoaded,
+  getData,
   isItemsLoaded,
   isSpellsLoaded,
   scheduleIdlePreload,
@@ -396,7 +399,21 @@ export function AppProvider({
             storeRef.current = nextStore;
             dispatch({ type: "SET_STORE", store: nextStore });
             persistStore(nextStore);
-            showToast(`Backup importado: ${importedChars.length} ficha(s) adicionada(s)!`);
+            const missingAll = IS_OFFICIAL_ONLY
+              ? Array.from(
+                  new Set(
+                    importedChars.flatMap((c) => detectMissingCatalogRefs(c, getData()))
+                  )
+                )
+              : [];
+            if (missingAll.length > 0) {
+              showToast(
+                `Backup importado (${importedChars.length} ficha(s)). Conteúdo ausente na edição oficial: ${missingAll.slice(0, 4).join(", ")}${missingAll.length > 4 ? "…" : ""}.`,
+                "error"
+              );
+            } else {
+              showToast(`Backup importado: ${importedChars.length} ficha(s) adicionada(s)!`);
+            }
           } else {
             const imported = S.normalizeCharacter({
               ...validated.characters[0],
@@ -412,7 +429,17 @@ export function AppProvider({
             dispatch({ type: "SET_STORE", store: nextStore });
             dispatch({ type: "SET_STEP", step: 10 });
             persistStore(nextStore);
-            showToast(`Ficha "${imported.name}" importada!`);
+            const missing = IS_OFFICIAL_ONLY
+              ? detectMissingCatalogRefs(imported, getData())
+              : [];
+            if (missing.length > 0) {
+              showToast(
+                `Ficha "${imported.name}" importada com aviso: conteúdo ausente na edição oficial (${missing.slice(0, 4).join(", ")}${missing.length > 4 ? "…" : ""}).`,
+                "error"
+              );
+            } else {
+              showToast(`Ficha "${imported.name}" importada!`);
+            }
           }
         } catch {
           showToast("Arquivo JSON inválido.", "error");

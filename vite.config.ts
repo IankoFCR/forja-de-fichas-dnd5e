@@ -15,6 +15,7 @@ const DATA_CATALOG_FILES = new Set([
   "feats.json",
   "items.json",
   "spells.json",
+  "materials.json",
 ]);
 
 const KNOWN_HOMEBREW_SOURCES = new Set([
