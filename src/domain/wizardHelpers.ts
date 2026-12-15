@@ -2,7 +2,7 @@ import * as I from "../i18n";
 import { getCharacterRaceDisplay } from "./ancestryCulture";
 import * as R from "./rules";
 import { getCharacterClasses } from "./state";
-import type { Character, DerivedCharacter, Race } from "../types/dnd";
+import type { Character, DerivedCharacter, Race, RaceTrait } from "../types/dnd";
 
 export interface WizardStepMeta {
   id: number;
@@ -158,6 +158,162 @@ export function formatRaceBonusesText(race: Race | null | undefined): string {
     parts.push(`+${info.choose.amount} em ${info.choose.count} atributo(s)`);
   }
   return parts.join(", ") || "Flexível";
+}
+
+const DESCRIPTIVE_SHEET_TRAIT_NAMES = new Set([
+  "age",
+  "alignment",
+  "size",
+  "language",
+  "languages",
+]);
+
+const CARD_SKIP_TRAIT_NAMES = new Set([
+  "age",
+  "alignment",
+  "size",
+  "language",
+  "languages",
+  "speed",
+  "trait",
+]);
+
+export function formatRaceLanguagesText(race: Race | null | undefined): string {
+  if (!race?.languages) return "";
+  const fixed = [...new Set((race.languages.fixed || []).filter(Boolean))].map((l) =>
+    I.tLanguage(l)
+  );
+  const choose = race.languages.choose || 0;
+  const parts: string[] = [];
+  if (fixed.length > 0) parts.push(fixed.join(", "));
+  if (choose > 0) {
+    parts.push(
+      I.isPt()
+        ? `+${choose} idioma${choose > 1 ? "s" : ""} à escolha`
+        : `+${choose} language${choose > 1 ? "s" : ""} of choice`
+    );
+  }
+  return parts.join(" ");
+}
+
+export function formatRaceSkillsText(race: Race | null | undefined): string {
+  if (!race?.skills) return "";
+  const parts: string[] = [];
+  const fixed = [...new Set((race.skills.fixed || []).map((s) => s.toLowerCase()))].map((key) => {
+    const def = R.SKILLS.find((s) => s.key === key);
+    return def ? (I.isPt() ? def.pt : def.en) : key;
+  });
+  if (fixed.length > 0) parts.push(fixed.join(", "));
+
+  for (const ch of race.skills.choices || []) {
+    const count = ch.count || 1;
+    if (ch.from === "any") {
+      parts.push(
+        I.isPt()
+          ? `${count} perícia${count > 1 ? "s" : ""} à escolha`
+          : `${count} skill${count > 1 ? "s" : ""} of choice`
+      );
+    } else if (Array.isArray(ch.from) && ch.from.length > 0) {
+      const names = ch.from.map((k) => {
+        const def = R.SKILLS.find((s) => s.key === k.toLowerCase());
+        return def ? (I.isPt() ? def.pt : def.en) : k;
+      });
+      parts.push(
+        I.isPt()
+          ? `${count} entre ${names.join(", ")}`
+          : `${count} from ${names.join(", ")}`
+      );
+    }
+  }
+  return parts.join(" • ");
+}
+
+export function formatRaceProficienciesText(race: Race | null | undefined): {
+  armor: string;
+  weapons: string;
+} {
+  return {
+    armor: I.tProfList(race?.armorProficiencies).join(", "),
+    weapons: I.tProfList(race?.weaponProficiencies).join(", "),
+  };
+}
+
+export function deduplicateRaceTraits(traits: RaceTrait[] | null | undefined): RaceTrait[] {
+  if (!Array.isArray(traits) || traits.length === 0) return [];
+  const seen = new Set<string>();
+  const out: RaceTrait[] = [];
+  for (const tr of traits) {
+    if (!tr || (!tr.name && !tr.text)) continue;
+    const key = `${String(tr.name || "").trim().toLowerCase()}\u0000${String(tr.text || "").trim()}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(tr);
+  }
+  return out;
+}
+
+export interface PartitionedRaceTraits {
+  allTraits: RaceTrait[];
+  baseTraits: RaceTrait[];
+  subraceTraits: RaceTrait[];
+  hasOriginSplit: boolean;
+}
+
+export function partitionRaceTraits(race: Race | null | undefined): PartitionedRaceTraits {
+  const allTraits = deduplicateRaceTraits(race?.traits);
+  const baseTraits = allTraits.filter((t) => t.origin === "base");
+  const subraceTraits = allTraits.filter((t) => t.origin === "subrace");
+  return {
+    allTraits,
+    baseTraits,
+    subraceTraits,
+    hasOriginSplit: baseTraits.length > 0 && subraceTraits.length > 0,
+  };
+}
+
+export function getSubraceCardHighlights(race: Race, maxItems = 3): {
+  names: string[];
+  extraCount: number;
+} {
+  const { subraceTraits, hasOriginSplit } = partitionRaceTraits(race);
+  if (!hasOriginSplit) return { names: [], extraCount: 0 };
+  const meaningful = subraceTraits.filter(
+    (t) => !CARD_SKIP_TRAIT_NAMES.has(String(t.name || "").trim().toLowerCase())
+  );
+  const translated = meaningful.map((t) => I.tRaceTrait(t).name).filter(Boolean);
+  return {
+    names: translated.slice(0, maxItems),
+    extraCount: Math.max(0, translated.length - maxItems),
+  };
+}
+
+export interface SheetRaceTraitEntry {
+  trait: RaceTrait;
+  originLabel: string;
+  isSubraceOrigin: boolean;
+}
+
+export function getSheetRaceTraits(race: Race | null | undefined): SheetRaceTraitEntry[] {
+  if (!race) return [];
+  const deduped = deduplicateRaceTraits(race.traits).filter(
+    (t) => !DESCRIPTIVE_SHEET_TRAIT_NAMES.has(String(t.name || "").trim().toLowerCase())
+  );
+  const baseDisplay = I.tRaceBaseName(race);
+  const subLabel = getSubraceLabel(race);
+  const hasDistinctSubLabel =
+    Boolean(subLabel) &&
+    subLabel !== "Padrão" &&
+    subLabel !== "Standard" &&
+    normSearch(subLabel) !== normSearch(baseDisplay);
+
+  return deduped.map((trait) => {
+    const isSubraceOrigin = trait.origin === "subrace" && hasDistinctSubLabel;
+    return {
+      trait,
+      originLabel: isSubraceOrigin ? subLabel : baseDisplay,
+      isSubraceOrigin,
+    };
+  });
 }
 
 export function formatClassesLabel(

@@ -8,11 +8,16 @@ import * as R from "../../domain/rules";
 import { createDefaultAncestryCultureConfig } from "../../domain/state";
 import {
   formatRaceBonusesText,
+  formatRaceLanguagesText,
+  formatRaceProficienciesText,
+  formatRaceSkillsText,
   getRaceBaseKey,
+  getSubraceCardHighlights,
   getSubraceCategory,
   getSubraceLabel,
   groupRacesByBase,
   normSearch,
+  partitionRaceTraits,
 } from "../../domain/wizardHelpers";
 import * as I from "../../i18n";
 import { BookBadge, BookTag } from "../common/BookBadge";
@@ -163,14 +168,45 @@ export function Step2Race() {
     const sizeBadgeText = hasSizeChoice
       ? I.tSize([derived.size])
       : I.tSize(selectedRace.size);
+    const fullDisplay = I.tRaceName(selectedRace);
+    const baseDisplay = I.tRaceBaseName(selectedRace);
+    const subraceLabel = getSubraceLabel(selectedRace);
+    const isSubraceView =
+      Boolean(subraceLabel) &&
+      subraceLabel !== "Padrão" &&
+      subraceLabel !== "Standard" &&
+      normSearch(fullDisplay) !== normSearch(baseDisplay);
+
+    const bonusesText = formatRaceBonusesText(selectedRace);
+    const languagesText = formatRaceLanguagesText(selectedRace);
+    const skillsText = formatRaceSkillsText(selectedRace);
+    const profsText = formatRaceProficienciesText(selectedRace);
+    const hasMetaSummary = Boolean(
+      languagesText || skillsText || profsText.armor || profsText.weapons
+    );
+
+    const { allTraits, baseTraits, subraceTraits, hasOriginSplit } =
+      partitionRaceTraits(selectedRace);
 
     return (
-      <div className="detail-box">
-        <div className="card-top" style={{ marginBottom: "8px" }}>
-          <h3>{I.tRaceName(selectedRace)}</h3>
+      <div className="detail-box" data-race-inspector={selectedRace.id}>
+        <div className="card-top" style={{ marginBottom: isSubraceView ? "4px" : "8px" }}>
+          <h3>{fullDisplay}</h3>
           <BookBadge source={selectedRace.source} extraClass="badge-gold" />
         </div>
-        <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginBottom: "12px" }}>
+        {isSubraceView && (
+          <div className="race-inspector-subtitle" data-race-origin-summary="true">
+            <span>
+              Raça base: <strong>{baseDisplay}</strong>
+            </span>
+            <span aria-hidden="true">•</span>
+            <span>
+              Sub-raça / Variante: <strong>{subraceLabel}</strong>
+            </span>
+          </div>
+        )}
+        <div className="race-inspector-badges">
+          <span className="badge badge-gold">Bônus: {bonusesText}</span>
           <span className="badge">Tamanho: {sizeBadgeText}</span>
           <span className="badge">Desloc.: {I.tSpeed(selectedRace.speedText)}</span>
           {selectedRace.darkvision > 0 && (
@@ -185,17 +221,87 @@ export function Step2Race() {
           )}
         </div>
 
+        {hasMetaSummary && (
+          <div className="race-summary-meta" data-race-summary-meta="true">
+            {languagesText && (
+              <div>
+                <strong>Idiomas:</strong> {languagesText}
+              </div>
+            )}
+            {skillsText && (
+              <div>
+                <strong>Perícias:</strong> {skillsText}
+              </div>
+            )}
+            {profsText.armor && (
+              <div>
+                <strong>Armaduras:</strong> {profsText.armor}
+              </div>
+            )}
+            {profsText.weapons && (
+              <div>
+                <strong>Armas:</strong> {profsText.weapons}
+              </div>
+            )}
+          </div>
+        )}
+
         <RaceChoicesSection selectedRace={selectedRace} />
 
-        {selectedRace.traits.map((tr, i) => {
-          const trOut = I.tRaceTrait(tr);
-          return (
-            <div className="trait-item" key={`${tr.name}-${i}`}>
-              <h4>{trOut.name}</h4>
-              <div className="trait-text">{trOut.text}</div>
-            </div>
-          );
-        })}
+        {hasOriginSplit ? (
+          <>
+            <section className="race-trait-group" data-trait-group="base">
+              <div className="race-trait-group-header">
+                <span className="race-trait-group-title">
+                  Traços da Raça Base{" "}
+                  <span className="muted">({baseDisplay})</span>
+                </span>
+                <span className="badge">{baseTraits.length}</span>
+              </div>
+              {baseTraits.map((tr, i) => {
+                const trOut = I.tRaceTrait(tr);
+                return (
+                  <div className="trait-item" key={`base-${tr.name}-${i}`}>
+                    <h4>{trOut.name}</h4>
+                    <div className="trait-text">{trOut.text}</div>
+                  </div>
+                );
+              })}
+            </section>
+
+            <section
+              className="race-trait-group race-trait-group-subrace"
+              data-trait-group="subrace"
+            >
+              <div className="race-trait-group-header">
+                <span className="race-trait-group-title">
+                  Traços da Sub-raça / Variante{" "}
+                  <span className="muted">({subraceLabel})</span>
+                </span>
+                <span className="badge badge-gold">{subraceTraits.length}</span>
+              </div>
+              {subraceTraits.map((tr, i) => {
+                const trOut = I.tRaceTrait(tr);
+                return (
+                  <div className="trait-item trait-item-subrace" key={`sub-${tr.name}-${i}`}>
+                    <h4>{trOut.name}</h4>
+                    <div className="trait-text">{trOut.text}</div>
+                  </div>
+                );
+              })}
+            </section>
+          </>
+        ) : (
+          allTraits.map((tr, i) => {
+            const trOut = I.tRaceTrait(tr);
+            return (
+              <div className="trait-item" key={`${tr.name}-${i}`}>
+                <h4>{trOut.name}</h4>
+                <div className="trait-text">{trOut.text}</div>
+              </div>
+            );
+          })
+        )}
       </div>
     );
   };
@@ -411,39 +517,62 @@ export function Step2Race() {
               {filteredVariants.length === 0 ? (
                 <p className="muted">Nenhuma sub-raça encontrada para esse filtro.</p>
               ) : (
-                filteredVariants.map((r) => (
-                  <button
-                    key={r.id}
-                    type="button"
-                    className={`select-card${activeChar.raceId === r.id ? " selected" : ""}`}
-                    aria-pressed={activeChar.raceId === r.id}
-                    data-select-race={r.id}
-                    onClick={() => handleSelectSubrace(r.id)}
-                  >
-                    <div className="card-top">
-                      <div className="card-title">{getSubraceLabel(r, activeGroup.key)}</div>
-                      <BookBadge
-                        source={r.source}
-                        extraClass={r.source === "PHB" ? "badge-gold" : ""}
-                      />
-                    </div>
-                    <div className="card-meta">
-                      <div>
-                        <strong>Bônus:</strong> {formatRaceBonusesText(r)}
+                filteredVariants.map((r) => {
+                  const highlights = getSubraceCardHighlights(r, 3);
+                  const langSummary = formatRaceLanguagesText(r);
+                  const profsSummary = formatRaceProficienciesText(r);
+                  const profParts = [profsSummary.armor, profsSummary.weapons].filter(Boolean);
+                  return (
+                    <button
+                      key={r.id}
+                      type="button"
+                      className={`select-card${activeChar.raceId === r.id ? " selected" : ""}`}
+                      aria-pressed={activeChar.raceId === r.id}
+                      data-select-race={r.id}
+                      onClick={() => handleSelectSubrace(r.id)}
+                    >
+                      <div className="card-top">
+                        <div className="card-title">{getSubraceLabel(r, activeGroup.key)}</div>
+                        <BookBadge
+                          source={r.source}
+                          extraClass={r.source === "PHB" ? "badge-gold" : ""}
+                        />
                       </div>
-                      <div>
-                        <strong>Desloc.:</strong> {I.tSpeed(r.speedText)}{" "}
-                        {r.darkvision > 0 && `• VE ${I.tSpeedNum(r.darkvision)}`}
-                      </div>
-                      {r.resist?.length > 0 && (
+                      <div className="card-meta">
                         <div>
-                          <strong>Resist.:</strong>{" "}
-                          {r.resist.map((res) => I.tResistance(res)).join(", ")}
+                          <strong>Bônus:</strong> {formatRaceBonusesText(r)}
                         </div>
-                      )}
-                    </div>
-                  </button>
-                ))
+                        <div>
+                          <strong>Desloc.:</strong> {I.tSpeed(r.speedText)}{" "}
+                          {r.darkvision > 0 && `• VE ${I.tSpeedNum(r.darkvision)}`}
+                        </div>
+                        {r.resist?.length > 0 && (
+                          <div>
+                            <strong>Resist.:</strong>{" "}
+                            {r.resist.map((res) => I.tResistance(res)).join(", ")}
+                          </div>
+                        )}
+                        {langSummary && (
+                          <div>
+                            <strong>Idiomas:</strong> {langSummary}
+                          </div>
+                        )}
+                        {profParts.length > 0 && (
+                          <div>
+                            <strong>Prof.:</strong> {profParts.join(" • ")}
+                          </div>
+                        )}
+                        {highlights.names.length > 0 && (
+                          <div className="subrace-card-traits">
+                            <strong>Sub-raça:</strong>{" "}
+                            {highlights.names.join(", ")}
+                            {highlights.extraCount > 0 ? ` +${highlights.extraCount}` : ""}
+                          </div>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })
               )}
             </div>
           </div>
