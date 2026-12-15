@@ -6,7 +6,13 @@ import { WizardStepContent } from "../src/components/wizard/WizardContainer";
 import { AppProvider } from "../src/context/AppContext";
 import { buildCharacterMarkdown } from "../src/domain/markdown";
 import * as R from "../src/domain/rules";
-import { formatRaceBonusesText, normSearch } from "../src/domain/wizardHelpers";
+import {
+  formatRaceBonusesText,
+  formatRaceLanguagesText,
+  getSheetRaceTraits,
+  normSearch,
+  partitionRaceTraits,
+} from "../src/domain/wizardHelpers";
 import { createDefaultCharacter, normalizeCharacter } from "../src/domain/state";
 import * as I from "../src/i18n";
 import type { Character, EquipmentItem } from "../src/types/dnd";
@@ -362,5 +368,178 @@ describe("Escolhas Raciais (Talento, Tamanho, Truque e Ferramenta)", () => {
     expect(salaDerived.abilities.con.total).toBe(16);
     expect(salaDerived.abilities.cha.total).toBe(16);
     expect(salaDerived.resistances).toContain("fire");
+  });
+
+  it("Integridade de sub-raças: dados completos da raça base + sub-raça, origin, idiomas VRGR, _copy._mod e proficiências", () => {
+    const allRaces = R.getData().races;
+    expect(allRaces.length).toBeGreaterThanOrEqual(230);
+
+    // 1. Nenhuma raça/sub-raça possui nomes de traços duplicados nem idiomas vazios fora dos templates DMG de monstros
+    const allowedEmptyLangIds = new Set(["gnoll__dmg", "skeleton__dmg", "zombie__dmg"]);
+    for (const r of allRaces) {
+      const traitNames = r.traits.map((t) => t.name.toLowerCase());
+      expect(new Set(traitNames).size, `Traços duplicados em ${r.id}`).toBe(traitNames.length);
+      if (!allowedEmptyLangIds.has(r.id)) {
+        const hasLang = (r.languages?.fixed?.length || 0) > 0 || (r.languages?.choose || 0) > 0;
+        expect(hasLang, `Idiomas vazios em ${r.id}`).toBe(true);
+      }
+    }
+
+    // 2. Sub-raças PHB preservam traços base + sub-raça com origin e proficiências estruturadas
+    const mountainDwarf = R.getRaceById("dwarf-mountain__phb")!;
+    const mdPart = partitionRaceTraits(mountainDwarf);
+    expect(mdPart.hasOriginSplit).toBe(true);
+    expect(mdPart.baseTraits.some((t) => t.name === "Dwarven Resilience")).toBe(true);
+    expect(mdPart.subraceTraits.some((t) => t.name === "Dwarven Armor Training")).toBe(true);
+    expect(mountainDwarf.armorProficiencies).toEqual(expect.arrayContaining(["light", "medium"]));
+    expect(mountainDwarf.weaponProficiencies).toEqual(
+      expect.arrayContaining(["battleaxe", "handaxe", "light hammer", "warhammer"])
+    );
+
+    const wizMountainDwarf = createDefaultCharacter({
+      name: "Bruenor",
+      raceId: mountainDwarf.id,
+      classId: "wizard__phb",
+      level: 1,
+    });
+    const derivedMd = R.computeDerived(wizMountainDwarf);
+    expect(derivedMd.armorProficiencies).toEqual(expect.arrayContaining(["light", "medium"]));
+    expect(derivedMd.weaponProficiencies).toEqual(expect.arrayContaining(["warhammer"]));
+
+    // 3. Sub-raças MTF (Duergar, Tiefling Zariel) sobrescrevem apenas os traços substituídos sem perder os herdados
+    const duergar = R.getRaceById("dwarf-duergar__mtf")!;
+    const duergarPart = partitionRaceTraits(duergar);
+    expect(duergarPart.hasOriginSplit).toBe(true);
+    expect(duergarPart.baseTraits.some((t) => t.name === "Stonecunning")).toBe(true);
+    expect(duergarPart.subraceTraits.some((t) => t.name === "Superior Darkvision")).toBe(true);
+    expect(duergarPart.subraceTraits.some((t) => t.name === "Duergar Resilience")).toBe(true);
+    expect(duergar.traits.some((t) => t.name === "Darkvision")).toBe(false);
+    expect(duergar.traits.some((t) => t.name === "Dwarven Resilience")).toBe(false);
+
+    const zariel = R.getRaceById("tiefling-zariel__mtf")!;
+    const zarielPart = partitionRaceTraits(zariel);
+    expect(zarielPart.hasOriginSplit).toBe(true);
+    expect(zarielPart.baseTraits.some((t) => t.name === "Hellish Resistance")).toBe(true);
+    expect(zarielPart.subraceTraits.some((t) => t.name === "Legacy of Avernus")).toBe(true);
+    expect(zariel.traits.some((t) => t.name === "Infernal Legacy")).toBe(false);
+
+    // 4. FTD Dragonborn e MPMM (lineage VRGR) têm idiomas completos + split base/subrace
+    const chromaticBlack = R.getRaceById("dragonborn-chromatic-black__ftd")!;
+    expect(chromaticBlack.languages).toEqual({ fixed: ["Common"], choose: 1 });
+    expect(chromaticBlack.resist).toEqual(["acid"]);
+    const cbPart = partitionRaceTraits(chromaticBlack);
+    expect(cbPart.hasOriginSplit).toBe(true);
+    expect(cbPart.baseTraits.map((t) => t.name)).toContain("Chromatic Warding");
+    expect(cbPart.subraceTraits.map((t) => t.name)).toEqual(
+      expect.arrayContaining(["Breath Weapon", "Draconic Resistance"])
+    );
+
+    const airGenasi = R.getRaceById("genasi-air__mpmm")!;
+    expect(airGenasi.languages).toEqual({ fixed: ["Common"], choose: 1 });
+    expect(partitionRaceTraits(airGenasi).hasOriginSplit).toBe(true);
+
+    // 5. SCAG _versions aplicam weaponProficiencies somente nas variantes corretas
+    const halfElfWeapon = R.getRaceById(
+      "half-elf-variant-moon-elf-or-sun-elf-descent-elf-weapon-training__scag"
+    )!;
+    const halfElfCantrip = R.getRaceById(
+      "half-elf-variant-moon-elf-or-sun-elf-descent-cantrip__scag"
+    )!;
+    expect(halfElfWeapon.weaponProficiencies).toEqual(
+      expect.arrayContaining(["longsword", "shortsword", "shortbow", "longbow"])
+    );
+    expect(halfElfCantrip.weaponProficiencies).toBeUndefined();
+
+    // 6. _copy._mod aplicado corretamente (Orc EGW e Centaur MOT)
+    const orcEgw = R.getRaceById("orc__egw")!;
+    const primalIntuition = orcEgw.traits.find((t) => t.name === "Primal Intuition")!;
+    expect(primalIntuition.text).toContain("Animal Handling");
+    expect(primalIntuition.text).toContain("Medicine");
+
+    const centaurMot = R.getRaceById("centaur__mot")!;
+    const centaurLangTrait = centaurMot.traits.find((t) => t.name === "Languages")!;
+    expect(centaurLangTrait.text).toContain("Common and Sylvan");
+
+    // 7. Homebrews com sub-raças (DMTuz Amphibian e Xyleff Omnimorfo/Petralith)
+    const salamander = R.getRaceById("amphibian-salamander__dmtuz")!;
+    const salaPart = partitionRaceTraits(salamander);
+    expect(salaPart.hasOriginSplit).toBe(true);
+    expect(salaPart.baseTraits.map((t) => t.name)).toContain("Amphibious");
+    expect(salaPart.subraceTraits.map((t) => t.name)).toEqual(
+      expect.arrayContaining(["Fire Dependency", "Greater Fire Resistance", "Salamander Oil"])
+    );
+    expect(salamander.traits.some((t) => t.name === "Water Dependency")).toBe(false);
+
+    const aromorfo = R.getRaceById("omnimorfo-aromorfo__xyleff")!;
+    expect(partitionRaceTraits(aromorfo).hasOriginSplit).toBe(true);
+    expect(aromorfo.speedText).toContain("fly 15 ft.");
+  });
+
+  it("Etapa 2, Ficha Final e Markdown diferenciam traços da Raça Base vs Sub-raça sem duplicações", () => {
+    I.setLang("pt");
+
+    // Alto Elfo: traços agrupados na Etapa 2, origem real na Ficha Final e no Markdown
+    const highElf = R.getRaceById("elf-high__phb")!;
+    const elfChar = createDefaultCharacter({
+      name: "Aelar",
+      raceId: highElf.id,
+      classId: "wizard__phb",
+      level: 1,
+    });
+    const step2Elf = renderStepHtml(elfChar, 2);
+    expect(step2Elf).toContain('data-trait-group="base"');
+    expect(step2Elf).toContain('data-trait-group="subrace"');
+    expect(step2Elf).toContain("Traços da Raça Base");
+    expect(step2Elf).toContain("Traços da Sub-raça / Variante");
+    expect(step2Elf).toContain('data-race-summary-meta="true"');
+    expect(step2Elf).toContain(formatRaceLanguagesText(highElf));
+    expect(step2Elf).toContain("Espada Longa");
+
+    const sheetElf = renderSheetHtml(elfChar);
+    expect(sheetElf).toContain('data-race-trait-origin="base"');
+    expect(sheetElf).toContain('data-race-trait-origin="subrace"');
+    expect(sheetElf).toContain("Visão no Escuro <span class=\"muted\">(Elfo)</span>");
+    expect(sheetElf).toContain("Truque <span class=\"muted\">(Alto Elfo)</span>");
+    expect(sheetElf).not.toContain("<h4>Idiomas");
+
+    const mdElf = buildCharacterMarkdown(elfChar, R.computeDerived(elfChar));
+    expect(mdElf).toContain("**Visão no Escuro** *(Elfo)*:");
+    expect(mdElf).toContain("**Truque** *(Alto Elfo)*:");
+    expect(mdElf).not.toContain("**Idiomas**");
+
+    // Draconato Cromático (FTD): idiomas, resistências e origem base vs variante
+    const chromaticChar = createDefaultCharacter({
+      name: "Rhogar",
+      raceId: "dragonborn-chromatic-black__ftd",
+      classId: "fighter__phb",
+      level: 1,
+    });
+    const step2Db = renderStepHtml(chromaticChar, 2);
+    expect(step2Db).toContain('data-trait-group="base"');
+    expect(step2Db).toContain('data-trait-group="subrace"');
+    expect(step2Db).toContain("Comum +1 idioma à escolha");
+
+    const sheetDb = renderSheetHtml(chromaticChar);
+    expect(sheetDb).toContain("Comum");
+    expect(sheetDb).toContain('data-race-trait-origin="base"');
+    expect(sheetDb).toContain('data-race-trait-origin="subrace"');
+
+    // Raça sem sub-raça (Humano PHB): não divide em seções base/sub-raça
+    const humanChar = createDefaultCharacter({
+      name: "Alden",
+      raceId: "human__phb",
+      classId: "fighter__phb",
+    });
+    const step2Human = renderStepHtml(humanChar, 2);
+    expect(step2Human).not.toContain('data-trait-group="subrace"');
+
+    // getSheetRaceTraits deduplica e remove traços descritivos de cabeçalho
+    const salaEntries = getSheetRaceTraits(R.getRaceById("amphibian-salamander__dmtuz"));
+    const salaNames = salaEntries.map((e) => e.trait.name);
+    expect(salaNames).not.toContain("Size");
+    expect(salaNames).not.toContain("Languages");
+    expect(salaNames).not.toContain("Water Dependency");
+    expect(salaNames).toContain("Amphibious");
+    expect(salaNames).toContain("Fire Dependency");
   });
 });
