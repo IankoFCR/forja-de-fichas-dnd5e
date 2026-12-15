@@ -23,6 +23,7 @@ import type {
   Feat,
   HitDiePool,
   Item,
+  MaterialCategory,
   MulticlassPrereqCheck,
   Race,
   ResolvedClassChoice,
@@ -30,6 +31,7 @@ import type {
   RollPoolEntry,
   SaveInfo,
   SkillDefinition,
+  SpecialMaterial,
   Spell,
   SpellcastingCasterInfo,
   SpellcastingInfo,
@@ -662,6 +664,7 @@ const catalogCache = {
     feats: null as Feat[] | null,
     items: null as Item[] | null,
     spells: null as Spell[] | null,
+    materials: null as SpecialMaterial[] | null,
   },
   racesById: new Map<string, Race>(),
   classesById: new Map<string, ClassDef>(),
@@ -672,6 +675,7 @@ const catalogCache = {
   nonMagicalItems: [] as Item[],
   startingGearMatchers: [] as StartingGearMatcher[],
   spellsById: new Map<string, Spell>(),
+  materialsById: new Map<string, SpecialMaterial>(),
 };
 
 function buildIdMap<T extends { id?: string }>(list: T[]): Map<string, T> {
@@ -707,6 +711,10 @@ function ensureCatalogIndexes() {
   if (refs.spells !== data.spells) {
     refs.spells = data.spells;
     catalogCache.spellsById = buildIdMap(data.spells);
+  }
+  if (refs.materials !== data.materials) {
+    refs.materials = data.materials;
+    catalogCache.materialsById = buildIdMap(data.materials || []);
   }
   if (refs.items !== data.items) {
     refs.items = data.items;
@@ -1028,6 +1036,279 @@ export function getItemByName(name: string | null | undefined): Item | null {
 export function getSpellById(id: string | null | undefined): Spell | null {
   if (!id) return null;
   return ensureCatalogIndexes().spellsById.get(id) || null;
+}
+
+export const MAX_ITEM_MATERIALS = 4;
+
+export const MATERIAL_CATEGORY_LABELS: Record<MaterialCategory, string> = {
+  metal: "Metais",
+  vegetal: "Vegetais",
+  geologico: "Geológicos",
+  organico: "Orgânicos",
+};
+
+const HARDNESS_ORDER: Record<string, number> = {
+  d4: 1,
+  d6: 2,
+  d8: 3,
+  d10: 4,
+  d20: 5,
+  d100: 6,
+  "∞": 7,
+};
+
+export function getMaterialById(id: string | null | undefined): SpecialMaterial | null {
+  if (!id) return null;
+  return ensureCatalogIndexes().materialsById.get(id) || null;
+}
+
+export function getAvailableMaterials(
+  sourceFilter: Character["sourceFilter"] = "ALL"
+): SpecialMaterial[] {
+  const list = getData().materials || [];
+  return list.filter((m) => matchesSourceFilter(m, sourceFilter));
+}
+
+export function getItemMaterialIds(
+  item: Pick<EquipmentItem, "materialIds" | "materialId"> | null | undefined
+): string[] {
+  if (!item) return [];
+  const raw: string[] = [];
+  if (Array.isArray(item.materialIds)) {
+    for (const id of item.materialIds) {
+      if (typeof id === "string" && id.trim()) raw.push(id.trim());
+    }
+  }
+  if (typeof item.materialId === "string" && item.materialId.trim()) {
+    raw.push(item.materialId.trim());
+  }
+  return Array.from(new Set(raw)).slice(0, MAX_ITEM_MATERIALS);
+}
+
+export function getItemMaterials(
+  item: Pick<EquipmentItem, "materialIds" | "materialId"> | null | undefined,
+  sourceFilter?: Character["sourceFilter"]
+): SpecialMaterial[] {
+  const ids = getItemMaterialIds(item);
+  if (ids.length === 0) return [];
+  const resolved: SpecialMaterial[] = [];
+  for (const id of ids) {
+    const mat = getMaterialById(id);
+    if (!mat) continue;
+    if (sourceFilter !== undefined && !matchesSourceFilter(mat, sourceFilter)) continue;
+    resolved.push(mat);
+  }
+  return resolved;
+}
+
+export interface ResolvedItemMaterialEffects {
+  materials: SpecialMaterial[];
+  modifier: number;
+  hardness: string;
+  costMultiplier: number;
+  weightMultiplier: number;
+  isTierSS: boolean;
+  extraDamageParts: { dice: string; type: string }[];
+  addedProperties: string[];
+  addedMasteries: string[];
+  removesStrReq: boolean;
+  strReqBonus: number;
+  removesStealthDisadvantage: boolean;
+  resistances: string[];
+  immunities: string[];
+  effectSummaries: string[];
+}
+
+export function resolveItemMaterialEffects(
+  item: Pick<EquipmentItem, "category" | "type" | "armorType" | "materialIds" | "materialId"> | null | undefined,
+  sourceFilter?: Character["sourceFilter"]
+): ResolvedItemMaterialEffects | null {
+  if (!item) return null;
+  const materials = getItemMaterials(item, sourceFilter);
+  if (materials.length === 0) return null;
+
+  const isShield = item.category === "armor" && item.armorType === "S";
+  const isArmor = item.category === "armor" && item.armorType !== "S";
+  const isWeapon = item.category === "weapon";
+  const typeUp = String(item.type || "").toUpperCase();
+  const isAmmo = typeUp === "A" || typeUp === "AF";
+  const isFocus = typeUp.includes("SCF") || item.category === "focus";
+
+  let modifier = materials[0].modifier;
+  let hardness = materials[0].hardness;
+  let costMultiplier = 0;
+  let weightMultiplier = 1;
+  let tierSCount = 0;
+
+  for (const m of materials) {
+    if (m.modifier > modifier) modifier = m.modifier;
+    if ((HARDNESS_ORDER[m.hardness] || 0) > (HARDNESS_ORDER[hardness] || 0)) {
+      hardness = m.hardness;
+    }
+    costMultiplier += m.costMultiplier;
+    if (typeof m.weightMultiplier === "number" && m.weightMultiplier > 0) {
+      weightMultiplier *= m.weightMultiplier;
+    }
+    if (m.tier === "S") tierSCount += 1;
+  }
+
+  const isTierSS = tierSCount >= 2;
+  const extraDamageParts: { dice: string; type: string }[] = [];
+  const addedProperties: string[] = [];
+  const addedMasteries: string[] = [];
+  let removesStrReq = false;
+  let strReqBonus = 0;
+  let removesStealthDisadvantage = false;
+  const resistances: string[] = [];
+  const immunities: string[] = [];
+  const effectSummaries: string[] = [];
+
+  let usedTierSSPrimary = 0;
+  for (const m of materials) {
+    let allowCategoryEffects = true;
+    if (isTierSS) {
+      if (m.tier === "S" && usedTierSSPrimary < 2) {
+        usedTierSSPrimary += 1;
+      } else {
+        allowCategoryEffects = false;
+      }
+    }
+
+    if (m.generalEffects) {
+      effectSummaries.push(`${m.name}: ${m.generalEffects}`);
+    }
+
+    if (!allowCategoryEffects) {
+      if (m.isLiving && !m.generalEffects) {
+        effectSummaries.push(`${m.name}: ${m.description}`);
+      }
+      continue;
+    }
+
+    const catEff = isWeapon
+      ? m.weaponEffects
+      : isShield
+        ? m.shieldEffects
+        : isArmor
+          ? m.armorEffects
+          : isAmmo
+            ? m.ammoEffects
+            : isFocus
+              ? m.focusEffects
+              : undefined;
+
+    if (!catEff) continue;
+    if (catEff.extraDamageDice && catEff.extraDamageType) {
+      extraDamageParts.push({ dice: catEff.extraDamageDice, type: catEff.extraDamageType });
+    }
+    if (catEff.addedProperties?.length) {
+      for (const p of catEff.addedProperties) {
+        if (!addedProperties.includes(p)) addedProperties.push(p);
+      }
+    }
+    if (catEff.addedMastery && !addedMasteries.includes(catEff.addedMastery)) {
+      addedMasteries.push(catEff.addedMastery);
+    }
+    if (catEff.removesStrReq) removesStrReq = true;
+    if (typeof catEff.strReqBonus === "number") strReqBonus += catEff.strReqBonus;
+    if (catEff.removesStealthDisadvantage) removesStealthDisadvantage = true;
+    if (catEff.resistances?.length) {
+      for (const r of catEff.resistances) {
+        if (!resistances.includes(r)) resistances.push(r);
+      }
+    }
+    if (catEff.immunities?.length) {
+      for (const im of catEff.immunities) {
+        if (!immunities.includes(im)) immunities.push(im);
+      }
+    }
+    if (catEff.summary) {
+      effectSummaries.push(`${m.name}: ${catEff.summary}`);
+    }
+  }
+
+  return {
+    materials,
+    modifier,
+    hardness,
+    costMultiplier,
+    weightMultiplier,
+    isTierSS,
+    extraDamageParts,
+    addedProperties,
+    addedMasteries,
+    removesStrReq,
+    strReqBonus,
+    removesStealthDisadvantage,
+    resistances,
+    immunities,
+    effectSummaries,
+  };
+}
+
+export function getEffectiveItemWeightLb(
+  item: EquipmentItem,
+  sourceFilter?: Character["sourceFilter"]
+): number {
+  const base = parseItemWeightLb(item.weight);
+  const eff = resolveItemMaterialEffects(item, sourceFilter);
+  if (!eff) return base;
+  return Math.round(base * eff.weightMultiplier * 100) / 100;
+}
+
+export function getEffectiveItemStrengthReq(
+  item: EquipmentItem,
+  sourceFilter?: Character["sourceFilter"]
+): number | null {
+  const rawNum = Number(item.strength);
+  const baseReq = Number.isFinite(rawNum) && rawNum > 0 ? rawNum : null;
+  const eff = resolveItemMaterialEffects(item, sourceFilter);
+  if (!eff) return baseReq;
+  if (eff.removesStrReq) return null;
+  if (eff.strReqBonus > 0) {
+    return (baseReq ?? 11) + eff.strReqBonus;
+  }
+  return baseReq;
+}
+
+export function getEffectiveItemStealthDisadvantage(
+  item: EquipmentItem,
+  sourceFilter?: Character["sourceFilter"]
+): boolean {
+  const base = Boolean(item.stealth);
+  if (!base) return false;
+  const eff = resolveItemMaterialEffects(item, sourceFilter);
+  if (eff?.removesStealthDisadvantage) return false;
+  return true;
+}
+
+export function getEffectiveItemProperties(
+  item: EquipmentItem,
+  sourceFilter?: Character["sourceFilter"]
+): string[] {
+  const base = Array.isArray(item.properties) ? [...item.properties] : [];
+  const eff = resolveItemMaterialEffects(item, sourceFilter);
+  if (!eff) return base;
+  for (const p of eff.addedProperties) {
+    if (!base.some((bp) => bp.toLowerCase() === p.toLowerCase())) {
+      base.push(p);
+    }
+  }
+  return base;
+}
+
+export function getMaterialAdjustedCostCp(
+  baseCostCp: number | null,
+  materials: SpecialMaterial[]
+): number | null {
+  if (baseCostCp === null || !Number.isFinite(baseCostCp)) return null;
+  if (!materials.length) return baseCostCp;
+  const mult = materials.reduce((sum, m) => sum + (m.costMultiplier || 1), 0);
+  return Math.max(0, Math.round(baseCostCp * mult));
+}
+
+export function formatMaterialNamesLabel(materials: SpecialMaterial[]): string {
+  return materials.map((m) => m.name).join(" + ");
 }
 
 export function getPointBuySpent(abilities: Partial<AbilityScores>): number {
@@ -1647,7 +1928,8 @@ function computeArmorClass(
     let best = 0;
     for (const arm of equippedArmor) {
       const acVal = Number(arm.ac || 10);
-      const magicBonus = getArmorMagicBonus(arm);
+      const matEff = resolveItemMaterialEffects(arm, char.sourceFilter);
+      const magicBonus = matEff ? matEff.modifier : getArmorMagicBonus(arm);
       let candidate = acVal;
       if (arm.armorType === "LA") candidate = acVal + dex;
       else if (arm.armorType === "MA") candidate = acVal + Math.min(2, dex);
@@ -1679,9 +1961,12 @@ function computeArmorClass(
   }
 
   if (hasShield) {
-    let bestShieldBonus = 2;
+    let bestShieldBonus = 0;
     for (const sh of equippedShields) {
-      bestShieldBonus = Math.max(bestShieldBonus, 2 + getArmorMagicBonus(sh));
+      const baseShield = typeof sh.ac === "number" && sh.ac > 0 ? sh.ac : 2;
+      const matEff = resolveItemMaterialEffects(sh, char.sourceFilter);
+      const shieldBonus = matEff ? matEff.modifier : getArmorMagicBonus(sh);
+      bestShieldBonus = Math.max(bestShieldBonus, baseShield + shieldBonus);
     }
     baseAc += bestShieldBonus;
   }
@@ -2473,7 +2758,8 @@ function computeWeaponAttack(
   }
 
   const prof = isWeaponProficient(weapon, cls, extra);
-  const magicBonus = getWeaponMagicBonus(weapon);
+  const matEff = resolveItemMaterialEffects(weapon, extra.char?.sourceFilter);
+  const magicBonus = matEff ? matEff.modifier : getWeaponMagicBonus(weapon);
   const activeStyles = getActiveFightingStyles(extra.resolvedClasses);
   const archeryBonus = activeStyles.has("archery") && isRanged ? 2 : 0;
 
@@ -2507,7 +2793,10 @@ function computeWeaponAttack(
   if (dmg1) {
     const basePart = `${dmg1}${dmgModStr}`;
     const versatilePart = dmg2 ? ` (2M: ${dmg2}${versatileDmgModStr})` : "";
-    dmgStr = `${basePart}${versatilePart} ${weapon.dmgType || ""}`.trim();
+    const extraMatDmg = matEff?.extraDamageParts.length
+      ? ` ${matEff.extraDamageParts.map((p) => `${p.dice} ${p.type}`).join(" ")}`
+      : "";
+    dmgStr = `${basePart}${versatilePart} ${weapon.dmgType || ""}${extraMatDmg}`.trim();
   }
 
   return {
@@ -2920,7 +3209,7 @@ export function computeEncumbrance(
 ) {
   let itemsWeightLb = 0;
   for (const item of char.equipment || []) {
-    const w = parseItemWeightLb(item.weight);
+    const w = getEffectiveItemWeightLb(item, char.sourceFilter);
     const qty = Math.max(1, Number(item.qty) || 1);
     itemsWeightLb += w * qty;
   }
@@ -3053,7 +3342,12 @@ export function computeDerived(char: Character): DerivedCharacter {
   }
 
   const darkvision = Math.max(race?.darkvision || 0, choiceEffects.darkvision);
-  const resistances = [...new Set([...(race?.resist || []), ...choiceEffects.resistances])];
+  const armorMatResistances = (char.equipment || [])
+    .filter((e) => e.equipped && e.category === "armor" && e.armorType !== "S")
+    .flatMap((arm) => resolveItemMaterialEffects(arm, char.sourceFilter)?.resistances || []);
+  const resistances = [
+    ...new Set([...(race?.resist || []), ...choiceEffects.resistances, ...armorMatResistances]),
+  ];
 
   const saves = {} as Record<AbilityKey, SaveInfo>;
   const classSaves = new Set((cls?.savingThrows || []).map((s) => s.toLowerCase()));
@@ -3109,7 +3403,15 @@ export function computeDerived(char: Character): DerivedCharacter {
     .filter((e) => e.category === "weapon")
     .map((w) => {
       const catalogItem = getItemById(w.id) || getItemByName(w.name);
-      const masteryName = w.mastery || catalogItem?.mastery || "";
+      const matEff = resolveItemMaterialEffects(w, char.sourceFilter);
+      const baseMastery = w.mastery || catalogItem?.mastery || "";
+      const allMasteries = [
+        ...(baseMastery ? [baseMastery] : []),
+        ...(matEff?.addedMasteries || []).filter(
+          (am) => am.toLowerCase() !== baseMastery.toLowerCase()
+        ),
+      ];
+      const masteryName = allMasteries.join(", ");
       const masteryActive = masterySet.has(w.id) || masteryNameSet.has((w.name || "").toLowerCase());
       return {
         ...w,

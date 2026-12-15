@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { buildCharacterMarkdown } from "../src/domain/markdown";
 import * as R from "../src/domain/rules";
-import { createDefaultCharacter } from "../src/domain/state";
+import { createDefaultCharacter, normalizeCharacter } from "../src/domain/state";
 import type { AbilityBreakdown, AbilityKey } from "../src/types/dnd";
 import { ensureTestCatalogs } from "./setup";
 
@@ -476,6 +477,175 @@ describe("DND_RULES - Moedas, Equipamento e Maestria de Armas", () => {
       expect(R.parseFlexiblePriceCp("0")).toBeNull();
       expect(R.parseFlexiblePriceCp("abc")).toBeNull();
       expect(R.parseFlexiblePriceCp("")).toBeNull();
+    });
+  });
+
+  describe("Materiais Especiais (Xyleff)", () => {
+    it("carrega os 68 materiais do Xyleff e respeita sourceFilter", () => {
+      const allMats = R.getAvailableMaterials("ALL");
+      expect(allMats.length).toBe(68);
+      expect(R.getAvailableMaterials(["Xyleff"]).length).toBe(68);
+      expect(R.getAvailableMaterials(["PHB"]).length).toBe(0);
+    });
+
+    it("aplica modificador, dano extra, maestria, peso e preço em armas", () => {
+      const mithral = R.getMaterialById("mithral__xyleff")!;
+      const dlarun = R.getMaterialById("dlarun__xyleff")!;
+      const ebano = R.getMaterialById("bano__xyleff")!;
+      expect(mithral).toBeTruthy();
+      expect(dlarun).toBeTruthy();
+      expect(ebano).toBeTruthy();
+
+      const char = createDefaultCharacter({
+        level: 1,
+        sourceFilter: "ALL",
+        baseAbilities: { str: 16, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, // FOR +3, Prof +2
+        equipment: [
+          {
+            uid: "w1",
+            id: "longsword__phb",
+            name: "Longsword",
+            category: "weapon",
+            type: "Melee Weapon",
+            weaponCategory: "martial",
+            dmg1: "1d8",
+            dmgType: "S",
+            weight: 3,
+            value: "15 gp",
+            qty: 1,
+            equipped: true,
+            materialIds: ["bano__xyleff", "dlarun__xyleff"],
+          },
+        ],
+      });
+
+      const derived = R.computeDerived(char);
+      // Maior modificador entre Ébano (+3) e Dlarun (0) = +3
+      // Ataque = FOR (+3) + Prof (+2) + Material (+3) = +8
+      expect(derived.weapons[0].attack.hitBonus).toBe(8);
+      // Dano = 1d8 + 6 S +1 frio
+      expect(derived.weapons[0].attack.dmgStr).toContain("1d8 + 6");
+      expect(derived.weapons[0].attack.dmgStr).toContain("+1 frio");
+      // Maestria Crítico adicionada pelo Ébano
+      expect(derived.weapons[0].masteryName).toContain("Crítico");
+      // Peso: Ébano divide pela metade (3 * 0.5 = 1.5 lb)
+      expect(derived.encumbrance.itemsWeightLb).toBe(1.5);
+      // Custo: 15 gp (1500 cp) * (500 + 30) = 795000 cp (7.950 gp)
+      expect(R.getMaterialAdjustedCostCp(1500, [ebano, dlarun])).toBe(795000);
+    });
+
+    it("aplica efeitos em armadura/escudo (CA, req. Força, Furtividade e resistência)", () => {
+      const char = createDefaultCharacter({
+        level: 1,
+        sourceFilter: "ALL",
+        baseAbilities: { str: 10, dex: 14, con: 10, int: 10, wis: 10, cha: 10 }, // DES +2
+        equipment: [
+          {
+            uid: "a1",
+            id: "plate_armor__phb",
+            name: "Plate Armor",
+            category: "armor",
+            armorType: "HA",
+            ac: 18,
+            strength: 15,
+            stealth: true,
+            weight: 65,
+            qty: 1,
+            equipped: true,
+            materialIds: ["mithral__xyleff", "dlarun__xyleff"],
+          },
+          {
+            uid: "s1",
+            id: "shield__phb",
+            name: "Shield",
+            category: "armor",
+            armorType: "S",
+            ac: 2,
+            weight: 6,
+            qty: 1,
+            equipped: true,
+            materialIds: ["adamante__xyleff"],
+          },
+        ],
+      });
+
+      const derived = R.computeDerived(char);
+      // CA = 18 + 2 (Mithral) + 2 (Escudo) + 3 (Adamante) = 25
+      expect(derived.ac).toBe(25);
+      // Mithral remove req. Força e desvantagem em Furtividade
+      expect(R.getEffectiveItemStrengthReq(char.equipment[0], char.sourceFilter)).toBeNull();
+      expect(R.getEffectiveItemStealthDisadvantage(char.equipment[0], char.sourceFilter)).toBe(false);
+      // Dlarun concede resistência a frio
+      expect(derived.resistances).toContain("cold");
+    });
+
+    it("respeita limite de 4 materiais e regra Tier SS (extras só Gerais/Material Vivo)", () => {
+      const eff = R.resolveItemMaterialEffects(
+        {
+          category: "weapon",
+          type: "Melee Weapon",
+          materialIds: [
+            "adamante__xyleff",
+            "bano__xyleff",
+            "dlarun__xyleff",
+            "ouro__xyleff",
+          ],
+        },
+        "ALL"
+      )!;
+      expect(eff.isTierSS).toBe(true);
+      expect(eff.modifier).toBe(3);
+      expect(eff.hardness).toBe("∞");
+      // Dlarun é o 3º material além dos 2 Tier S, então não aplica +1 dano frio de arma
+      expect(eff.extraDamageParts).toEqual([]);
+      // Ouro (weightMultiplier 2) * Ébano (weightMultiplier 0.5) = 1
+      expect(eff.weightMultiplier).toBe(1);
+    });
+
+    it("mantém retrocompatibilidade em normalizeCharacter e oculta quando Xyleff desativado", () => {
+      const legacyChar = normalizeCharacter({
+        name: "Legado",
+        sourceFilter: ["PHB"],
+        equipment: [
+          {
+            uid: "old1",
+            id: "dagger__phb",
+            name: "Dagger",
+            category: "weapon",
+            dmg1: "1d4",
+            dmgType: "P",
+            weight: 1,
+            qty: 1,
+            equipped: true,
+          },
+          {
+            uid: "old2",
+            id: "longsword__phb",
+            name: "Longsword",
+            category: "weapon",
+            dmg1: "1d8",
+            dmgType: "S",
+            weight: 3,
+            qty: 1,
+            equipped: true,
+            materialId: "a-o__xyleff",
+          },
+        ],
+      });
+
+      expect(legacyChar.equipment[0].materialIds).toBeUndefined();
+      expect(legacyChar.equipment[1].materialIds).toEqual(["a-o__xyleff"]);
+
+      // Com sourceFilter ["PHB"], os materiais Xyleff ficam ocultos sem quebrar a ficha
+      const derivedPhb = R.computeDerived(legacyChar);
+      expect(derivedPhb.weapons[1].attack.hitBonus).toBe(4); // FOR +2 + Prof +2, sem +1 do Aço
+
+      // Com Xyleff ativo, aparece no cálculo e no Markdown
+      const xyleffChar = { ...legacyChar, sourceFilter: "ALL" as const };
+      const derivedXyl = R.computeDerived(xyleffChar);
+      expect(derivedXyl.weapons[1].attack.hitBonus).toBe(5); // FOR +2 + Prof +2 + Aço +1
+      const md = buildCharacterMarkdown(xyleffChar, derivedXyl);
+      expect(md).toContain("Aço");
     });
   });
 });

@@ -813,11 +813,21 @@ export function FinalSheet() {
                         const masteryDesc = w.masteryName
                           ? R.WEAPON_MASTERY_DESCRIPTIONS[w.masteryName] || ""
                           : "";
+                        const matEff = R.resolveItemMaterialEffects(w, activeChar.sourceFilter);
                         return (
                           <tr key={w.uid || w.id}>
                             <td className="stack-card-title" data-label="Arma">
                               <strong>{I.tItem(w).name}</strong>
                               {!w.equipped && <span className="muted"> (guardada)</span>}
+                              {matEff && (
+                                <div
+                                  className="muted"
+                                  style={{ fontSize: "10.5px" }}
+                                  title={matEff.effectSummaries.join(" | ")}
+                                >
+                                  ⚒ {R.formatMaterialNamesLabel(matEff.materials)} ({R.formatMod(matEff.modifier)})
+                                </div>
+                              )}
                             </td>
                             <td data-label="Acerto">
                               <button
@@ -884,12 +894,15 @@ export function FinalSheet() {
                   <span className="muted">Inventário vazio.</span>
                 ) : (
                   activeChar.equipment
-                    .map(
-                      (e) =>
-                        `${e.qty > 1 ? `${e.qty}x ` : ""}${I.tItem(e).name}${
-                          e.equipped ? " (Eq)" : ""
-                        }${e.attunement && e.attuned ? " (Sint)" : ""}`
-                    )
+                    .map((e) => {
+                      const matEff = R.resolveItemMaterialEffects(e, activeChar.sourceFilter);
+                      const matTag = matEff
+                        ? ` [${R.formatMaterialNamesLabel(matEff.materials)}]`
+                        : "";
+                      return `${e.qty > 1 ? `${e.qty}x ` : ""}${I.tItem(e).name}${matTag}${
+                        e.equipped ? " (Eq)" : ""
+                      }${e.attunement && e.attuned ? " (Sint)" : ""}`;
+                    })
                     .join(", ")
                 )}
               </div>

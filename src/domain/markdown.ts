@@ -82,7 +82,9 @@ export function buildCharacterMarkdown(char: Character, derived: DerivedCharacte
     .filter((e) => e.equipped)
     .map((e) => {
       const name = I.tItem(e).name;
-      return e.qty > 1 ? `${e.qty}x ${name}` : name;
+      const matEff = R.resolveItemMaterialEffects(e, char.sourceFilter);
+      const matTag = matEff ? ` [${R.formatMaterialNamesLabel(matEff.materials)}]` : "";
+      return `${e.qty > 1 ? `${e.qty}x ` : ""}${name}${matTag}`;
     });
 
   const summaryLine = [
@@ -145,7 +147,9 @@ export function buildCharacterMarkdown(char: Character, derived: DerivedCharacte
     const hit = R.formatMod(w.attack.hitBonus);
     const rng = w.range ? `${w.range} ft.` : "corpo a corpo (1,5 m)";
     const masteryTag = w.masteryActive && w.masteryName ? ` | Maestria: ${w.masteryName}` : "";
-    return `- **Ataque ${idx + 1} (${I.tItem(w).name}):** ${hit} para acertar, alcance ${rng}, ${w.attack.dmgStr}${masteryTag}`;
+    const matEff = R.resolveItemMaterialEffects(w, char.sourceFilter);
+    const matTag = matEff ? ` [${R.formatMaterialNamesLabel(matEff.materials)}]` : "";
+    return `- **Ataque ${idx + 1} (${I.tItem(w).name}${matTag}):** ${hit} para acertar, alcance ${rng}, ${w.attack.dmgStr}${masteryTag}`;
   });
   if (weaponLines.length === 0) {
     weaponLines.push("- **Ataque 1:** +_ para acertar, alcance _, _d_ + _ de dano _");
@@ -195,7 +199,15 @@ export function buildCharacterMarkdown(char: Character, derived: DerivedCharacte
     });
 
   const equipLines = (char.equipment || []).length > 0
-    ? char.equipment.map((e) => `- ${e.qty > 1 ? `${e.qty}x ` : ""}${I.tItem(e).name}${e.equipped ? " *(Equipado)*" : ""}${e.attunement && e.attuned ? " *(Sintonizado)*" : ""}`)
+    ? char.equipment.map((e) => {
+        const matEff = R.resolveItemMaterialEffects(e, char.sourceFilter);
+        const matTag = matEff ? ` [${R.formatMaterialNamesLabel(matEff.materials)}]` : "";
+        const matDesc =
+          matEff && matEff.effectSummaries.length > 0
+            ? ` — *${matEff.effectSummaries.join("; ")}*`
+            : "";
+        return `- ${e.qty > 1 ? `${e.qty}x ` : ""}${I.tItem(e).name}${matTag}${e.equipped ? " *(Equipado)*" : ""}${e.attunement && e.attuned ? " *(Sintonizado)*" : ""}${matDesc}`;
+      })
     : ["- "];
   equipLines.push(
     `- **Carga:** ${R.formatWeight(derived.encumbrance.totalWeightLb)} / ${R.formatWeight(derived.encumbrance.capacityLb)}${derived.encumbrance.isOverencumbered ? " *(Sobrecarga)*" : ""}`
