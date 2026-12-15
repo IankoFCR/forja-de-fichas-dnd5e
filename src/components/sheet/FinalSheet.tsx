@@ -20,7 +20,11 @@ import {
   type DiceRollResult,
   type RollMode,
 } from "../../domain/session";
-import { formatClassesLabel, formatRaceDisplayLabel } from "../../domain/wizardHelpers";
+import {
+  formatClassesLabel,
+  formatRaceDisplayLabel,
+  getSheetRaceTraits,
+} from "../../domain/wizardHelpers";
 import * as I from "../../i18n";
 import type { CharacterSessionState } from "../../types/dnd";
 
@@ -75,11 +79,6 @@ export function FinalSheet() {
   const classLabel = formatClassesLabel(derived, activeChar.level, "Sem Classe");
   const acInfo = derived.ancestryCulture;
   const raceDisplay = formatRaceDisplayLabel(activeChar, derived, "-");
-  const raceBaseDisplay = acInfo?.enabled
-    ? acInfo.autoLabel || raceDisplay
-    : derived.race
-      ? I.tRaceBaseName(derived.race)
-      : "";
   const bgDisplay = derived.bg ? I.tBgName(derived.bg) : "-";
   const bgFeat = derived.bg?.feature ? I.tBgFeature(derived.bg.feature) : null;
 
@@ -1015,19 +1014,21 @@ export function FinalSheet() {
                   })}
                 </>
               ) : (
-                derived.race?.traits
-                  ?.filter((t) => !["Age", "Alignment", "Size", "Language"].includes(t.name))
-                  .map((t, idx) => {
-                    const trOut = I.tRaceTrait(t);
-                    return (
-                      <div className="trait-item" key={`rt-${t.name}-${idx}`}>
-                        <h4>
-                          {trOut.name} <span className="muted">({raceBaseDisplay})</span>
-                        </h4>
-                        <div className="trait-text">{trOut.text}</div>
-                      </div>
-                    );
-                  })
+                getSheetRaceTraits(derived.race).map((entry, idx) => {
+                  const trOut = I.tRaceTrait(entry.trait);
+                  return (
+                    <div
+                      className="trait-item"
+                      key={`rt-${entry.trait.name}-${idx}`}
+                      data-race-trait-origin={entry.isSubraceOrigin ? "subrace" : "base"}
+                    >
+                      <h4>
+                        {trOut.name} <span className="muted">({entry.originLabel})</span>
+                      </h4>
+                      <div className="trait-text">{trOut.text}</div>
+                    </div>
+                  );
+                })
               )}
               {derived.features.map((f, idx) => {
                 const fOut = I.tClassFeature(f);
