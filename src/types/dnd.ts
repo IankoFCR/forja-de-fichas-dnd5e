@@ -226,6 +226,12 @@ export interface NamedText {
   source?: string;
 }
 
+export type RaceTraitOrigin = "base" | "subrace";
+
+export interface RaceTrait extends NamedText {
+  origin?: RaceTraitOrigin;
+}
+
 export interface RaceSkillConfig {
   fixed: string[];
   choices: Array<{ from?: string[] | "any"; count?: number }>;
@@ -257,7 +263,7 @@ export interface Race {
   skills: RaceSkillConfig;
   languages: RaceLanguageConfig;
   resist: string[];
-  traits: NamedText[];
+  traits: RaceTrait[];
   armorProficiencies?: string[];
   weaponProficiencies?: string[];
   homebrew?: boolean;

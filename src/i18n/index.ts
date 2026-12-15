@@ -655,8 +655,24 @@ const PT_PROF_TERMS: Record<string, string> = {
   shields: "Escudos",
   simple: "Armas Simples",
   martial: "Armas Marciais",
+  firearms: "Armas de Fogo",
   "firearms (optional)": "Armas de Fogo (opcional)",
   "corporal weapons": "Armas Corporais",
+  battleaxe: "Machado de Batalha",
+  handaxe: "Machadinha",
+  "light hammer": "Martelo Leve",
+  warhammer: "Martelo de Guerra",
+  longsword: "Espada Longa",
+  shortsword: "Espada Curta",
+  greatsword: "Espada Grande",
+  shortbow: "Arco Curto",
+  longbow: "Arco Longo",
+  rapier: "Rapieira",
+  "hand crossbow": "Besta de Mão",
+  "light crossbow": "Besta Leve",
+  spear: "Lança",
+  trident: "Tridente",
+  net: "Rede",
 };
 
 const PT_PHB_RACE_TRAITS: Record<string, { name: string; text: string }> = {
@@ -993,12 +1009,13 @@ export function tProfList(arr: string[] | null | undefined): string[] {
   return arr.map((item) => PT_PROF_TERMS[String(item).toLowerCase()] || item);
 }
 
-export function tRaceTrait(tr: NamedText): NamedText {
+export function tRaceTrait<T extends NamedText>(tr: T): T {
   if (!tr || !isPt()) return tr;
   const exactKey = `${tr.name || ""}\u0000${tr.text || ""}`;
-  if (raceTraitsMap[exactKey]) return raceTraitsMap[exactKey];
-  const hit = PT_PHB_RACE_TRAITS[tr.name];
-  if (hit) return hit;
+  const mapped = raceTraitsMap[exactKey] || PT_PHB_RACE_TRAITS[tr.name];
+  if (mapped) {
+    return { ...tr, name: mapped.name, text: mapped.text };
+  }
   return tr;
 }
 
