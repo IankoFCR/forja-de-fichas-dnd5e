@@ -197,6 +197,9 @@
         {
           "type": "entries",
           "name": "Fire Dependency",
+          "data": {
+            "overwrite": "Water Dependency"
+          },
           "entries": [
             "Unlike other amphibians, your body thrives on intense heat rather than water. Instead of Water Dependency, you must spend at least 1 hour exposed to a warm heat source or open flame every 24 hours, or suffer one level of exhaustion that can only be removed by warming yourself for at least 1 hour."
           ]
