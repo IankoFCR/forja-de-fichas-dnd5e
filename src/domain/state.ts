@@ -7,6 +7,7 @@ import type {
   CharacterClassEntry,
   CharacterSessionState,
   CharacterStore,
+  EquipmentItem,
   RaceFeatChoice,
 } from "../types/dnd";
 
@@ -368,6 +369,34 @@ export function createDefaultCharacter(overrides: Partial<Character> = {}): Char
   return syncCharacterClasses(draft);
 }
 
+function sanitizeEquipmentList(rawEquipment: unknown): EquipmentItem[] {
+  if (!Array.isArray(rawEquipment)) return [];
+  const out: EquipmentItem[] = [];
+  for (const entry of rawEquipment) {
+    if (!entry || typeof entry !== "object") continue;
+    const item = { ...(entry as EquipmentItem) };
+    const rawIds: string[] = [];
+    if (Array.isArray(item.materialIds)) {
+      for (const id of item.materialIds) {
+        if (typeof id === "string" && id.trim()) rawIds.push(id.trim());
+      }
+    }
+    if (typeof item.materialId === "string" && item.materialId.trim()) {
+      rawIds.push(item.materialId.trim());
+    }
+    const deduped = Array.from(new Set(rawIds)).slice(0, 4);
+    if (deduped.length > 0) {
+      item.materialIds = deduped;
+      item.materialId = deduped[0];
+    } else {
+      delete item.materialIds;
+      delete item.materialId;
+    }
+    out.push(item);
+  }
+  return out;
+}
+
 export function normalizeCharacter(raw: unknown): Character {
   const base = createDefaultCharacter();
   const r = (raw && typeof raw === "object" ? raw : {}) as Partial<Character>;
@@ -384,7 +413,7 @@ export function normalizeCharacter(raw: unknown): Character {
   };
   if (!merged.id) merged.id = generateId();
   merged.level = Math.max(1, Math.min(20, Number(merged.level) || 1));
-  if (!Array.isArray(merged.equipment)) merged.equipment = [];
+  merged.equipment = sanitizeEquipmentList(merged.equipment);
   if (!Array.isArray(merged.spells)) merged.spells = [];
   if (!Array.isArray(merged.bonusSpells)) merged.bonusSpells = [];
   if (!Array.isArray(merged.skillProficiencies)) merged.skillProficiencies = [];
