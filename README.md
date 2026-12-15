@@ -20,7 +20,23 @@ npm run dev       # Inicia servidor de desenvolvimento Vite
 npm run typecheck # Verifica tipos TypeScript
 npm test          # Executa a suíte de testes com Vitest
 npm run build     # Gera os arquivos estáticos em dist/
+npm run build:official # Gera build estático apenas com regras oficiais (sem homebrews)
 ```
+
+## Build e Release Oficial (Regras 5e 2014)
+Para gerar localmente a versão limpa contendo **apenas os livros oficiais de D&D 5e (2014)** (removendo Xyleff, Blood Hunter, Gunslinger e demais homebrews do bundle):
+
+```bash
+npm run build:official
+```
+
+- Por padrão, o build oficial usa `base: "./"` (caminhos relativos) para funcionar em qualquer subpasta ou servidor local. Caso queira outro caminho base, defina `VITE_BASE_PATH=/meu-caminho/ npm run build:official`.
+- Para regenerar os JSONs em `data/json/` sem homebrews: `python3 scripts/fetch_5etools_data.py --homebrew --official-only`.
+- Para publicar uma nova **GitHub Release** oficial automaticamente via `.github/workflows/release-official.yml`, crie e envie uma tag no padrão `official-vX.Y.Z` a partir da `main`:
+  ```bash
+  git tag official-v1.0.0
+  git push origin official-v1.0.0
+  ```
 
 ## Deploy (GitHub Pages)
 O projeto está configurado com `base: "/forja-de-fichas-dnd5e/"` em `vite.config.ts` e workflow automático em `.github/workflows/deploy.yml` para publicar `dist/` no GitHub Pages a cada push na branch `main`.

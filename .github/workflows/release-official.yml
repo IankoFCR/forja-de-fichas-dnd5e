@@ -1,0 +1,75 @@
+name: Release Oficial (Regras 5e 2014)
+
+on:
+  push:
+    tags:
+      - "official-v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag da release oficial (ex.: official-v1.0.0). Deixe vazio apenas para testar o build."
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  release-official:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Verificar tipos TypeScript
+        run: npm run typecheck
+
+      - name: Executar testes unitários
+        run: npm test
+
+      - name: Gerar build oficial (sem homebrews)
+        run: npm run build:official
+
+      - name: Definir versão e empacotar dist/
+        id: pkg
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            TAG="${{ github.ref_name }}"
+          else
+            TAG="${{ inputs.tag }}"
+          fi
+          VER="${TAG#official-}"
+          if [ -z "$VER" ]; then
+            VER="dev-${{ github.run_number }}"
+          fi
+          ZIP_NAME="forja-de-fichas-dnd5e-oficial-${VER}.zip"
+          (cd dist && zip -r "../${ZIP_NAME}" .)
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "zip_name=${ZIP_NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload artefato do workflow
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.pkg.outputs.zip_name }}
+          path: ${{ steps.pkg.outputs.zip_name }}
+
+      - name: Publicar GitHub Release
+        if: steps.pkg.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.pkg.outputs.tag }}"
+          ZIP_NAME="${{ steps.pkg.outputs.zip_name }}"
+          gh release create "$TAG" "$ZIP_NAME" \
+            --title "Forja de Fichas — Regras Oficiais 5e 2014 (${TAG#official-})" \
+            --notes "Build estático exclusivo com regras oficiais de D&D 5e (2014), sem conteúdos homebrew." \
+            --verify-tag || gh release upload "$TAG" "$ZIP_NAME" --clobber
