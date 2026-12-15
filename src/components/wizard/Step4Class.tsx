@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "../../context/AppContext";
+import { IS_OFFICIAL_ONLY } from "../../data/catalog";
 import * as R from "../../domain/rules";
 import * as S from "../../domain/state";
 import { normSearch } from "../../domain/wizardHelpers";
@@ -1551,7 +1552,7 @@ export function Step4Class() {
             <p className="text-secondary" style={{ fontSize: "12px", marginBottom: "10px" }}>
               Sua <strong>1ª Classe (Inicial)</strong> define suas salvaguardas, equipamento inicial
               e perícias iniciais. Classes secundárias concedem proficiências parciais de
-              multiclasse (PHB p. 163–164 / Xyleff).
+              multiclasse (PHB p. 163–164{IS_OFFICIAL_ONLY ? "" : " / Xyleff"}).
             </p>
 
             {derived.multiclassWarnings.length > 0 && (

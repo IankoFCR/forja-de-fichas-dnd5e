@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "../../context/AppContext";
+import { IS_OFFICIAL_ONLY } from "../../data/catalog";
 import * as I from "../../i18n";
 import { ThemeSwitcher } from "./ThemeSwitcher";
 
@@ -122,7 +123,11 @@ export function Topbar() {
           </div>
           <div className="brand-copy">
             <h1>Forja de Fichas</h1>
-            <span className="brand-sub">D&amp;D 5e &middot; Regras 2014</span>
+            <span className="brand-sub">
+              {IS_OFFICIAL_ONLY
+                ? "D&D 5e \u00b7 Regras Oficiais 2014"
+                : "D&D 5e \u00b7 Regras 2014"}
+            </span>
           </div>
         </div>
 

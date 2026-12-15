@@ -2023,6 +2023,7 @@ def save_dataset(key: str, data):
 def main():
     parser = argparse.ArgumentParser(description="Fetch 5etools 2014 data and merge local homebrews.")
     parser.add_argument("--homebrew", action="store_true", help="Only re-merge data/homebrew/*.json into existing local JSONs (offline).")
+    parser.add_argument("--official-only", action="store_true", help="Exclude all homebrew content (skip merging data/homebrew/*.json).")
     parser.add_argument("--races-only", action="store_true", help="Re-fetch races from 5etools and reuse existing classes/backgrounds/feats/items/spells JSONs.")
     parser.add_argument("--items-only", action="store_true", help="Re-fetch items from 5etools and reuse existing races/classes/backgrounds/feats/spells JSONs.")
     args = parser.parse_args()
@@ -2069,9 +2070,14 @@ def main():
         items = process_items()
         spells = process_spells()
 
-    races, classes, backgrounds, feats, items, spells = merge_homebrew(
-        races, classes, backgrounds, feats, items, spells
-    )
+    if not args.official_only:
+        races, classes, backgrounds, feats, items, spells = merge_homebrew(
+            races, classes, backgrounds, feats, items, spells
+        )
+    else:
+        races, classes, backgrounds, feats, items, spells = strip_homebrew(
+            races, classes, backgrounds, feats, items, spells
+        )
 
     # Collect all distinct sources used
     sources = sorted({

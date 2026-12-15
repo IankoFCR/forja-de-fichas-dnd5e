@@ -1,4 +1,4 @@
-import { getData } from "../data/catalog";
+import { getData, IS_OFFICIAL_ONLY } from "../data/catalog";
 import { getChoiceGroupsForClass } from "../data/classChoices";
 import { getChoiceGroupsForSubclass } from "../data/subclassChoices";
 import { composeAncestryCultureRace } from "./ancestryCulture";
@@ -2412,7 +2412,9 @@ export function getEligibleMasteryWeapons(
   return items
     .filter((it) => {
       if (it.category !== "weapon" || !it.mastery) return false;
-      const allowSource = matchesSourceFilter(it.source || "", char.sourceFilter) || (it.source === "Xyleff" && isCorporalWeapon(it));
+      const allowSource =
+        matchesSourceFilter(it.source || "", char.sourceFilter) ||
+        (!IS_OFFICIAL_ONLY && it.source === "Xyleff" && isCorporalWeapon(it));
       return allowSource && config.isEligible(it);
     })
     .sort((a, b) => a.name.localeCompare(b.name));
