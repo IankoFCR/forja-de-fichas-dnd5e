@@ -682,23 +682,24 @@ export function FinalSheet() {
                             const dieIndex = idx + 1;
                             const isSpent = spent >= dieIndex;
                             return (
-                              <input
-                                key={dieIndex}
-                                type="checkbox"
-                                checked={isSpent}
-                                aria-label={`Dado de Vida d${pool.hd} #${dieIndex}`}
-                                onChange={() =>
-                                  updateSession((prev) =>
-                                    toggleHitDieSpent(
-                                      prev,
-                                      derived.maxHp,
-                                      pool.hd,
-                                      dieIndex,
-                                      pool.count
+                              <label className="session-check-hit" key={dieIndex}>
+                                <input
+                                  type="checkbox"
+                                  checked={isSpent}
+                                  aria-label={`Dado de Vida d${pool.hd} #${dieIndex}`}
+                                  onChange={() =>
+                                    updateSession((prev) =>
+                                      toggleHitDieSpent(
+                                        prev,
+                                        derived.maxHp,
+                                        pool.hd,
+                                        dieIndex,
+                                        pool.count
+                                      )
                                     )
-                                  )
-                                }
-                              />
+                                  }
+                                />
+                              </label>
                             );
                           })}
                         </div>
@@ -713,18 +714,19 @@ export function FinalSheet() {
                   <span className="session-lbl">Sucessos:</span>
                   <div className="session-checks">
                     {[1, 2, 3].map((idx) => (
-                      <input
-                        key={idx}
-                        type="checkbox"
-                        className="death-check success"
-                        checked={session.deathSaves.successes >= idx}
-                        aria-label={`Teste contra morte sucesso ${idx}`}
-                        onChange={() =>
-                          updateSession((prev) =>
-                            toggleDeathSave(prev, derived.maxHp, "successes", idx)
-                          )
-                        }
-                      />
+                      <label className="session-check-hit" key={idx}>
+                        <input
+                          type="checkbox"
+                          className="death-check success"
+                          checked={session.deathSaves.successes >= idx}
+                          aria-label={`Teste contra morte sucesso ${idx}`}
+                          onChange={() =>
+                            updateSession((prev) =>
+                              toggleDeathSave(prev, derived.maxHp, "successes", idx)
+                            )
+                          }
+                        />
+                      </label>
                     ))}
                   </div>
                 </div>
@@ -732,18 +734,19 @@ export function FinalSheet() {
                   <span className="session-lbl">Falhas:</span>
                   <div className="session-checks">
                     {[1, 2, 3].map((idx) => (
-                      <input
-                        key={idx}
-                        type="checkbox"
-                        className="death-check failure"
-                        checked={session.deathSaves.failures >= idx}
-                        aria-label={`Teste contra morte falha ${idx}`}
-                        onChange={() =>
-                          updateSession((prev) =>
-                            toggleDeathSave(prev, derived.maxHp, "failures", idx)
-                          )
-                        }
-                      />
+                      <label className="session-check-hit" key={idx}>
+                        <input
+                          type="checkbox"
+                          className="death-check failure"
+                          checked={session.deathSaves.failures >= idx}
+                          aria-label={`Teste contra morte falha ${idx}`}
+                          onChange={() =>
+                            updateSession((prev) =>
+                              toggleDeathSave(prev, derived.maxHp, "failures", idx)
+                            )
+                          }
+                        />
+                      </label>
                     ))}
                   </div>
                 </div>
@@ -1151,17 +1154,18 @@ export function FinalSheet() {
                                 const slotIdx = idx + 1;
                                 const isSpent = (session.pactSlotsSpent || 0) >= slotIdx;
                                 return (
-                                  <input
-                                    key={slotIdx}
-                                    type="checkbox"
-                                    checked={isSpent}
-                                    aria-label={`Pact Slot ${slotIdx}`}
-                                    onChange={() =>
-                                      updateSession((prev) =>
-                                        togglePactSlot(prev, derived.maxHp, slotIdx, sc.pact!.slots)
-                                      )
-                                    }
-                                  />
+                                  <label className="session-check-hit" key={slotIdx}>
+                                    <input
+                                      type="checkbox"
+                                      checked={isSpent}
+                                      aria-label={`Pact Slot ${slotIdx}`}
+                                      onChange={() =>
+                                        updateSession((prev) =>
+                                          togglePactSlot(prev, derived.maxHp, slotIdx, sc.pact!.slots)
+                                        )
+                                      }
+                                    />
+                                  </label>
                                 );
                               })}
                             </div>
@@ -1181,17 +1185,18 @@ export function FinalSheet() {
                                   const slotIdx = idx + 1;
                                   const isSpent = spent >= slotIdx;
                                   return (
-                                    <input
-                                      key={slotIdx}
-                                      type="checkbox"
-                                      checked={isSpent}
-                                      aria-label={`Espaço de ${lvl}º círculo #${slotIdx}`}
-                                      onChange={() =>
-                                        updateSession((prev) =>
-                                          toggleSpellSlot(prev, derived.maxHp, lvl, slotIdx, cnt)
-                                        )
-                                      }
-                                    />
+                                    <label className="session-check-hit" key={slotIdx}>
+                                      <input
+                                        type="checkbox"
+                                        checked={isSpent}
+                                        aria-label={`Espaço de ${lvl}º círculo #${slotIdx}`}
+                                        onChange={() =>
+                                          updateSession((prev) =>
+                                            toggleSpellSlot(prev, derived.maxHp, lvl, slotIdx, cnt)
+                                          )
+                                        }
+                                      />
+                                    </label>
                                   );
                                 })}
                               </div>

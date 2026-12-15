@@ -1665,7 +1665,7 @@ select.select-duplicate {
 
 .mobile-inspector-jump,
 .mobile-inspector-actions,
-.mobile-split-tabs {
+.tabs.mobile-split-tabs {
   display: none;
 }
 
@@ -1932,7 +1932,7 @@ select.select-duplicate {
   max-width: 280px;
 }
 
-@media (max-width: 560px) {
+@media screen and (max-width: 560px) {
   .subrace-search-input {
     max-width: none;
   }
@@ -2473,8 +2473,8 @@ dialog.chars-dialog::backdrop {
   }
 }
 
-/* Responsive */
-@media (max-width: 1180px) {
+/* Responsive (screen only — keeps @media print untouched) */
+@media screen and (max-width: 1180px) {
   .workspace {
     grid-template-columns: 205px minmax(0, 1fr);
   }
@@ -2508,7 +2508,7 @@ dialog.chars-dialog::backdrop {
   }
 }
 
-@media (max-width: 1024px) {
+@media screen and (max-width: 1024px) {
   .split-view {
     grid-template-columns: 1fr;
   }
@@ -2542,7 +2542,7 @@ dialog.chars-dialog::backdrop {
     justify-content: flex-end;
     margin-bottom: 10px;
   }
-  .mobile-split-tabs {
+  .tabs.mobile-split-tabs {
     display: flex;
     width: 100%;
   }
@@ -2559,7 +2559,7 @@ dialog.chars-dialog::backdrop {
   }
 }
 
-@media (max-width: 820px) {
+@media screen and (max-width: 820px) {
   .workspace {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2620,7 +2620,7 @@ dialog.chars-dialog::backdrop {
   }
 }
 
-@media (max-width: 768px) {
+@media screen and (max-width: 768px) {
   html {
     scroll-padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
   }
@@ -3002,7 +3002,7 @@ dialog.chars-dialog::backdrop {
   }
 }
 
-@media (max-width: 560px) {
+@media screen and (max-width: 560px) {
   .main-content {
     padding: 12px 12px calc(84px + env(safe-area-inset-bottom, 0px));
   }
@@ -3099,7 +3099,7 @@ dialog.chars-dialog::backdrop {
   }
 }
 
-@media (max-width: 480px) {
+@media screen and (max-width: 480px) {
   .brand-sub {
     display: none;
   }
@@ -3471,6 +3471,13 @@ dialog.chars-dialog::backdrop {
   gap: 4px;
 }
 
+.session-check-hit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
 .session-checks input[type="checkbox"] {
   width: 14px;
   height: 14px;
@@ -3729,11 +3736,16 @@ dialog.chars-dialog::backdrop {
     background: var(--bg-card);
   }
   .session-checks {
-    gap: 8px;
+    gap: 2px;
+  }
+  .session-check-hit {
+    min-width: 36px;
+    min-height: 44px;
   }
   .session-checks input[type="checkbox"] {
-    width: 24px;
-    height: 24px;
+    width: 22px;
+    height: 22px;
+    margin: 0;
   }
   .session-hd-pool,
   .session-slot-row {
@@ -3750,21 +3762,34 @@ dialog.chars-dialog::backdrop {
   }
   .short-rest-actions {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: auto 1fr;
     width: 100%;
+  }
+  .short-rest-actions .btn {
+    white-space: normal;
+    text-align: center;
   }
   .session-hp-grid {
     grid-template-columns: 1fr;
     gap: 10px;
   }
+  .session-hp-block {
+    min-width: 0;
+  }
   .session-hp-input-row {
     gap: 6px;
+    min-width: 0;
+    width: 100%;
+  }
+  .session-hp-input-row .muted {
+    flex-shrink: 0;
+    white-space: nowrap;
   }
   .session-hp-input-row input {
-    flex: 1 1 64px;
+    flex: 1 1 0;
     min-width: 0;
-    width: auto;
-    padding: 8px;
+    width: 0;
+    padding: 8px 6px;
     font-size: 16px;
   }
   .session-delta-row {
