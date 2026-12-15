@@ -1,14 +1,28 @@
+import { useEffect, useRef } from "react";
 import { useApp } from "../../context/AppContext";
 import * as R from "../../domain/rules";
 import { WIZARD_STEPS } from "../../domain/wizardHelpers";
 
 export function StepperSidebar() {
   const { activeChar, derived, currentStep, setStep } = useApp();
+  const navRef = useRef<HTMLElement>(null);
+  const activeBtnRef = useRef<HTMLButtonElement>(null);
 
   const completedCount = WIZARD_STEPS.filter((st) =>
     R.isStepCompleted(st.id, activeChar, derived)
   ).length;
   const pct = Math.round((completedCount / WIZARD_STEPS.length) * 100);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (!window.matchMedia("(max-width: 820px)").matches) return;
+    const nav = navRef.current;
+    const btn = activeBtnRef.current;
+    if (!nav || !btn || typeof nav.scrollTo !== "function") return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const targetLeft = Math.max(0, btn.offsetLeft - (nav.clientWidth - btn.offsetWidth) / 2);
+    nav.scrollTo({ left: targetLeft, behavior: reducedMotion ? "auto" : "smooth" });
+  }, [currentStep]);
 
   return (
     <aside className="sidebar-stepper no-print" aria-label="Etapas de criação">
@@ -24,7 +38,7 @@ export function StepperSidebar() {
           <div className="stepper-progress-fill" style={{ width: `${pct}%` }} />
         </div>
       </div>
-      <nav id="stepper-nav" className="stepper-list">
+      <nav ref={navRef} id="stepper-nav" className="stepper-list">
         {WIZARD_STEPS.map((st) => {
           const active = st.id === currentStep;
           const done = !active && R.isStepCompleted(st.id, activeChar, derived);
@@ -32,6 +46,7 @@ export function StepperSidebar() {
           return (
             <button
               key={st.id}
+              ref={active ? activeBtnRef : undefined}
               type="button"
               className={`step-btn${active ? " active" : ""}${done ? " completed" : ""}`}
               data-goto-step={st.id}

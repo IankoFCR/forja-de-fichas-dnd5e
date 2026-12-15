@@ -16,6 +16,8 @@ export function SummarySidebar() {
 
   const asideRef = useRef<HTMLElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const quickBarRef = useRef<HTMLButtonElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
   const prevOpenRef = useRef(summaryDrawerOpen);
 
   useEffect(() => {
@@ -29,6 +31,7 @@ export function SummarySidebar() {
         document.querySelector(".topbar")?.toggleAttribute("inert", isInert);
         document.querySelector(".sidebar-stepper")?.toggleAttribute("inert", isInert);
         document.getElementById("main-content")?.toggleAttribute("inert", isInert);
+        document.getElementById("summary-quick-bar")?.toggleAttribute("inert", isInert);
       };
 
       if (mq.matches) {
@@ -53,9 +56,15 @@ export function SummarySidebar() {
     const mq = window.matchMedia("(max-width: 1180px)");
     if (mq.matches) {
       if (summaryDrawerOpen && !prevOpenRef.current) {
+        openerRef.current =
+          document.activeElement instanceof HTMLElement ? document.activeElement : null;
         closeBtnRef.current?.focus();
       } else if (!summaryDrawerOpen && prevOpenRef.current) {
-        document.getElementById("btn-toggle-summary")?.focus();
+        const target =
+          openerRef.current && document.contains(openerRef.current)
+            ? openerRef.current
+            : document.getElementById("btn-toggle-summary");
+        target?.focus();
       }
     }
     prevOpenRef.current = summaryDrawerOpen;
@@ -85,6 +94,7 @@ export function SummarySidebar() {
         id="sidebar-summary"
         aria-label="Resumo em tempo real"
       >
+        <div className="summary-sheet-handle" aria-hidden="true" />
         <div className="summary-drawer-header">
           <strong>Resumo da Ficha</strong>
           <button
@@ -228,6 +238,51 @@ export function SummarySidebar() {
         id="summary-backdrop"
         onClick={() => setSummaryDrawerOpen(false)}
       />
+
+      <button
+        ref={quickBarRef}
+        type="button"
+        className="summary-quick-bar no-print"
+        id="summary-quick-bar"
+        aria-expanded={summaryDrawerOpen}
+        aria-controls="sidebar-summary"
+        aria-label={`Abrir resumo completo: PV ${derived.maxHp}, CA ${derived.ac}, Iniciativa ${R.formatMod(derived.initiative)}, Percepção Passiva ${derived.skills.passivePerception}`}
+        onClick={() => setSummaryDrawerOpen(!summaryDrawerOpen)}
+      >
+        <span className="summary-quick-stats">
+          <span className="summary-quick-pill">
+            <span className="summary-quick-lbl">PV</span>
+            <strong className="summary-quick-val">{derived.maxHp}</strong>
+          </span>
+          <span className="summary-quick-pill">
+            <span className="summary-quick-lbl">CA</span>
+            <strong className="summary-quick-val">{derived.ac}</strong>
+          </span>
+          <span className="summary-quick-pill">
+            <span className="summary-quick-lbl">Inic.</span>
+            <strong className="summary-quick-val">{R.formatMod(derived.initiative)}</strong>
+          </span>
+          <span className="summary-quick-pill">
+            <span className="summary-quick-lbl">PP</span>
+            <strong className="summary-quick-val">{derived.skills.passivePerception}</strong>
+          </span>
+        </span>
+        <span className="summary-quick-cta" aria-hidden="true">
+          <span>Resumo</span>
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <polyline points="18 15 12 9 6 15" />
+          </svg>
+        </span>
+      </button>
     </>
   );
 }
