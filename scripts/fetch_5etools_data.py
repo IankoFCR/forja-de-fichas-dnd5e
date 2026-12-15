@@ -289,6 +289,7 @@ def extract_speed(speed_raw):
 
 def extract_skill_profs(raw_skills):
     fixed = []
+    seen_fixed = set()
     choices = []
     if not isinstance(raw_skills, list):
         return {"fixed": fixed, "choices": choices}
@@ -305,44 +306,123 @@ def extract_skill_profs(raw_skills):
             elif k == "any":
                 choices.append({"from": "any", "count": int(v) if isinstance(v, int) else 1})
             elif v is True:
-                fixed.append(k)
+                if k not in seen_fixed:
+                    seen_fixed.add(k)
+                    fixed.append(k)
     return {"fixed": fixed, "choices": choices}
 
 
-def extract_languages(raw_langs):
+def extract_prof_names(raw_profs):
+    """Extract fixed armor/weapon proficiency names from 5etools proficiency arrays."""
+    out = []
+    seen = set()
+    if not isinstance(raw_profs, list):
+        return out
+    for obj in raw_profs:
+        if isinstance(obj, str):
+            val = clean_tags(obj.split("|")[0]).strip()
+            if val and val.lower() not in seen:
+                seen.add(val.lower())
+                out.append(val)
+        elif isinstance(obj, dict):
+            for k, v in obj.items():
+                if k in ("choose", "any"):
+                    continue
+                if v is True:
+                    val = clean_tags(k.split("|")[0]).strip()
+                    if val and val.lower() not in seen:
+                        seen.add(val.lower())
+                        out.append(val)
+    return out
+
+
+def extract_languages(raw_langs, lineage=None):
     fixed = []
+    seen_fixed = set()
     choose_count = 0
-    if not isinstance(raw_langs, list):
-        return {"fixed": fixed, "choose": choose_count}
-    for obj in raw_langs:
-        if not isinstance(obj, dict):
-            continue
-        for k, v in obj.items():
-            if k == "anyStandard":
-                choose_count += int(v) if isinstance(v, int) else 1
-            elif k == "choose":
-                if isinstance(v, dict):
-                    choose_count += v.get("count", 1)
-            elif v is True:
-                fixed.append(k.title())
+    if isinstance(raw_langs, list) and raw_langs:
+        for obj in raw_langs:
+            if not isinstance(obj, dict):
+                continue
+            for k, v in obj.items():
+                if k == "anyStandard":
+                    choose_count += int(v) if isinstance(v, int) else 1
+                elif k == "choose":
+                    if isinstance(v, dict):
+                        choose_count += v.get("count", 1)
+                elif v is True:
+                    label = k.title()
+                    if label not in seen_fixed:
+                        seen_fixed.add(label)
+                        fixed.append(label)
+    elif lineage == "VRGR":
+        # Post-Tasha VRGR/FTD/MPMM/AAG lineage rule: Common + 1 language of your choice
+        fixed = ["Common"]
+        choose_count = 1
     return {"fixed": fixed, "choose": choose_count}
 
 
-def extract_traits(entries):
+def extract_traits(entries, include_origin=False):
     traits = []
+    seen_pairs = set()
     if not isinstance(entries, list):
         return traits
     for e in entries:
-        if isinstance(e, dict) and e.get("name"):
-            traits.append({
-                "name": clean_tags(e["name"]),
-                "text": flatten_entries(e.get("entries", []))
-            })
+        origin = None
+        if isinstance(e, dict):
+            origin = e.get("_origin")
+            if "_raw_str" in e:
+                txt = clean_tags(e["_raw_str"])
+                if not txt:
+                    continue
+                # Merge consecutive/additional bare-string notes under "Trait" to avoid duplicate trait titles
+                existing_trait = next(
+                    (t for t in traits if t["name"] == "Trait" and t.get("origin") == (origin if include_origin else None)),
+                    None,
+                )
+                if existing_trait:
+                    if txt not in existing_trait["text"]:
+                        existing_trait["text"] = f"{existing_trait['text']}\n\n{txt}"
+                    continue
+                item = {"name": "Trait", "text": txt}
+                if include_origin and origin in ("base", "subrace"):
+                    item["origin"] = origin
+                traits.append(item)
+            elif e.get("name"):
+                t_name = clean_tags(e["name"])
+                t_text = flatten_entries(e.get("entries", []))
+                pair_key = (t_name.lower(), t_text)
+                if pair_key in seen_pairs:
+                    continue
+                seen_pairs.add(pair_key)
+                item = {"name": t_name, "text": t_text}
+                if include_origin and origin in ("base", "subrace"):
+                    item["origin"] = origin
+                traits.append(item)
         elif isinstance(e, str):
             txt = clean_tags(e)
-            if txt:
-                traits.append({"name": "Trait", "text": txt})
+            if not txt:
+                continue
+            existing_trait = next((t for t in traits if t["name"] == "Trait"), None)
+            if existing_trait:
+                if txt not in existing_trait["text"]:
+                    existing_trait["text"] = f"{existing_trait['text']}\n\n{txt}"
+                continue
+            traits.append({"name": "Trait", "text": txt})
     return traits
+
+
+def tag_entry_origin(entry, origin):
+    """Attach internal _origin metadata to an entry (wrapping bare strings when needed)."""
+    if not origin:
+        return copy.deepcopy(entry)
+    if isinstance(entry, dict):
+        cloned = copy.deepcopy(entry)
+        cloned["_origin"] = origin
+        return cloned
+    if isinstance(entry, str):
+        return {"_raw_str": entry, "_origin": origin}
+    return copy.deepcopy(entry)
 
 
 def render_template_obj(obj, variables):
@@ -360,8 +440,8 @@ def render_template_obj(obj, variables):
     return obj
 
 
-def apply_entries_mod(entries, mod_spec):
-    """Apply 5etools _mod.entries operations (removeArr, replaceArr) to an entries copy."""
+def apply_entries_mod(entries, mod_spec, mark_origin=None):
+    """Apply 5etools _mod.entries operations (removeArr, replaceArr, appendArr, prependArr) to an entries copy."""
     result = copy.deepcopy(list(entries or []))
     if not mod_spec:
         return result
@@ -381,8 +461,9 @@ def apply_entries_mod(entries, mod_spec):
             ]
         elif mode == "replaceArr":
             target = op.get("replace")
-            replacement = copy.deepcopy(op.get("items"))
-            rep_list = replacement if isinstance(replacement, list) else ([replacement] if replacement is not None else [])
+            replacement = op.get("items")
+            raw_list = replacement if isinstance(replacement, list) else ([replacement] if replacement is not None else [])
+            rep_list = [tag_entry_origin(item, mark_origin) for item in raw_list]
             new_result = []
             replaced = False
             for e in result:
@@ -394,14 +475,24 @@ def apply_entries_mod(entries, mod_spec):
             if not replaced:
                 new_result.extend(rep_list)
             result = new_result
+        elif mode == "appendArr":
+            items = op.get("items")
+            raw_list = items if isinstance(items, list) else ([items] if items is not None else [])
+            result.extend(tag_entry_origin(item, mark_origin) for item in raw_list)
+        elif mode == "prependArr":
+            items = op.get("items")
+            raw_list = items if isinstance(items, list) else ([items] if items is not None else [])
+            result = [tag_entry_origin(item, mark_origin) for item in raw_list] + result
     return result
 
 
-def merge_subrace_entries(base_entries, sr_entries):
-    """Combine base race entries and subrace entries, respecting data.overwrite."""
-    combined = copy.deepcopy(list(base_entries or []))
+def merge_subrace_entries(base_entries, sr_entries, tag_origin=False):
+    """Combine base race entries and subrace entries, respecting data.overwrite and optionally tagging _origin."""
+    base_origin = "base" if tag_origin else None
+    sub_origin = "subrace" if tag_origin else None
+    combined = [tag_entry_origin(item, base_origin) for item in (base_entries or [])]
     for sr_item in (sr_entries or []):
-        sr_copy = copy.deepcopy(sr_item)
+        sr_copy = tag_entry_origin(sr_item, sub_origin)
         overwrite_name = None
         if isinstance(sr_copy, dict):
             overwrite_name = (sr_copy.get("data") or {}).get("overwrite")
@@ -460,18 +551,22 @@ def normalize_races_data(base_races, subraces, filter_official=True, is_homebrew
             continue
         base_map[(r.get("name"), r.get("source"))] = r
 
-    # Resolve simple _copy on base races
+    # Resolve _copy (including _copy._mod.entries) on base races
     resolved_bases = []
     for r in base_races:
         if "_copy" in r:
             cp = r["_copy"]
             parent = base_map.get((cp.get("name"), cp.get("source")))
             if parent:
-                merged = dict(parent)
-                merged.update({k: v for k, v in r.items() if k != "_copy"})
+                merged = copy.deepcopy(parent)
+                merged.update({k: copy.deepcopy(v) for k, v in r.items() if k != "_copy"})
                 if "entries" not in r and "entries" in parent:
-                    merged["entries"] = parent["entries"]
+                    merged["entries"] = copy.deepcopy(parent["entries"])
+                copy_mod_entries = (cp.get("_mod") or {}).get("entries")
+                if copy_mod_entries:
+                    merged["entries"] = apply_entries_mod(merged.get("entries", []), copy_mod_entries)
                 r = merged
+                base_map[(r.get("name"), r.get("source"))] = r
         resolved_bases.append(r)
 
     # Group subraces by parent race (raceName, raceSource)
@@ -485,13 +580,24 @@ def normalize_races_data(base_races, subraces, filter_official=True, is_homebrew
     output = []
     seen_ids = set()
 
-    def build_entry_from_raw(race_obj, sr, full_name, source, merged_ability, raw_speed, raw_size, raw_darkvision, raw_skills, raw_langs, raw_resist, raw_entries):
+    def build_entry_from_raw(
+        race_obj, sr, full_name, source, merged_ability, raw_speed, raw_size,
+        raw_darkvision, raw_skills, raw_langs, raw_resist, raw_entries,
+        raw_armor_profs=None, raw_weapon_profs=None, lineage=None, include_origin=False
+    ):
         speed = extract_speed(raw_speed)
         size = raw_size or ["M"]
         darkvision = raw_darkvision or 0
-        traits = extract_traits(raw_entries)
-        resist = [x for x in (raw_resist or []) if isinstance(x, str)]
+        traits = extract_traits(raw_entries, include_origin=include_origin)
+        resist = []
+        seen_resist = set()
+        for x in (raw_resist or []):
+            if isinstance(x, str) and x.lower() not in seen_resist:
+                seen_resist.add(x.lower())
+                resist.append(x)
         clean_base_name = re.sub(r"\s*\([^)]*\)\s*$", "", race_obj["name"]).strip()
+        armor_profs = extract_prof_names(raw_armor_profs)
+        weapon_profs = extract_prof_names(raw_weapon_profs)
 
         entry = {
             "id": make_id(full_name, source),
@@ -504,16 +610,21 @@ def normalize_races_data(base_races, subraces, filter_official=True, is_homebrew
             "ability": merged_ability,
             "darkvision": darkvision,
             "skills": extract_skill_profs(raw_skills),
-            "languages": extract_languages(raw_langs),
+            "languages": extract_languages(raw_langs, lineage=lineage),
             "resist": resist,
             "traits": traits,
         }
+        if armor_profs:
+            entry["armorProficiencies"] = armor_profs
+        if weapon_profs:
+            entry["weaponProficiencies"] = weapon_profs
         if is_homebrew:
             entry["homebrew"] = True
         return entry
 
     def build_merged_races(race_obj, sr=None):
-        if sr and sr.get("name"):
+        has_named_subrace = bool(sr and sr.get("name"))
+        if has_named_subrace:
             base_full_name = f"{race_obj['name']} ({sr['name']})"
             base_source = sr.get("source", race_obj["source"])
         else:
@@ -521,6 +632,9 @@ def normalize_races_data(base_races, subraces, filter_official=True, is_homebrew
             base_source = race_obj["source"]
 
         overwrite = (sr.get("overwrite") or {}) if sr else {}
+        lineage = (sr.get("lineage") if sr else None) or race_obj.get("lineage")
+        versions = expand_versions(sr) if sr else expand_versions(race_obj)
+        should_tag_origin = has_named_subrace or bool(versions)
 
         if sr:
             if overwrite.get("ability"):
@@ -531,7 +645,7 @@ def normalize_races_data(base_races, subraces, filter_official=True, is_homebrew
                     merged_ability.extend(race_obj["ability"])
                 if sr.get("ability"):
                     merged_ability.extend(sr["ability"])
-                if len(merged_ability) == 2 and all("choose" not in a for a in merged_ability):
+                if len(merged_ability) >= 2 and all("choose" not in a for a in merged_ability):
                     combined = {}
                     for a in merged_ability:
                         for k, v in a.items():
@@ -555,7 +669,21 @@ def normalize_races_data(base_races, subraces, filter_official=True, is_homebrew
                 if overwrite.get("languageProficiencies")
                 else (race_obj.get("languageProficiencies") or []) + (sr.get("languageProficiencies") or [])
             )
-            raw_entries = merge_subrace_entries(race_obj.get("entries", []), sr.get("entries", []))
+            raw_armor_profs = (
+                list(sr.get("armorProficiencies") or [])
+                if overwrite.get("armorProficiencies")
+                else (race_obj.get("armorProficiencies") or []) + (sr.get("armorProficiencies") or [])
+            )
+            raw_weapon_profs = (
+                list(sr.get("weaponProficiencies") or [])
+                if overwrite.get("weaponProficiencies")
+                else (race_obj.get("weaponProficiencies") or []) + (sr.get("weaponProficiencies") or [])
+            )
+            raw_entries = merge_subrace_entries(
+                race_obj.get("entries", []),
+                sr.get("entries", []),
+                tag_origin=should_tag_origin,
+            )
             if "resist" in sr and sr.get("resist") is None:
                 raw_resist = []
             else:
@@ -568,15 +696,23 @@ def normalize_races_data(base_races, subraces, filter_official=True, is_homebrew
         else:
             raw_skills = race_obj.get("skillProficiencies") or []
             raw_langs = race_obj.get("languageProficiencies") or []
-            raw_entries = copy.deepcopy(list(race_obj.get("entries") or []))
+            raw_armor_profs = race_obj.get("armorProficiencies") or []
+            raw_weapon_profs = race_obj.get("weaponProficiencies") or []
+            raw_entries = [
+                tag_entry_origin(item, "base" if should_tag_origin else None)
+                for item in (race_obj.get("entries") or [])
+            ]
             raw_resist = [x for x in (race_obj.get("resist") or []) if isinstance(x, str)]
 
-        versions = expand_versions(sr) if sr else expand_versions(race_obj)
         if not versions:
             return [build_entry_from_raw(
                 race_obj, sr, base_full_name, base_source, merged_ability,
                 raw_speed, raw_size, raw_darkvision, raw_skills, raw_langs,
-                raw_resist, raw_entries
+                raw_resist, raw_entries,
+                raw_armor_profs=raw_armor_profs,
+                raw_weapon_profs=raw_weapon_profs,
+                lineage=lineage,
+                include_origin=should_tag_origin,
             )]
 
         results = []
@@ -587,6 +723,7 @@ def normalize_races_data(base_races, subraces, filter_official=True, is_homebrew
             else:
                 full_name = v_name
             source = ver.get("source") or base_source
+            v_lineage = ver.get("lineage") if "lineage" in ver else lineage
 
             v_ability = copy.deepcopy(merged_ability)
             if "ability" in ver:
@@ -614,18 +751,36 @@ def normalize_races_data(base_races, subraces, filter_official=True, is_homebrew
             else:
                 v_langs = raw_langs
 
+            if "armorProficiencies" in ver:
+                v_armor_profs = list(ver.get("armorProficiencies") or []) if ver.get("armorProficiencies") is not None else []
+            else:
+                v_armor_profs = raw_armor_profs
+
+            if "weaponProficiencies" in ver:
+                v_weapon_profs = list(ver.get("weaponProficiencies") or []) if ver.get("weaponProficiencies") is not None else []
+            else:
+                v_weapon_profs = raw_weapon_profs
+
             if "resist" in ver:
                 v_resist = list(ver.get("resist") or []) if ver.get("resist") is not None else []
             else:
                 v_resist = raw_resist
 
             mod_entries = (ver.get("_mod") or {}).get("entries")
-            v_entries = apply_entries_mod(raw_entries, mod_entries) if mod_entries else copy.deepcopy(raw_entries)
+            v_entries = (
+                apply_entries_mod(raw_entries, mod_entries, mark_origin="subrace")
+                if mod_entries
+                else copy.deepcopy(raw_entries)
+            )
 
             results.append(build_entry_from_raw(
                 race_obj, sr, full_name, source, v_ability,
                 v_speed, v_size, v_darkvision, v_skills, v_langs,
-                v_resist, v_entries
+                v_resist, v_entries,
+                raw_armor_profs=v_armor_profs,
+                raw_weapon_profs=v_weapon_profs,
+                lineage=v_lineage,
+                include_origin=should_tag_origin,
             ))
         return results
 

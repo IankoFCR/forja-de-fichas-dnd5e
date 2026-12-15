@@ -1,6 +1,10 @@
 import * as I from "../i18n";
 import * as R from "./rules";
-import { formatClassesLabel, formatRaceDisplayLabel } from "./wizardHelpers";
+import {
+  formatClassesLabel,
+  formatRaceDisplayLabel,
+  getSheetRaceTraits,
+} from "./wizardHelpers";
 import type { Character, DerivedCharacter } from "../types/dnd";
 
 function yamlQuote(val: unknown): string {
@@ -87,6 +91,9 @@ export function buildCharacterMarkdown(char: Character, derived: DerivedCharacte
     `Nível ${char.level}`,
   ].filter(Boolean).join(" • ");
 
+  const sheetRaceTraits = acInfo?.enabled ? [] : getSheetRaceTraits(derived.race);
+  const showRaceTraitOriginInMd = sheetRaceTraits.some((entry) => entry.isSubraceOrigin);
+
   const raceTraitsLines = acInfo?.enabled
     ? [
         ...acInfo.ancestryTraits.map((entry) => {
@@ -100,13 +107,13 @@ export function buildCharacterMarkdown(char: Character, derived: DerivedCharacte
           return `  - **${trOut.name}** *(Cultura: ${entry.originLabel})*: ${cleanTxt}`;
         }),
       ]
-    : (derived.race?.traits || [])
-        .filter((t) => !["Age", "Alignment", "Size", "Language"].includes(t.name))
-        .map((t) => {
-          const trOut = I.tRaceTrait(t);
-          const cleanTxt = String(trOut.text || "").replace(/\s+/g, " ").trim();
-          return `  - **${trOut.name}:** ${cleanTxt}`;
-        });
+    : sheetRaceTraits.map((entry) => {
+        const trOut = I.tRaceTrait(entry.trait);
+        const cleanTxt = String(trOut.text || "").replace(/\s+/g, " ").trim();
+        return showRaceTraitOriginInMd
+          ? `  - **${trOut.name}** *(${entry.originLabel})*: ${cleanTxt}`
+          : `  - **${trOut.name}:** ${cleanTxt}`;
+      });
 
   const classFeaturesLines = (derived.features || []).map((f) => {
     const fOut = I.tClassFeature(f);
