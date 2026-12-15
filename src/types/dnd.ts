@@ -327,6 +327,7 @@ export interface Background {
   languagesFixed: string[];
   equipment: string;
   feature: NamedText | null;
+  homebrew?: boolean;
 }
 
 export interface Feat {
@@ -391,6 +392,7 @@ export interface Spell {
   ritual: boolean;
   classes: string[];
   description: string;
+  homebrew?: boolean;
 }
 
 export interface CatalogMeta {
