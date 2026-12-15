@@ -22,6 +22,8 @@ export function Topbar() {
     requestPrint,
   } = useApp();
 
+  const topbarRef = useRef<HTMLElement>(null);
+  const actionsTriggerRef = useRef<HTMLButtonElement>(null);
   const importInputRef = useRef<HTMLInputElement>(null);
   const fileMenuRef = useRef<HTMLDivElement>(null);
   const fileTriggerRef = useRef<HTMLButtonElement>(null);
@@ -42,8 +44,35 @@ export function Topbar() {
     if (summaryDrawerOpen) {
       setThemeMenuOpen(false);
       setFileMenuOpen(false);
+      setMobileActionsOpen(false);
     }
-  }, [summaryDrawerOpen]);
+  }, [summaryDrawerOpen, setMobileActionsOpen]);
+
+  useEffect(() => {
+    if (!mobileActionsOpen || typeof document === "undefined") return;
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (topbarRef.current && !topbarRef.current.contains(e.target as Node)) {
+        setMobileActionsOpen(false);
+        setThemeMenuOpen(false);
+        setFileMenuOpen(false);
+      }
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !themeMenuOpen && !fileMenuOpen) {
+        setMobileActionsOpen(false);
+        actionsTriggerRef.current?.focus();
+      }
+    };
+
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mobileActionsOpen, themeMenuOpen, fileMenuOpen, setMobileActionsOpen]);
 
   useEffect(() => {
     if (!fileMenuOpen || typeof document === "undefined") return;
@@ -71,7 +100,7 @@ export function Topbar() {
   }, [fileMenuOpen]);
 
   return (
-    <header className="topbar no-print">
+    <header ref={topbarRef} className="topbar no-print">
       <div className="topbar-left">
         <div className="topbar-brand">
           <div className="brand-emblem" aria-hidden="true">
@@ -121,19 +150,70 @@ export function Topbar() {
           id="btn-toggle-summary"
           aria-expanded={summaryDrawerOpen}
           aria-controls="sidebar-summary"
-          onClick={() => setSummaryDrawerOpen(!summaryDrawerOpen)}
+          onClick={() => {
+            const next = !summaryDrawerOpen;
+            if (next) setMobileActionsOpen(false);
+            setSummaryDrawerOpen(next);
+          }}
         >
-          Resumo
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          </svg>
+          <span>Resumo</span>
         </button>
         <button
+          ref={actionsTriggerRef}
           type="button"
-          className="btn btn-secondary btn-sm actions-toggle-btn"
+          className={`btn btn-secondary btn-sm actions-toggle-btn${mobileActionsOpen ? " is-open" : ""}`}
           id="btn-toggle-actions"
           aria-expanded={mobileActionsOpen}
           aria-controls="topbar-actions"
-          onClick={() => setMobileActionsOpen(!mobileActionsOpen)}
+          onClick={() => {
+            const next = !mobileActionsOpen;
+            if (next) {
+              setSummaryDrawerOpen(false);
+            } else {
+              setThemeMenuOpen(false);
+              setFileMenuOpen(false);
+            }
+            setMobileActionsOpen(next);
+          }}
         >
-          Menu
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            {mobileActionsOpen ? (
+              <>
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </>
+            ) : (
+              <>
+                <line x1="3" y1="7" x2="21" y2="7" />
+                <line x1="3" y1="12" x2="21" y2="12" />
+                <line x1="3" y1="17" x2="21" y2="17" />
+              </>
+            )}
+          </svg>
+          <span>{mobileActionsOpen ? "Fechar" : "Menu"}</span>
         </button>
       </div>
 
