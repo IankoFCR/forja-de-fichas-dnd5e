@@ -794,8 +794,8 @@ export function FinalSheet() {
                   Nenhuma arma no inventário.
                 </div>
               ) : (
-                <div className="table-scroll">
-                  <table className="list-table">
+                <div className="table-scroll" tabIndex={0} role="region" aria-label="Ataques e armas">
+                  <table className="list-table responsive-stack-table">
                     <caption className="visually-hidden">Ataques e Conjuração</caption>
                     <thead>
                       <tr>
@@ -812,11 +812,11 @@ export function FinalSheet() {
                           : "";
                         return (
                           <tr key={w.uid || w.id}>
-                            <td>
+                            <td className="stack-card-title" data-label="Arma">
                               <strong>{I.tItem(w).name}</strong>
                               {!w.equipped && <span className="muted"> (guardada)</span>}
                             </td>
-                            <td>
+                            <td data-label="Acerto">
                               <button
                                 type="button"
                                 className="rollable-inline-btn"
@@ -828,7 +828,7 @@ export function FinalSheet() {
                                 <strong>{R.formatMod(w.attack.hitBonus)}</strong>
                               </button>
                             </td>
-                            <td>
+                            <td data-label="Dano">
                               {w.attack.dmgStr && w.attack.dmgStr !== "-" ? (
                                 <button
                                   type="button"
@@ -844,7 +844,7 @@ export function FinalSheet() {
                                 w.attack.dmgStr
                               )}
                             </td>
-                            <td>
+                            <td data-label="Maestria">
                               {w.masteryActive && w.masteryName ? (
                                 <span
                                   className="badge badge-gold"
@@ -1232,7 +1232,7 @@ export function FinalSheet() {
                     <div
                       style={{
                         marginTop: "10px",
-                        borderTop: "1px solid var(--border-color)",
+                        borderTop: "1px solid var(--border-subtle)",
                         paddingTop: "8px",
                       }}
                     >

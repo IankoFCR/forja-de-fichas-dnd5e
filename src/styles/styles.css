@@ -2298,9 +2298,10 @@ dialog.chars-dialog::backdrop {
 
 .sheet-meta-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
   gap: 8px 14px;
   flex: 1 1 420px;
+  min-width: 0;
 }
 
 .sheet-meta-cell {
@@ -2325,6 +2326,10 @@ dialog.chars-dialog::backdrop {
   grid-template-columns: 264px 1fr 1fr;
   gap: 16px;
   align-items: start;
+}
+
+.sheet-columns > * {
+  min-width: 0;
 }
 
 .sheet-box {
@@ -3637,6 +3642,154 @@ dialog.chars-dialog::backdrop {
 .rollable-inline-btn:hover {
   border-color: var(--accent-gold);
   background: var(--bg-surface);
+}
+
+/* FinalSheet & Play Mode Mobile Refinements (screen only — preserves @media print) */
+@media screen and (max-width: 768px) {
+  .sheet-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px;
+  }
+  .sheet-toolbar-overrides {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .sheet-override-field {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .sheet-override-field input {
+    width: 100%;
+    padding: 8px 10px;
+  }
+  .sheet-toolbar-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .sheet-toolbar-actions .btn {
+    width: 100%;
+    padding: 8px 10px;
+    white-space: normal;
+    text-align: center;
+  }
+  .btn-xs {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+  .session-notice-close {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .dice-roller-panel {
+    padding: 12px;
+  }
+  .dice-roller-controls {
+    width: 100%;
+  }
+  .dice-mode-group {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    gap: 6px;
+  }
+  .dice-mode-group .btn {
+    width: 100%;
+    padding: 6px 6px;
+    font-size: 12px;
+  }
+  .dice-roller-controls > .btn {
+    width: 100%;
+  }
+  .dice-latest-roll {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .rollable-row {
+    min-height: 44px;
+    padding: 8px 6px;
+  }
+  .rollable-inline-btn {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 6px 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-color: var(--border-subtle);
+    background: var(--bg-card);
+  }
+  .session-checks {
+    gap: 8px;
+  }
+  .session-checks input[type="checkbox"] {
+    width: 24px;
+    height: 24px;
+  }
+  .session-hd-pool,
+  .session-slot-row {
+    flex-wrap: wrap;
+    row-gap: 6px;
+    padding: 4px 0;
+  }
+}
+
+@media screen and (max-width: 640px) {
+  .short-rest-pool {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .short-rest-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+  .session-hp-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .session-hp-input-row {
+    gap: 6px;
+  }
+  .session-hp-input-row input {
+    flex: 1 1 64px;
+    min-width: 0;
+    width: auto;
+    padding: 8px;
+    font-size: 16px;
+  }
+  .session-delta-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .session-delta-row input {
+    grid-column: 1 / -1;
+    padding: 8px 10px;
+    font-size: 16px;
+  }
+  .session-delta-row .btn {
+    width: 100%;
+  }
+}
+
+@media screen and (max-width: 480px) {
+  .session-death-saves {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .session-death-group {
+    justify-content: space-between;
+  }
 }
 
 @media print {
